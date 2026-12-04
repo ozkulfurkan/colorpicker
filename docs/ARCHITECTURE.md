@@ -24,13 +24,16 @@ src/
   modules/                     PURE domain engines – no DB, no Next, no AI
     color-science/             Lab/XYZ/LCh/sRGB, CIEDE2000, spectral compare, averaging, k-NN
     formulation/               Batch scaling, canonical dosage, cost (later: optimiser)
+    image-color/               Photo region → L*a*b* estimate (glare/tail rejection, linear averaging,
+                               neutral-reference white balance, uniformity) – see ADR 0005
   server/                      Server-only application layer
     db/schema/                 Drizzle schema (one file per bounded context)
     db/client.ts               Pooled Postgres client
     auth/                      Session token, DAL, permissions, rate limit, password hashing
     audit/                     Append-only audit logging
     ai/                        Provider-neutral AI contracts + Anthropic provider + metering
-    services/                  Use-case services (dashboard, later colours/pigments/…)
+    services/                  Use-case services (colors, pigments, formulations, media, photo-analysis, …)
+    storage/                   Object storage driver: S3 (presigned PUT) or local disk (HMAC-signed URL)
     http/                      Route wrapper: error envelope, zod validation
   components/                  UI (shadcn-style primitives in ui/, shell in layout/)
   i18n/                        Dictionaries (tr today; en-ready)
@@ -76,7 +79,7 @@ The AI layer (`server/ai`) will call `server/services` through a fixed set of to
   The model may not invent quantities; quantities in answers must originate from tool results.
 - No AI-generated SQL is ever executed.
 
-## 4. Database schema (Phase 1 migration `0000_init` + `0001_immutability_guards`)
+## 4. Database schema (migrations `0000_init`, `0001_immutability_guards`, `0002_photo_estimates`)
 
 | Context | Table | Purpose |
 |---|---|---|
@@ -97,6 +100,12 @@ The AI layer (`server/ai`) will call `server/services` through a fixed set of to
 | | `candidate_formulations` | A/B/C/ECO candidates with method, validation status, engine version, inputs hash |
 | | `lab_trials` | Actual formulation used, conditions, measured result, ΔE00, outcome, training eligibility |
 | Platform | `ai_conversations`, `ai_messages`, `ai_usage`, `import_batches` | Assistant history, metering, import reports |
+
+**Photo estimates (`0002`).** `colors.photo_l/a/b`, `photo_setup`, `photo_measurement_id` hold the latest
+*photo* estimate, kept apart from the instrument reference `ref_l/a/b`. Each estimate is also stored as a
+`measurements` row with `source = image_estimate`, `geometry = photo:<setup>`, `media_asset_id`, and the ROI,
+statistics, warnings and engine version in `raw_payload`. Photo matching only ever compares photo estimates
+taken under the same named setup (ADR 0005).
 
 **Quantity basis.** Ingredients are stored as grams of pigment per kg of *base polymer*.
 Batch grams = dosage × base kg; % on base = dosage / 10; total batch = base + Σ pigments.
@@ -120,6 +129,18 @@ Batch grams = dosage × base kg; % on base = dosage / 10; total batch = base + �
 | POST | `/api/v1/color-science/delta-e` | `data:read` | CIEDE2000 (+ components, CIE76) – deterministic |
 | GET | `/api/v1/ai/status` | `ai:use` | Provider configured, model, monthly usage |
 | POST | `/api/v1/ai/test` | `settings:write` | Metered connectivity check |
+| POST | `/api/v1/media/uploads` | `data:write` | Upload target (presigned S3 PUT or signed local URL) |
+| PUT | `/api/v1/media/local-upload` | session + signature | Local-disk driver upload endpoint |
+| POST | `/api/v1/media` | `data:write` | Finalise upload: format check, SHA-256 dedupe, metadata |
+| GET | `/api/v1/media/{id}` | `data:read` | Stream a company's media asset |
+| POST | `/api/v1/photo-analysis` | `data:read` | Preview photo → L\*a\*b\* estimate (nothing stored) |
+| GET/POST | `/api/v1/pigments` | `data:read` / `data:write` | List / create pigment (optional first price) |
+| POST | `/api/v1/pigments/{id}/prices` | `pigment:price:write` | Insert a new price row |
+| GET/POST | `/api/v1/colors` | `data:read` / `data:write` | List / create colour with optional photo + formula |
+| GET | `/api/v1/colors/{id}` | `data:read` | Detail: photo estimate, formulation versions |
+| POST | `/api/v1/colors/{id}/photo` | `data:write` | Add a new photo estimate |
+| POST | `/api/v1/colors/{id}/formulations` | `data:write` | Insert a new formulation version |
+| POST | `/api/v1/matching/photo-similar` | `data:read` | Top-k library cards by photo ΔE00 (same setup, same polymer) |
 
 Errors: `{ "error": { "code", "message", "details?" } }`. Success: `{ "data": … }`.
 Machine clients (ERP) will receive API keys in a later phase (`api_clients` table, scoped permissions).

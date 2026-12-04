@@ -51,6 +51,15 @@ export const colors = pgTable(
     refB: doublePrecision("ref_b"),
     refMeasurementCount: integer("ref_measurement_count").notNull().default(0),
     refConditionsKey: text("ref_conditions_key"), // e.g. "D65/10|d/8|SCI"
+    /**
+     * Supplementary PHOTO estimate (never mixed with instrument values above).
+     * Comparable only between photos taken with the same `photoSetup`.
+     */
+    photoL: doublePrecision("photo_l"),
+    photoA: doublePrecision("photo_a"),
+    photoB: doublePrecision("photo_b"),
+    photoSetup: text("photo_setup"),
+    photoMeasurementId: uuid("photo_measurement_id"),
     originalCreatedOn: timestamp("original_created_on", { withTimezone: true }),
     createdById: uuid("created_by_id").references(() => users.id),
     ...timestamps,
@@ -59,6 +68,7 @@ export const colors = pgTable(
     uniqueIndex("colors_company_code_polymer_uq").on(t.companyId, t.code, t.polymerTypeId),
     index("colors_company_polymer_idx").on(t.companyId, t.polymerTypeId),
     index("colors_lab_idx").on(t.refL, t.refA, t.refB),
+    index("colors_photo_setup_idx").on(t.companyId, t.photoSetup),
   ],
 );
 
@@ -148,6 +158,8 @@ export const measurements = pgTable(
     b: doublePrecision("b"),
     spectral: jsonb("spectral").$type<SpectralData>(),
     rawPayload: jsonb("raw_payload").$type<Record<string, unknown>>(),
+    /** Photo the value was estimated from (source = image_estimate). */
+    mediaAssetId: uuid("media_asset_id"),
     /** Excluded readings stay stored for traceability but are not averaged. */
     excluded: boolean("excluded").notNull().default(false),
     exclusionReason: text("exclusion_reason"),

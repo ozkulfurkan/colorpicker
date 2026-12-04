@@ -15,6 +15,13 @@
       "when": 1796403102689,
       "tag": "0001_immutability_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796404619408,
+      "tag": "0002_photo_estimates",
+      "breakpoints": true
     }
   ]
 }

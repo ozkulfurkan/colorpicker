@@ -38,7 +38,11 @@ npm run dev                     # http://localhost:3000
 | `ANTHROPIC_API_KEY` | for AI | Server-only. App runs without it; AI features report "not configured" |
 | `AI_MODEL` | no | Default `claude-opus-5-5` |
 | `AI_MONTHLY_TOKEN_LIMIT` | no | Company-wide monthly token ceiling |
-| `S3_*` | Phase 2 | S3-compatible storage for photos and technical documents |
+| `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE` | for photos in production | S3-compatible storage (AWS S3, Cloudflare R2, MinIO). Browser uploads directly via presigned PUT – configure bucket CORS for `PUT` from your domain |
+| `STORAGE_DRIVER` | no | `s3` or `local`. Defaults to S3 when configured, else local disk in development. Set `local` explicitly for an on-premise server |
+| `STORAGE_LOCAL_DIR` | no | Local driver directory (default `./storage`) – back it up |
+
+Photos: JPEG/PNG/WebP up to 30 MB. HEIC is not decoded – on iPhone set *Ayarlar › Kamera › Formatlar › En Uyumlu*.
 
 ## Data integrity principles
 

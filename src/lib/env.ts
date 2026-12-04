@@ -17,6 +17,11 @@ const schema = z.object({
   S3_BUCKET: z.string().optional(),
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_FORCE_PATH_STYLE: z.enum(["true", "false"]).optional(),
+  /** "s3" | "local". Unset = S3 when configured, else local in development only. */
+  STORAGE_DRIVER: z.enum(["s3", "local"]).optional(),
+  /** Local disk storage (development, or an explicitly chosen on-premise single server). */
+  STORAGE_LOCAL_DIR: z.string().default("./storage"),
 });
 
 export type Env = z.infer<typeof schema>;
