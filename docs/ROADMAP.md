@@ -19,4 +19,5 @@
 4. ✅ Photo workflow: standard-setup card photos, ROI + neutral reference, photo L\*a\*b\* estimate, photo-based top-5 matching (ADR 0005).
 5. ☐ Manual measurement entry with conditions; reference L\*a\*b\* recomputed per colour.
 6. ☐ Excel import wizard + downloadable templates for colours, pigments, ingredients, measurements (bulk upload of ~200 historical cards).
-7. ✅ Upload service (S3 presigned or local disk; type/size validation, SHA-256 dedupe).
+7. ✅ Quick entry screen: pigments defined inline (also by pasting from Excel), colours typed as a grid (row = colour, column = pigment grams) or pasted from Excel; ambiguous numbers rejected, per-row save results.
+8. ✅ Upload service (S3 presigned or local disk; type/size validation, SHA-256 dedupe).

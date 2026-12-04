@@ -23,7 +23,7 @@ src/
     api/v1/                    Versioned JSON API (route handlers)
   modules/                     PURE domain engines – no DB, no Next, no AI
     color-science/             Lab/XYZ/LCh/sRGB, CIEDE2000, spectral compare, averaging, k-NN
-    formulation/               Batch scaling, canonical dosage, cost (later: optimiser)
+    formulation/               Batch scaling, canonical dosage, cost, quick-entry grid parsing (later: optimiser)
     image-color/               Photo region → L*a*b* estimate (glare/tail rejection, linear averaging,
                                neutral-reference white balance, uniformity) – see ADR 0005
   server/                      Server-only application layer
@@ -137,6 +137,7 @@ Batch grams = dosage × base kg; % on base = dosage / 10; total batch = base + �
 | GET/POST | `/api/v1/pigments` | `data:read` / `data:write` | List / create pigment (optional first price) |
 | POST | `/api/v1/pigments/{id}/prices` | `pigment:price:write` | Insert a new price row |
 | GET/POST | `/api/v1/colors` | `data:read` / `data:write` | List / create colour with optional photo + formula |
+| POST | `/api/v1/colors/quick` | `data:write` | Quick entry: up to 500 colours with grams per pigment; per-row results, one bad row never blocks others |
 | GET | `/api/v1/colors/{id}` | `data:read` | Detail: photo estimate, formulation versions |
 | POST | `/api/v1/colors/{id}/photo` | `data:write` | Add a new photo estimate |
 | POST | `/api/v1/colors/{id}/formulations` | `data:write` | Insert a new formulation version |

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/server/db/client";
 import { HttpError, type CurrentUser } from "@/server/auth/dal";
 import { audit } from "@/server/audit/audit";
+import { can } from "@/server/auth/permissions";
 
 export const PigmentCreateSchema = z.object({
   code: z.string().trim().min(1).max(50),
@@ -66,6 +67,9 @@ export async function latestPrices(companyId: string, pigmentIds: string[], asOf
 
 export async function createPigment(user: CurrentUser, input: PigmentCreate) {
   const { pricePerKg, currency, ...data } = input;
+  if (pricePerKg && !can(user.role, "pigment:price:write")) {
+    throw new HttpError(403, "forbidden", "Pigment fiyatı girme yetkiniz yok.");
+  }
   return db().transaction(async (tx) => {
     const [dup] = await tx
       .select({ id: schema.pigments.id })

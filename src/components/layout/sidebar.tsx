@@ -12,6 +12,7 @@ import {
   Pipette,
   ScrollText,
   Settings,
+  Sheet,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ import type { NavIcon, NavItem } from "./nav-items";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutDashboard,
+  quickEntry: Sheet,
   colors: Palette,
   pigments: Beaker,
   formulations: ScrollText,

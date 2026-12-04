@@ -374,3 +374,63 @@ export async function findSimilarByPhoto(user: CurrentUser, input: z.infer<typeo
       "Sonuçlar fotoğraf tahminlerinin karşılaştırmasıdır (spektrofotometre ölçümü değildir). Listelenen formüller tarihsel referanstır; yeni numune için doğrudan geçerli reçete değildir ve laboratuvar denemesiyle doğrulanmalıdır.",
   };
 }
+
+export const QuickColorBatchSchema = z.object({
+  polymerTypeId: z.string().uuid(),
+  origin: z.enum(["historical", "new_production"]),
+  /** kg of base polymer the gram quantities of every row refer to. */
+  referenceBaseKg: z.number().positive().max(100000),
+  approvalStatus: z.enum(["draft", "experimental", "approved"]).default("draft"),
+  rows: z
+    .array(
+      z.object({
+        code: z.string().trim().min(1).max(50),
+        name: z.string().trim().max(200).default(""),
+        lines: z.array(z.object({ pigmentId: z.string().uuid(), quantityG: z.number().positive().max(1e7) })).max(30),
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+export type QuickColorBatch = z.infer<typeof QuickColorBatchSchema>;
+
+export type QuickRowOutcome = { index: number; ok: true; id: string; code: string } | { index: number; ok: false; code: string; error: string };
+
+/**
+ * Quick-entry save: every row is created independently (own transaction), so one
+ * bad row never blocks the others. Rows without pigments become "incomplete"
+ * colours without a formulation; nothing is filled in on the user's behalf except
+ * using the code as display name when the name was left blank.
+ */
+export async function quickCreateColors(user: CurrentUser, input: QuickColorBatch): Promise<QuickRowOutcome[]> {
+  await getPolymer(user.companyId, input.polymerTypeId);
+  const results: QuickRowOutcome[] = [];
+  for (const [index, row] of input.rows.entries()) {
+    try {
+      const { id } = await createColor(user, {
+        code: row.code,
+        name: row.name || row.code,
+        polymerTypeId: input.polymerTypeId,
+        origin: input.origin,
+        photo: null,
+        formulation:
+          row.lines.length > 0
+            ? {
+                referenceBaseKg: input.referenceBaseKg,
+                lines: row.lines,
+                provenance: "manual",
+                approvalStatus: input.approvalStatus,
+                changeNote: "Hızlı giriş",
+              }
+            : null,
+      });
+      results.push({ index, ok: true, id, code: row.code });
+    } catch (e) {
+      if (e instanceof HttpError) {
+        if (e.status === 403) throw e;
+        results.push({ index, ok: false, code: row.code, error: e.message });
+      } else throw e;
+    }
+  }
+  return results;
+}

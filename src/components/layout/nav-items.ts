@@ -2,6 +2,7 @@ import type { Messages } from "@/i18n/tr";
 
 export type NavIcon =
   | "dashboard"
+  | "quickEntry"
   | "colors"
   | "pigments"
   | "formulations"
@@ -23,6 +24,7 @@ export function navSections(m: Messages): { title: string | null; items: NavItem
     {
       title: m.nav.sectionData,
       items: [
+        { href: "/quick-entry", label: m.nav.quickEntry, icon: "quickEntry" },
         { href: "/colors", label: m.nav.colors, icon: "colors" },
         { href: "/pigments", label: m.nav.pigments, icon: "pigments" },
         { href: "/formulations", label: m.nav.formulations, icon: "formulations" },

@@ -3,6 +3,7 @@ export const tr = {
   app: { name: "ColorLab", tagline: "Endüstriyel Renk Formülasyon Platformu" },
   nav: {
     dashboard: "Gösterge Paneli",
+    quickEntry: "Hızlı Veri Girişi",
     colors: "Renk Kütüphanesi",
     pigments: "Pigment Veritabanı",
     formulations: "Formülasyonlar",
