@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Images } from "lucide-react";
 import { requireUser } from "@/server/auth/dal";
 import { listColors, listPolymerTypes } from "@/server/services/colors";
 import { PageHeader } from "@/components/layout/page-header";
@@ -25,11 +25,18 @@ export default async function ColorsPage({ searchParams }: PageProps<"/colors">)
         title="Renk Kütüphanesi"
         subtitle={`${colors.length} renk`}
         actions={
-          <Button asChild>
-            <Link href="/colors/new">
-              <Plus /> Yeni renk
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href="/colors/photos">
+                <Images /> Toplu fotoğraf yükle
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/colors/new">
+                <Plus /> Yeni renk
+              </Link>
+            </Button>
+          </div>
         }
       />
       <form className="mb-5 flex flex-wrap gap-2">

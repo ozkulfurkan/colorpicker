@@ -221,7 +221,17 @@ async function getColorRow(user: CurrentUser, id: string) {
 export async function setColorPhoto(user: CurrentUser, colorId: string, photo: PhotoInput) {
   const { color } = await getColorRow(user, colorId);
   const analysis = await analyzePhoto(user, photo);
-  await db().transaction((tx) => attachPhotoTx(tx, user, color, photo, analysis));
+  await db().transaction(async (tx) => {
+    await attachPhotoTx(tx, user, color, photo, analysis);
+    if (color.status !== "complete") {
+      const [f] = await tx
+        .select({ id: schema.formulations.id })
+        .from(schema.formulations)
+        .where(and(eq(schema.formulations.companyId, user.companyId), eq(schema.formulations.colorId, color.id)))
+        .limit(1);
+      if (f) await tx.update(schema.colors).set({ status: "complete" }).where(eq(schema.colors.id, color.id));
+    }
+  });
   await audit({ action: "color.update", companyId: user.companyId, userId: user.id, entityType: "color", entityId: colorId, metadata: { change: "photo" } });
   return analysis;
 }
@@ -259,6 +269,8 @@ export async function listColors(user: CurrentUser, opts: { q?: string; polymerT
       photoA: schema.colors.photoA,
       photoB: schema.colors.photoB,
       refL: schema.colors.refL,
+      photoSetup: schema.colors.photoSetup,
+      polymerTypeId: schema.colors.polymerTypeId,
       polymerCode: schema.polymerTypes.code,
       internalReference: schema.colors.internalReference,
       formulationCount,

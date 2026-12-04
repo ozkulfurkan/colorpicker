@@ -23,6 +23,7 @@ src/
     api/v1/                    Versioned JSON API (route handlers)
   modules/                     PURE domain engines – no DB, no Next, no AI
     color-science/             Lab/XYZ/LCh/sRGB, CIEDE2000, spectral compare, averaging, k-NN
+    catalog/                   File name → colour code matching for bulk photo upload
     formulation/               Batch scaling, canonical dosage, cost, quick-entry grid parsing (later: optimiser)
     image-color/               Photo region → L*a*b* estimate (glare/tail rejection, linear averaging,
                                neutral-reference white balance, uniformity) – see ADR 0005

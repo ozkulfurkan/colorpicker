@@ -351,8 +351,8 @@ export function QuickEntry({
             {message && <span className={cn("text-sm", message.kind === "error" ? "text-destructive" : "text-emerald-700")}>{message.text}</span>}
           </div>
           <p className="text-xs text-muted-foreground">
-            Kaydedilen her satır ayrı bir renk ve formülün ilk versiyonu olur. Fotoğrafı olmayan renkler “eksik” görünür; fotoğrafı renk
-            sayfasından ekleyebilirsiniz. Aynı polimerde var olan kodlar kaydedilmez (mevcut formülü değiştirmek için renk sayfasından yeni
+            Kaydedilen her satır ayrı bir renk ve formülün ilk versiyonu olur. Fotoğrafı olmayan renkler “eksik” görünür; fotoğrafları{" "}
+            <Link href="/colors/photos" className="underline">Toplu fotoğraf yükleme</Link> ekranından dosya adına göre ekleyebilirsiniz. Aynı polimerde var olan kodlar kaydedilmez (mevcut formülü değiştirmek için renk sayfasından yeni
             versiyon oluşturun).
           </p>
         </CardContent>

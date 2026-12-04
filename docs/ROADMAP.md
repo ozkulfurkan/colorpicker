@@ -20,4 +20,5 @@
 5. ☐ Manual measurement entry with conditions; reference L\*a\*b\* recomputed per colour.
 6. ☐ Excel import wizard + downloadable templates for colours, pigments, ingredients, measurements (bulk upload of ~200 historical cards).
 7. ✅ Quick entry screen: pigments defined inline (also by pasting from Excel), colours typed as a grid (row = colour, column = pigment grams) or pasted from Excel; ambiguous numbers rejected, per-row save results.
-8. ✅ Upload service (S3 presigned or local disk; type/size validation, SHA-256 dedupe).
+8. ✅ Bulk photo upload: files matched to colours by code in the file name (manual assignment for the rest), sample/reference areas marked once for a fixed camera, per-photo override, preview estimates before saving.
+9. ✅ Upload service (S3 presigned or local disk; type/size validation, SHA-256 dedupe).
