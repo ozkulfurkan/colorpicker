@@ -9,7 +9,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [ ] Paketler: flutter_riverpod, go_router, drift (+ web wasm kurulumu), path_provider, image_picker, csv
 - [ ] Klasör yapısı (`lib/core`, `lib/features`), tema, Türkçe metinler dosyası
 - [ ] GitHub Actions CI'ı doğrula: analyze + test + web build yeşil
-- [ ] Grafiker: `docs/TASARIM.md` ilk sürümü ve uygulama simgesi
+- [x] Grafiker: `docs/TASARIM.md` ilk sürümü ve uygulama simgesi
 - [ ] Boş ana sayfa + alt menü (Reçeteler · Pigmentler · Renk bul)
 
 ## K1 – Pigmentler ve baz malzemeler

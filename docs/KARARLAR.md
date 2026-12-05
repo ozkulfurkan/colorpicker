@@ -4,6 +4,9 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-05 | Platform dosyaları (ios/, web/) CI'da `flutter create` ile bir kez üretilip develop'a commit edilir | Bulut ortamında Flutter yok, ağ kapalı | Proje müdürü |
+| 2026-12-05 | Arayüz metinleri "siz" diliyle | Kurumsal, nazik ton | Proje müdürü |
+| 2026-12-05 | Vurgu rengi #1F5FAD, ColorScheme elle tanımlı (fromSeed yok) | Nötr arayüz, AA kontrast 6,37:1 | Proje müdürü |
 | 2026-12-06 | Yapay zekâ asistanı ileriye bırakıldı | Önce arşiv ve hesaplama | Furkan |
 | 2026-12-06 | Pigment sayısına sabit üst sınır yok; hedefi tutturan en az sayıda pigment | Sade reçeteler | Furkan |
 | 2026-12-06 | İlk hedef Faz 0: fotoğraflı reçete arşivi | Cihaz alınmadan başlanabilir | Furkan |

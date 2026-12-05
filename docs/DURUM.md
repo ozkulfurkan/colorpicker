@@ -4,8 +4,9 @@
 
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
 - Aktif kilometre taşı: K0 – Altyapı
-- Yarım kalan görev: yok
-- Sıradaki görev: Flutter projesini oluştur (K0'ın ilk maddesi)
+- Yarım kalan görev: Flutter projesi iskeleti (yazılımcıda)
+- Sıradaki görev: Flutter projesini oluştur + paketler + klasör yapısı + boş ana sayfa
+- Biten: TASARIM.md ilk sürümü ve uygulama simgesi (2026-12-05)
 
 ## Furkan'dan beklenenler
 
