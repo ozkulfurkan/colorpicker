@@ -1,0 +1,13 @@
+{
+    "name": "Renk Reçetesi",
+    "short_name": "Renk Reçetesi",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#FFFFFF",
+    "theme_color": "#1F5FAD",
+    "description": "Pigment renk reçetesi arşivi.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "lang": "tr",
+    "icons": []
+}

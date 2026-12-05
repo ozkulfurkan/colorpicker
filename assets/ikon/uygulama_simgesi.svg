@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Renk Reçetesi uygulama simgesi. Özgün çizim: vurgu mavisi zemin üzerinde beyaz renk damlası,
+     damlanın içinde üç pigment numunesi (kırmızı, sarı, mavi). Metin ve telifli öğe yoktur.
+     Zemin tam kare ve opaktır (iOS köşeleri kendisi yuvarlar). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect x="0" y="0" width="1024" height="1024" fill="#1F5FAD"/>
+  <path d="M512 150 C440 270 252 440 252 610 A260 260 0 0 0 772 610 C772 440 584 270 512 150 Z" fill="#FFFFFF"/>
+  <circle cx="512" cy="530" r="74" fill="#F2B705"/>
+  <circle cx="430" cy="672" r="74" fill="#D93A2F"/>
+  <circle cx="594" cy="672" r="74" fill="#1F5FAD"/>
+</svg>

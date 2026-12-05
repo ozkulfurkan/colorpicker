@@ -1,0 +1,64 @@
+# Yol Haritası
+
+Aktif faz: **Faz 0 – Fotoğraflı reçete arşivi.** Görevler sırayla yapılır; tamamlanan işaretlenir (`[x]`).
+Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikliği `docs/KARARLAR.md` dosyasına yazar.
+
+## K0 – Altyapı
+
+- [x] Flutter projesi oluştur (iOS + web), paket adı `com.ozkultermoplastik.renkrecetesi`, uygulama adı "Renk Reçetesi"
+- [x] Paketler: flutter_riverpod, go_router, drift, path_provider, image_picker, csv (drift web wasm kurulumu K1 şemasına taşındı)
+- [x] Klasör yapısı (`lib/core`, `lib/features`), tema, Türkçe metinler dosyası
+- [x] GitHub Actions CI'ı doğrula: analyze + test + web build yeşil (8 test)
+- [x] Grafiker: `docs/TASARIM.md` ilk sürümü ve uygulama simgesi
+- [x] Boş ana sayfa + alt menü (Reçeteler · Pigmentler · Renk bul)
+- [x] `package:flutter/material.dart` → `package:material_ui` göçü (Flutter 3.47+ uyarısı)
+- [x] K0 tester turu (UI, backend, güvenlik); UI-01, UI-03, Y2, O3 kapatıldı
+- [x] `material_ui` sürümünü sabitle (Y1: ^1.12.0, yayıncı flutter.dev)
+- [x] `develop` → `main` birleştirmesi
+
+## K1 – Pigmentler ve baz malzemeler
+
+- [ ] K0'dan kalan: `pubspec.lock` commit + `--enforce-lockfile`, action'ları SHA'ya ve Flutter sürümünü (3.50.2) sabitle, Dependabot
+- [ ] K0'dan kalan UI: UI-02 (Renk bul metni kesilmesi), UI-04 (geniş ekran AppBar/alt menü), UI-05 (hata/yükleniyor bileşenleri), UI-06 (başlık semantiği)
+- [ ] Şema kararları: backend raporundaki B1–B11 (renk_ailesi, kimlik tipi, zaman damgaları, phr→gram tanımı vb.) `docs/KARARLAR.md`'ye
+- [ ] Veritabanı şeması: pigment, baz_malzeme (+ göç altyapısı, drift web wasm: sqlite3.wasm + drift_worker.js)
+- [ ] Pigment listesi, stok anahtarı, ekle/düzenle/arşivle formu
+- [ ] Baz malzeme listesi (Ayarlar içinde), varsayılan 5 kayıt
+- [ ] Testler (backend + UI), tester turu
+
+## K2 – Reçeteler
+
+- [ ] Şema: recete, recete_kalem
+- [ ] Reçete listesi + arama + filtreler (baz, renk ailesi, "şu an yapılabilir")
+- [ ] Reçete formu: başlık + pigment kalemleri
+- [ ] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi
+- [ ] Testler, tester turu
+
+## K3 – Fotoğraf ve Foto L\*a\*b\*
+
+- [ ] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
+- [ ] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
+- [ ] Numune bölgesi seçimi ve ortalama renk
+- [ ] Referans kartı düzeltmesi (beyaz + gri kareye dokunma ile)
+- [ ] Testler, güvenlik turu (dosya yükleme)
+
+## K4 – Renk bul
+
+- [ ] Fotoğraf veya L\*a\*b\* girişi → en yakın 10 reçete (ΔE2000), "yaklaşık" uyarısı
+- [ ] Testler, tester turu
+
+## K5 – İçe / dışa aktarma ve Faz 0 kapanışı
+
+- [ ] Şablon CSV içe aktarma (3 dosya), hatalı satır raporu
+- [ ] Tüm veriyi CSV dışa aktarma
+- [ ] Üç tester tam tur, bulguların kapatılması
+- [ ] iOS derlemesi CI'da (elle tetikleme), web derlemesi yayına hazır
+- [ ] `main` dalına birleştirme, `docs/DURUM.md` içine Faz 0 özeti
+
+## Sonraki fazlar (şimdi yapılmaz)
+
+- Faz 1: spektrofotometre bağlantısı, kalibrasyon merdivenleri, Cihaz L\*a\*b\* ve spektral veri
+- Bulut senkronizasyon (Supabase) – Furkan'ın hesap açması gerekir
+- Faz 2–4: en yakın reçete (cihaz verisiyle), hesaplama motoru ve düzeltme, öğrenen model
+- Bluetooth terazi, QR etiketler, satış modu, bildirimler
+- İleride: yapay zekâ asistanı
