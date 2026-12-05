@@ -3,10 +3,11 @@
 ## Şu an
 
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
-- Aktif kilometre taşı: K0 – Altyapı (kod tamam, tester bulguları kapatılıyor)
-- Yarım kalan görev: K0 tester bulgularının düzeltilmesi → sonra `develop` → `main` PR
-- Sıradaki görev: K1 – Veritabanı şeması (önce `docs/test-raporlari/backend-2026-12-05.md` içindeki karar listesi)
+- Aktif kilometre taşı: K1 – Pigmentler ve baz malzemeler (K0 tamamlandı, `main`'e birleşti: PR #1)
+- Yarım kalan görev: yok
+- Sıradaki görev: K1 ilk üç madde — K0'dan kalan CI sabitlemeleri, kalan UI bulguları, şema kararları (backend raporu B1–B11)
 - Tester raporları: `docs/test-raporlari/*-2026-12-05.md`
+- Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2.
 
 ## Furkan'dan beklenenler
 
@@ -19,4 +20,5 @@
 
 ## Son oturum
 
+- 2026-12-05: K0 tamamlandı. Tasarım belgesi + simge, Flutter iskeleti (tema, Türkçe metinler, alt menülü boş ana sayfa), CI'da üretilen ios/web dosyaları, material_ui göçü, üç tester turu (26 test yeşil), yüksek bulgular kapatıldı, `develop` → `main` birleşti (PR #1). Ortamda Flutter yok; tüm derleme CI'da.
 - 2026-12-06: Proje kuruldu. Ekip rolleri, kurallar, şartname, yol haritası ve CI eklendi. Kod henüz yok.
