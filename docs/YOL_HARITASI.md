@@ -5,16 +5,17 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K0 – Altyapı
 
-- [ ] Flutter projesi oluştur (iOS + web), paket adı `com.ozkultermoplastik.renkrecetesi`, uygulama adı "Renk Reçetesi"
-- [ ] Paketler: flutter_riverpod, go_router, drift (+ web wasm kurulumu), path_provider, image_picker, csv
-- [ ] Klasör yapısı (`lib/core`, `lib/features`), tema, Türkçe metinler dosyası
+- [x] Flutter projesi oluştur (iOS + web), paket adı `com.ozkultermoplastik.renkrecetesi`, uygulama adı "Renk Reçetesi"
+- [x] Paketler: flutter_riverpod, go_router, drift, path_provider, image_picker, csv (drift web wasm kurulumu K1 şemasına taşındı)
+- [x] Klasör yapısı (`lib/core`, `lib/features`), tema, Türkçe metinler dosyası
 - [ ] GitHub Actions CI'ı doğrula: analyze + test + web build yeşil
 - [x] Grafiker: `docs/TASARIM.md` ilk sürümü ve uygulama simgesi
-- [ ] Boş ana sayfa + alt menü (Reçeteler · Pigmentler · Renk bul)
+- [x] Boş ana sayfa + alt menü (Reçeteler · Pigmentler · Renk bul)
+- [ ] `package:flutter/material.dart` → `package:material_ui` göçü (Flutter 3.47+ uyarısı; CI şimdilik `--no-fatal-infos`)
 
 ## K1 – Pigmentler ve baz malzemeler
 
-- [ ] Veritabanı şeması: pigment, baz_malzeme (+ göç altyapısı)
+- [ ] Veritabanı şeması: pigment, baz_malzeme (+ göç altyapısı, drift web wasm: sqlite3.wasm + drift_worker.js)
 - [ ] Pigment listesi, stok anahtarı, ekle/düzenle/arşivle formu
 - [ ] Baz malzeme listesi (Ayarlar içinde), varsayılan 5 kayıt
 - [ ] Testler (backend + UI), tester turu
