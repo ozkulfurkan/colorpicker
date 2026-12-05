@@ -1,0 +1,42 @@
+import 'package:flutter/material.dart';
+
+/// Material 3 renk şeması (açık tema), docs/TASARIM.md 1.2 ile birebir.
+///
+/// `ColorScheme.fromSeed` kullanılmaz.
+const renkSemasi = ColorScheme(
+  brightness: Brightness.light,
+  primary: Color(0xFF1F5FAD),
+  onPrimary: Color(0xFFFFFFFF),
+  primaryContainer: Color(0xFFD6E4F5),
+  onPrimaryContainer: Color(0xFF0B2A52),
+  secondary: Color(0xFF5C5C63),
+  onSecondary: Color(0xFFFFFFFF),
+  secondaryContainer: Color(0xFFD6E4F5),
+  onSecondaryContainer: Color(0xFF0B2A52),
+  tertiary: Color(0xFF5C5C63),
+  onTertiary: Color(0xFFFFFFFF),
+  tertiaryContainer: Color(0xFFE8E8EB),
+  onTertiaryContainer: Color(0xFF1C1C1E),
+  error: Color(0xFFB3261E),
+  onError: Color(0xFFFFFFFF),
+  errorContainer: Color(0xFFF9DEDC),
+  onErrorContainer: Color(0xFF410E0B),
+  surface: Color(0xFFFFFFFF),
+  onSurface: Color(0xFF1C1C1E),
+  onSurfaceVariant: Color(0xFF5C5C63),
+  surfaceDim: Color(0xFFDEDEE1),
+  surfaceBright: Color(0xFFFFFFFF),
+  surfaceContainerLowest: Color(0xFFFFFFFF),
+  surfaceContainerLow: Color(0xFFF7F7F8),
+  surfaceContainer: Color(0xFFF2F2F4),
+  surfaceContainerHigh: Color(0xFFEFEFF1),
+  surfaceContainerHighest: Color(0xFFE8E8EB),
+  outline: Color(0xFF8A8A92),
+  outlineVariant: Color(0xFFD9D9DE),
+  inverseSurface: Color(0xFF2F2F33),
+  onInverseSurface: Color(0xFFF2F2F4),
+  inversePrimary: Color(0xFFA8C7F0),
+  shadow: Color(0xFF000000),
+  scrim: Color(0xFF000000),
+  surfaceTint: Color(0x00000000),
+);

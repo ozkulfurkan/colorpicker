@@ -32,6 +32,11 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Eksik web dosyalarını tamamla
+        if: steps.proje.outputs.var == 'true'
+        # Var olan dosyaları ezmez; yalnız eksikleri (ör. ikonlar) üretir.
+        run: flutter create --platforms=web --org com.ozkultermoplastik --project-name renk_recetesi .
+
       - name: Bağımlılıklar
         if: steps.proje.outputs.var == 'true'
         run: flutter pub get
@@ -53,6 +58,60 @@ jobs:
       - name: Web derlemesi
         if: steps.proje.outputs.var == 'true'
         run: flutter build web --release
+
+  platform-iskeleti:
+    # ios/ klasörü depoda yoksa bir kez üretir ve develop'a commit eder.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ios klasörü var mı?
+        id: ios
+        run: |
+          if [ -d ios ]; then echo "var=true" >> "$GITHUB_OUTPUT"; echo "ios/ zaten var, iş atlanıyor."; else echo "var=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: subosito/flutter-action@v2
+        if: steps.ios.outputs.var == 'false'
+        with:
+          channel: stable
+          cache: true
+
+      - name: Platform dosyalarını üret (var olanları ezmez)
+        if: steps.ios.outputs.var == 'false'
+        run: flutter create --platforms=ios,web --org com.ozkultermoplastik --project-name renk_recetesi .
+
+      - name: Info.plist ayarları (ad, kamera ve galeri izinleri)
+        if: steps.ios.outputs.var == 'false'
+        shell: python3 {0}
+        run: |
+          import plistlib
+          yol = "ios/Runner/Info.plist"
+          with open(yol, "rb") as f:
+              veri = plistlib.load(f)
+          veri["CFBundleDisplayName"] = "Renk Reçetesi"
+          veri["NSCameraUsageDescription"] = "Reçete numunelerinin fotoğrafını çekmek için kameranızı kullanır."
+          veri["NSPhotoLibraryUsageDescription"] = "Reçetelere fotoğraf eklemek için fotoğraf arşivinize erişir."
+          with open(yol, "wb") as f:
+              plistlib.dump(veri, f)
+          print("Info.plist güncellendi.")
+
+      - name: Commit ve push (yalnız ios, web, .metadata)
+        if: steps.ios.outputs.var == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ios web .metadata
+          if git diff --cached --quiet; then
+            echo "Commit edilecek değişiklik yok."
+            exit 0
+          fi
+          git commit -m "CI: iOS ve web platform dosyaları üretildi"
+          git stash --include-untracked || true
+          git pull --rebase origin develop
+          git push origin HEAD:develop
 
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
