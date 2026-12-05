@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "iOS derlemesini de çalıştır (macOS, pahalı)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  analiz-test-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flutter projesi var mı?
+        id: proje
+        run: |
+          if [ -f pubspec.yaml ]; then echo "var=true" >> "$GITHUB_OUTPUT"; else echo "var=false" >> "$GITHUB_OUTPUT"; echo "pubspec.yaml yok, Flutter adımları atlanıyor."; fi
+
+      - uses: subosito/flutter-action@v2
+        if: steps.proje.outputs.var == 'true'
+        with:
+          channel: stable
+          cache: true
+
+      - name: Bağımlılıklar
+        if: steps.proje.outputs.var == 'true'
+        run: flutter pub get
+
+      - name: Kod üretimi (varsa)
+        if: steps.proje.outputs.var == 'true'
+        run: |
+          if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
+
+      - name: Analiz
+        if: steps.proje.outputs.var == 'true'
+        run: flutter analyze
+
+      - name: Testler
+        if: steps.proje.outputs.var == 'true'
+        run: |
+          if [ -d test ]; then flutter test; else echo "test klasörü yok"; fi
+
+      - name: Web derlemesi
+        if: steps.proje.outputs.var == 'true'
+        run: flutter build web --release
+
+  ios:
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Kod üretimi (varsa)
+        run: |
+          if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
+      - name: iOS derlemesi (imzasız)
+        run: flutter build ios --release --no-codesign

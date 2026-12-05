@@ -1,0 +1,13 @@
+# Kararlar
+
+Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kısa gerekçe. En yeni en üstte.
+
+| Tarih | Karar | Gerekçe | Veren |
+| --- | --- | --- | --- |
+| 2026-12-06 | Yapay zekâ asistanı ileriye bırakıldı | Önce arşiv ve hesaplama | Furkan |
+| 2026-12-06 | Pigment sayısına sabit üst sınır yok; hedefi tutturan en az sayıda pigment | Sade reçeteler | Furkan |
+| 2026-12-06 | İlk hedef Faz 0: fotoğraflı reçete arşivi | Cihaz alınmadan başlanabilir | Furkan |
+| 2026-12-06 | Flutter ile tek kod tabanı (iOS + Web) | Tek ekip, iki platform | Furkan |
+| 2026-12-06 | İlk sürümde yerel veritabanı (Drift); Supabase sonra | Hesap açılmadan ilerlenebilir | Kurulum |
+| 2026-12-06 | Çalışma dalı `develop`; `main` sadece kilometre taşı birleştirmeleri | Kararlı sürüm korunur | Kurulum |
+| 2026-12-06 | Ekip 5 saatte bir zamanlanmış oturumla çalışır | Kullanım hakkı döngüsüne uygun | Furkan |
