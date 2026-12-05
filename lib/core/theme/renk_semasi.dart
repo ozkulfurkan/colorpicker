@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Material 3 renk şeması (açık tema), docs/TASARIM.md 1.2 ile birebir.
 ///

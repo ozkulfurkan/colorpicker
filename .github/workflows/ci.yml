@@ -48,7 +48,7 @@ jobs:
 
       - name: Analiz
         if: steps.proje.outputs.var == 'true'
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze
 
       - name: Testler
         if: steps.proje.outputs.var == 'true'

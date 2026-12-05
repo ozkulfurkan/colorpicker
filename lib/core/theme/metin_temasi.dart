@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Yazı ölçeği, docs/TASARIM.md 2 ile birebir.
 ///
