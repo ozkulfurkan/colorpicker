@@ -3,10 +3,10 @@
 ## Şu an
 
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
-- Aktif kilometre taşı: K0 – Altyapı
-- Yarım kalan görev: Flutter projesi iskeleti (yazılımcıda)
-- Sıradaki görev: Flutter projesini oluştur + paketler + klasör yapısı + boş ana sayfa
-- Biten: TASARIM.md ilk sürümü ve uygulama simgesi (2026-12-05)
+- Aktif kilometre taşı: K0 – Altyapı (kod tamam, tester bulguları kapatılıyor)
+- Yarım kalan görev: K0 tester bulgularının düzeltilmesi → sonra `develop` → `main` PR
+- Sıradaki görev: K1 – Veritabanı şeması (önce `docs/test-raporlari/backend-2026-12-05.md` içindeki karar listesi)
+- Tester raporları: `docs/test-raporlari/*-2026-12-05.md`
 
 ## Furkan'dan beklenenler
 
