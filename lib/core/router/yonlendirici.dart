@@ -12,6 +12,8 @@ import 'package:renk_recetesi/features/renk_bul/renk_bul_ekrani.dart';
 final yonlendiriciProvider = Provider<GoRouter>((ref) {
   final yonlendirici = GoRouter(
     initialLocation: Yollar.receteler,
+    // Bilinmeyen adresler (ör. web'de elle yazılan) Reçeteler'e döner.
+    onException: (context, state, router) => router.go(Yollar.receteler),
     routes: [
       GoRoute(
         path: Yollar.kok,

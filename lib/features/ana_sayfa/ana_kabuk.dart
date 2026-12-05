@@ -24,6 +24,8 @@ class AnaKabuk extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
+        // Çizgi menünün önüne boyanır; yoksa opak zemin onu örter.
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: renkler.outlineVariant)),
         ),

@@ -6,7 +6,7 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 | --- | --- | --- | --- |
 | 2026-12-05 | `package:material_ui` kullanılır (flutter/material.dart değil); CI analizi katı | Flutter 3.47 material.dart'ı kullanımdan kaldırdı | Proje müdürü |
 | 2026-12-05 | iOS bundle id `com.ozkultermoplastik.renkRecetesi` (flutter create çıktısı) | App Store'a gönderilene kadar değiştirilebilir | Proje müdürü |
-| 2026-12-05 | Platform dosyaları (ios/, web/) CI'da `flutter create` ile bir kez üretilip develop'a commit edilir | Bulut ortamında Flutter yok, ağ kapalı | Proje müdürü |
+| 2026-12-05 | Platform dosyaları (ios/, web/) CI'da bir kez üretilip commit edildi; yazma yetkili CI işi sonra kaldırıldı | Ortamda Flutter yok; güvenlik bulgusu Y2 | Proje müdürü |
 | 2026-12-05 | Arayüz metinleri "siz" diliyle | Kurumsal, nazik ton | Proje müdürü |
 | 2026-12-05 | Vurgu rengi #1F5FAD, ColorScheme elle tanımlı (fromSeed yok) | Nötr arayüz, AA kontrast 6,37:1 | Proje müdürü |
 | 2026-12-06 | Yapay zekâ asistanı ileriye bırakıldı | Önce arşiv ve hesaplama | Furkan |
