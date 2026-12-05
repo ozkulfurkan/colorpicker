@@ -14,10 +14,13 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] `package:flutter/material.dart` → `package:material_ui` göçü (Flutter 3.47+ uyarısı)
 - [x] K0 tester turu (UI, backend, güvenlik); UI-01, UI-03, Y2, O3 kapatıldı
 - [x] `material_ui` sürümünü sabitle (Y1: ^1.12.0, yayıncı flutter.dev)
-- [ ] `develop` → `main` birleştirmesi
+- [x] `develop` → `main` birleştirmesi
 
 ## K1 – Pigmentler ve baz malzemeler
 
+- [ ] K0'dan kalan: `pubspec.lock` commit + `--enforce-lockfile`, action'ları SHA'ya ve Flutter sürümünü (3.50.2) sabitle, Dependabot
+- [ ] K0'dan kalan UI: UI-02 (Renk bul metni kesilmesi), UI-04 (geniş ekran AppBar/alt menü), UI-05 (hata/yükleniyor bileşenleri), UI-06 (başlık semantiği)
+- [ ] Şema kararları: backend raporundaki B1–B11 (renk_ailesi, kimlik tipi, zaman damgaları, phr→gram tanımı vb.) `docs/KARARLAR.md`'ye
 - [ ] Veritabanı şeması: pigment, baz_malzeme (+ göç altyapısı, drift web wasm: sqlite3.wasm + drift_worker.js)
 - [ ] Pigment listesi, stok anahtarı, ekle/düzenle/arşivle formu
 - [ ] Baz malzeme listesi (Ayarlar içinde), varsayılan 5 kayıt

@@ -4,6 +4,7 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-05 | K0 `main`'e birleştirildi; orta/düşük bulgular (lock dosyası, action SHA sabitleme, Flutter sürüm sabitleme, CSP, UI-02/04/05/06) K1'de kapatılacak | Yüksek ve kritik bulgu kalmadı | Proje müdürü |
 | 2026-12-05 | `package:material_ui ^1.12.0` kullanılır (yayıncı flutter.dev, doğrulandı); CI analizi katı | Flutter 3.47+ material.dart'ı kullanımdan kaldırdı; CI Flutter 3.50.2 | Proje müdürü |
 | 2026-12-05 | iOS bundle id `com.ozkultermoplastik.renkRecetesi` (flutter create çıktısı) | App Store'a gönderilene kadar değiştirilebilir | Proje müdürü |
 | 2026-12-05 | Platform dosyaları (ios/, web/) CI'da bir kez üretilip commit edildi; yazma yetkili CI işi sonra kaldırıldı | Ortamda Flutter yok; güvenlik bulgusu Y2 | Proje müdürü |
