@@ -11,7 +11,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] GitHub Actions CI'ı doğrula: analyze + test + web build yeşil (8 test)
 - [x] Grafiker: `docs/TASARIM.md` ilk sürümü ve uygulama simgesi
 - [x] Boş ana sayfa + alt menü (Reçeteler · Pigmentler · Renk bul)
-- [ ] `package:flutter/material.dart` → `package:material_ui` göçü (Flutter 3.47+ uyarısı; CI şimdilik `--no-fatal-infos`)
+- [x] `package:flutter/material.dart` → `package:material_ui` göçü (Flutter 3.47+ uyarısı)
+- [ ] K0 tester turu (UI, backend, güvenlik) ve `main` birleştirmesi
 
 ## K1 – Pigmentler ve baz malzemeler
 
