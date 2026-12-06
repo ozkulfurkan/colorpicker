@@ -127,7 +127,20 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
       );
     }
 
-    final suzgec = ref.watch(receteSuzgeciProvider);
+    var suzgec = ref.watch(receteSuzgeciProvider);
+    final seciliBaz = suzgec.bazMalzemeId;
+    if (seciliBaz != null &&
+        !etkinler.any((d) => d.recete.bazMalzemeId == seciliBaz)) {
+      // Seçili bazın etkin reçetesi kalmadı (ör. arşivlendi): baz süzgeci
+      // "Tümü"ye döner (UI-305, KARARLAR).
+      suzgec = suzgec.copyWith(bazMalzemeId: () => null);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (ref.read(receteSuzgeciProvider).bazMalzemeId == seciliBaz) {
+          _suzgec.bazSec(null);
+        }
+      });
+    }
     final sonuclar = receteleriSuz(etkinler, suzgec);
 
     final ogeler = <Widget>[
@@ -256,15 +269,14 @@ class _FiltreCipleri extends ConsumerWidget {
     final bazlar = kullanilanBazlar(etkinler);
     final aileler = kullanilanRenkAileleri(etkinler);
 
-    // Seçili baz artık listede değilse (ör. reçetesi arşivlendi) adı yine
-    // de gösterilsin; o reçetelerden birinin bazından okunur.
+    // Seçili baz her zaman listededir: listede olmayan baz süzgeci
+    // "Tümü"ye döndürülür (UI-305).
     String? bazAdi;
     final bazId = suzgec.bazMalzemeId;
     if (bazId != null) {
       for (final b in bazlar) {
         if (b.id == bazId) bazAdi = b.ad;
       }
-      bazAdi ??= Metinler.filtreBaz;
     }
     final aile = suzgec.renkAilesi;
     final aileAdi = aile == null ? null : Metinler.renkAilesiAdi(aile);
@@ -415,7 +427,9 @@ Future<(T?,)?> _secimSayfasiAc<T extends Object>(
       return SafeArea(
         child: RadioGroup<int>(
           groupValue: seciliSira,
-          onChanged: (deger) => Navigator.of(context).pop(deger),
+          // Seçenekler `toggleable`: zaten seçili seçeneğe dokununca `null`
+          // gelir; o da seçimdir, sayfa yine kapanır (UI-302).
+          onChanged: (deger) => Navigator.of(context).pop(deger ?? seciliSira),
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.only(bottom: Bosluk.b4),
@@ -439,12 +453,14 @@ Future<(T?,)?> _secimSayfasiAc<T extends Object>(
               ),
               const RadioListTile<int>(
                 value: 0,
+                toggleable: true,
                 minTileHeight: 56,
                 title: Text(Metinler.tumu),
               ),
               for (final (i, s) in secenekler.indexed)
                 RadioListTile<int>(
                   value: i + 1,
+                  toggleable: true,
                   minTileHeight: 56,
                   title: s.onIkon == null
                       ? Text(s.ad)

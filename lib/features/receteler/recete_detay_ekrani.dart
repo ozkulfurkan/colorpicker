@@ -182,6 +182,9 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final bazGram = cozum.gram;
     final toplamGram =
         bazGram == null ? null : toplamGramHesapla(detay.kalemler, bazGram);
+    // Kesin toplam (B-401): baz + pigmentler, kayan nokta artığı olmadan.
+    final karisim =
+        bazGram == null ? null : toplamKarisimHesapla(detay.kalemler, bazGram);
 
     return [
       TextField(
@@ -211,10 +214,14 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
         toplamPhr: detay.toplamPhr,
         toplamGram: toplamGram,
       ),
-      if (bazGram != null && toplamGram != null)
+      if (karisim != null)
         Padding(
           padding: const EdgeInsets.only(top: Bosluk.b2),
-          child: MergeSemantics(
+          // Ekran okuyucu "g" değil "gram" der (UI-304).
+          child: Semantics(
+            container: true,
+            label: Metinler.toplamKarisimEtiketi(_gramEtiketi(karisim)),
+            excludeSemantics: true,
             child: Row(
               children: [
                 Expanded(
@@ -224,7 +231,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
                   ),
                 ),
                 Text(
-                  gramYaz(bazGram + toplamGram),
+                  gramYaz(karisim),
                   style: tema.textTheme.bodyLarge?.copyWith(
                     fontFeatures: _tabular,
                   ),

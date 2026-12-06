@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -211,6 +212,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   final _aileOdak = FocusNode();
   final _bazOdak = FocusNode();
   final _musteriOdak = FocusNode();
+  final _tarihOdak = FocusNode(debugLabel: 'tarih');
   final _kalinlikOdak = FocusNode();
   final _notlarOdak = FocusNode();
 
@@ -306,6 +308,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       _aileOdak,
       _bazOdak,
       _musteriOdak,
+      _tarihOdak,
       _kalinlikOdak,
       _notlarOdak,
     ]) {
@@ -839,30 +842,54 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
             : null,
       ),
       const SizedBox(height: Bosluk.b4),
-      // 5 Durum
-      Text(
-        Metinler.durum,
-        style: tema.textTheme.bodySmall?.copyWith(
-          color: renkler.onSurfaceVariant,
+      // 5 Durum. Görünen başlık ekran okuyucuya ayrıca okunmaz; grup
+      // etiketi "Durum" yeterli (UI-304).
+      ExcludeSemantics(
+        child: Text(
+          Metinler.durum,
+          style: tema.textTheme.bodySmall?.copyWith(
+            color: renkler.onSurfaceVariant,
+          ),
         ),
       ),
       const SizedBox(height: Bosluk.b2),
       Semantics(
         container: true,
         label: Metinler.durum,
+        // UI-301: onay ikonu yok, yatay boşluk 8 px; küçük iPhone'da ve
+        // 1,3× yazıda "Deneme" tek satıra sığar. Seçili bölüm zemin rengi
+        // ve kalın yazıyla ayrılır (renk tek başına kalmaz). Yine de
+        // sığmazsa metin küçülür; kelime ortasından bölünmez.
         child: SegmentedButton<ReceteDurumu>(
           segments: [
             for (final durum in ReceteDurumu.values)
               ButtonSegment(
                 value: durum,
-                label: Text(Metinler.receteDurumuAdi(durum)),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    Metinler.receteDurumuAdi(durum),
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
               ),
           ],
           selected: {_durum},
-          showSelectedIcon: true,
-          style: const ButtonStyle(
-            minimumSize: WidgetStatePropertyAll(
+          showSelectedIcon: false,
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(
               Size(0, Olculer.butonYuksekligi),
+            ),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: Bosluk.b2),
+            ),
+            textStyle: WidgetStateProperty.resolveWith(
+              (durumlar) => tema.textTheme.labelLarge?.copyWith(
+                fontWeight: durumlar.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : null,
+              ),
             ),
           ),
           onSelectionChanged: etkin
@@ -959,24 +986,49 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         validator: _musteriDogrula,
       ),
       const SizedBox(height: Bosluk.b4),
-      // 7 Tarih
+      // 7 Tarih (UI-303). Ekran okuyucuya tek düğüm: "Tarih, 06.12.2026",
+      // dokunulabilir, ipucu "Tarih seç"; alanın kendi etiketi ve değeri
+      // okunmaz (tarih bir kez okunur). "×" bu düğümde "Tarihi temizle"
+      // eylemidir. Klavyede (web) alan odaklanır, Enter/Boşluk seçiciyi açar.
       Semantics(
+        container: true,
+        textField: true,
+        readOnly: true,
+        enabled: etkin,
         label: Metinler.tarihEtiketi(tarihMetni),
-        child: TextFormField(
-          controller: _tarihMetni,
-          enabled: etkin,
-          readOnly: true,
-          onTap: _tarihSec,
-          decoration: InputDecoration(
-            labelText: Metinler.tarih,
-            helperText: Metinler.istegeBagli,
-            suffixIcon: _tarih == null
-                ? null
-                : IconButton(
-                    tooltip: Metinler.tarihiTemizle,
-                    icon: const Icon(Icons.close),
-                    onPressed: etkin ? () => _tarihDegistir(null) : null,
-                  ),
+        onTapHint: Metinler.tarihSec,
+        onTap: etkin ? _tarihSec : null,
+        customSemanticsActions: etkin && _tarih != null
+            ? {
+                const CustomSemanticsAction(label: Metinler.tarihiTemizle):
+                    () => _tarihDegistir(null),
+              }
+            : null,
+        child: InkWell(
+          focusNode: _tarihOdak,
+          canRequestFocus: etkin,
+          excludeFromSemantics: true,
+          borderRadius: BorderRadius.circular(Kose.kMd),
+          onTap: etkin ? _tarihSec : null,
+          child: ExcludeSemantics(
+            child: TextFormField(
+              controller: _tarihMetni,
+              enabled: etkin,
+              readOnly: true,
+              canRequestFocus: false,
+              onTap: _tarihSec,
+              decoration: InputDecoration(
+                labelText: Metinler.tarih,
+                helperText: Metinler.istegeBagli,
+                suffixIcon: _tarih == null
+                    ? null
+                    : IconButton(
+                        tooltip: Metinler.tarihiTemizle,
+                        icon: const Icon(Icons.close),
+                        onPressed: etkin ? () => _tarihDegistir(null) : null,
+                      ),
+              ),
+            ),
           ),
         ),
       ),
@@ -1072,12 +1124,15 @@ class _KalemKarti extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      '${pigment.kod} · ${pigment.ad}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.titleSmall?.copyWith(
-                        color: renkler.onSurface,
+                    // Ad kartın etiketinde zaten var (UI-304).
+                    child: ExcludeSemantics(
+                      child: Text(
+                        '${pigment.kod} · ${pigment.ad}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tema.textTheme.titleSmall?.copyWith(
+                          color: renkler.onSurface,
+                        ),
                       ),
                     ),
                   ),
@@ -1114,9 +1169,14 @@ class _KalemKarti extends StatelessWidget {
                     const TextInputType.numberWithOptions(decimal: true),
                 textInputAction: TextInputAction.next,
                 inputFormatters: [LengthLimitingTextInputFormatter(15)],
+                // Ekran okuyucu "Oran, phr" okur; birim ayrı düğüm değil
+                // (TASARIM 9.7, UI-304).
                 decoration: const InputDecoration(
-                  labelText: Metinler.oran,
-                  suffixText: Metinler.phr,
+                  label: Text(
+                    Metinler.oran,
+                    semanticsLabel: Metinler.oranEtiketi,
+                  ),
+                  suffix: ExcludeSemantics(child: Text(Metinler.phr)),
                 ),
                 validator: dogrula,
               ),

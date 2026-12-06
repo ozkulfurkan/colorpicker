@@ -111,8 +111,20 @@ void main() {
   });
 
   group('Yukleniyor (UI-05)', () {
+    testWidgets('UI-104: ilk 300 ms boş, sonra gösterge görünür',
+        (tester) async {
+      await _goster(tester, const Yukleniyor());
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text(Metinler.yukleniyor), findsNothing);
+      await tester.pump(const Duration(milliseconds: 299));
+      expect(find.text(Metinler.yukleniyor), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.text(Metinler.yukleniyor), findsOneWidget);
+    });
+
     testWidgets('gösterge ve altında "Yükleniyor…" metni', (tester) async {
       await _goster(tester, const Yukleniyor());
+      await tester.pump(Yukleniyor.gecikme);
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       final metin = tester.widget<Text>(find.text(Metinler.yukleniyor));

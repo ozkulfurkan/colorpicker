@@ -8,6 +8,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -718,7 +719,31 @@ void main() {
           reason: metin,
         );
       }
-    }, skip: true); // UI-301
+    });
+  });
+
+  group('UI-301: Durum bölümleri 320 px ve 1,0× yazıda', () {
+    testWidgets('"Deneme" tek satırda kalır (Roboto)', (tester) async {
+      final roboto = await tester.runAsync(_robotoYukle) ?? false;
+      if (!roboto) {
+        markTestSkipped('Roboto dosyaları bulunamadı');
+        return;
+      }
+      final d = _Depolar();
+      await _ac(tester, d, boyut: _kucukIphone, yaziOlcegi: 1.0);
+      await _dokun(tester, find.text(Metinler.yeniRecete));
+      await tester.ensureVisible(find.byType(SegmentedButton<ReceteDurumu>));
+      await tester.pumpAndSettle();
+      final tekSatir = tester.getSize(find.text('İptal')).height;
+      for (final metin in ['Onaylı', 'Deneme', 'İptal']) {
+        expect(
+          tester.getSize(find.text(metin)).height,
+          moreOrLessEquals(tekSatir),
+          reason: metin,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Geniş web (1280 px): 640 px içerik alanı', () {
@@ -773,7 +798,7 @@ void main() {
     });
   });
 
-  // Açık bulguların beklenen davranışı (`skip`); düzeltilince `skip` kalkar.
+  // K2'de düzeltilen bulgular (UI-302 – UI-305).
   group('Bulgular (UI-302 – UI-305)', () {
     testWidgets(
         'UI-302: süzgeç alt sayfasında zaten seçili seçeneğe dokunmak da '
@@ -788,7 +813,7 @@ void main() {
       await tester.tap(_sayfada(find.text(Metinler.tumu)));
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
-    }, skip: true); // UI-302
+    });
 
     testWidgets(
         'UI-303: Tarih alanı ekran okuyucuda dokunulabilir, "Tarih seç" '
@@ -809,6 +834,10 @@ void main() {
           isTextField: true,
           hasTapAction: true,
           onTapHint: Metinler.tarihSec,
+          // "×" bu düğümde "Tarihi temizle" eylemi.
+          customActions: const [
+            CustomSemanticsAction(label: Metinler.tarihiTemizle),
+          ],
         ),
       );
       expect(
@@ -818,7 +847,54 @@ void main() {
         1,
       );
       semantik.dispose();
-    }, skip: true); // UI-303
+    });
+
+    testWidgets(
+        'UI-303: "Tarihi temizle" eylemi tarihi siler; klavyede Enter seçiciyi '
+        'açar', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final d = _Depolar();
+      final id = await d.tipik();
+      await _ac(tester, d);
+      await _git(tester, Yollar.receteDuzenle(id));
+
+      final tarih = find.bySemanticsLabel(
+          RegExp('^${Metinler.tarihEtiketi('06.12.2026')}'));
+      await tester.ensureVisible(tarih);
+      await tester.pumpAndSettle();
+
+      // Ekran okuyucu dokunuşu tarih seçiciyi açar.
+      tester.semantics.tap(find.semantics
+          .byLabel(RegExp('^${Metinler.tarihEtiketi('06.12.2026')}')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      Navigator.of(tester.element(find.byType(DatePickerDialog))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsNothing);
+
+      tester.semantics.customAction(
+        find.semantics
+            .byLabel(RegExp('^${Metinler.tarihEtiketi('06.12.2026')}')),
+        const CustomSemanticsAction(label: Metinler.tarihiTemizle),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp('^${Metinler.tarihEtiketi(null)}')),
+        findsOneWidget,
+      );
+
+      // Web klavyesi: alan odak alır, Enter tarih seçiciyi açar.
+      final kutu = find.ancestor(
+        of: _alan(Metinler.tarih),
+        matching: find.byType(InkWell),
+      );
+      tester.widget<InkWell>(kutu.first).focusNode!.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      semantik.dispose();
+    });
 
     testWidgets(
         'UI-304: kalem kartında pigment adı bir kez, oran alanı "Oran, phr"; '
@@ -844,11 +920,12 @@ void main() {
         findsOneWidget,
       );
       semantik.dispose();
-    }, skip: true); // UI-304
+    });
 
+    // Proje müdürü kararı: süzgeç "Tümü"ye döner (adı göstermek yerine).
     testWidgets(
-        'UI-305: seçili baz artık etkin reçetede yoksa çip yine baz adını '
-        'yazar', (tester) async {
+        'UI-305: seçili baz artık etkin reçetede yoksa baz süzgeci "Tümü"ye '
+        'döner', (tester) async {
       final d = _Depolar();
       await d.tipik();
       await _ac(tester, d);
@@ -865,9 +942,12 @@ void main() {
       await d.receteler.arsivle(r002.recete.id);
       await tester.pumpAndSettle();
 
-      expect(find.text(Metinler.sonucYok), findsOneWidget);
+      expect(find.text(Metinler.sonucYok), findsNothing);
       expect(
-          find.text(Metinler.filtreBazSecili('PVC Airblow')), findsOneWidget);
-    }, skip: true); // UI-305
+          find.text(Metinler.filtreBazSecili('PVC Airblow')), findsNothing);
+      expect(find.widgetWithText(FilterChip, Metinler.filtreBaz),
+          findsOneWidget);
+      expect(find.byType(ReceteSatiri), findsOneWidget);
+    });
   });
 }
