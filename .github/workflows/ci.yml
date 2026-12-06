@@ -50,12 +50,20 @@ jobs:
         run: |
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
 
-      - name: Drift şema dökümü (günlüğe; sonra depoya alınacak)
+      - name: Drift şema dökümü (depodakiyle karşılaştır)
         if: steps.proje.outputs.var == 'true'
         run: |
-          mkdir -p drift_schemas
-          dart run drift_dev schema dump lib/core/veri/veritabani.dart drift_schemas/ || true
-          for f in drift_schemas/*.json; do [ -f "$f" ] && { echo "== $f"; cat "$f"; echo; }; done || true
+          mkdir -p "$RUNNER_TEMP/sema"
+          dart run drift_dev schema dump lib/core/veri/veritabani.dart "$RUNNER_TEMP/sema/"
+          for f in "$RUNNER_TEMP"/sema/*.json; do
+            ad=$(basename "$f")
+            if [ -f "drift_schemas/$ad" ]; then
+              python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); sys.exit(0 if a==b else 1)" "$f" "drift_schemas/$ad" \
+                || { echo "::error::drift_schemas/$ad şemayla uyuşmuyor. Şema değiştiyse sürümü artırın ve yeni dökümü ekleyin."; exit 1; }
+            else
+              echo "Yeni şema dökümü (depoya alınmalı): $ad"; cat "$f"; echo
+            fi
+          done
 
       - name: Analiz
         if: steps.proje.outputs.var == 'true'
@@ -82,7 +90,8 @@ jobs:
             https://github.com/simolus3/drift/releases/download/drift-2.31.0/drift_worker.js
           curl -fsSL -o build/web/sqlite3.wasm \
             https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-2.9.4/sqlite3.wasm
-          sha256sum build/web/drift_worker.js build/web/sqlite3.wasm
+          echo "f0a9b87085f732fd7b6ee7eb34d3858c556f05d221eb1febfc443649cd365752  build/web/drift_worker.js
+          922a76b182b6af69b030c8e2fdd3283ecc8e827248b20e4b1f3f3db170b52117  build/web/sqlite3.wasm" | sha256sum -c -
 
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios

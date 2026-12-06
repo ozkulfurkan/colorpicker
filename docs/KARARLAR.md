@@ -4,6 +4,11 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-06 | Drift web dosyaları depoya konmaz; CI'da `build/web/` içine indirilir (drift_worker.js drift-2.31.0, sqlite3.wasm sqlite3-2.9.4) ve SHA-256 ile doğrulanır. Paket sürümü değişirse dosya sürümleri ve özetler de güncellenir | Lock ile eşleşen sürüm, depo şişmez | Proje müdürü |
+| 2026-12-06 | Şema dökümleri `drift_schemas/` altında; CI her koşuda kodla karşılaştırır, uyuşmazsa kırmızı | Göçler test edilebilir kalsın (A4) | Proje müdürü |
+| 2026-12-06 | `.g.dart` dosyaları commit edilmez, CI'da build_runner ile üretilir | Ortamda Flutter yok; tek kaynak kod | Proje müdürü |
+| 2026-12-06 | Veri katmanı: `lib/core/veri/` (veritabanı, kimlik, sabit listeler, hatalar) + `lib/features/<özellik>/veri/` (model, soyut depo, Drift deposu, sağlayıcı); depolar kendi modellerini döndürür | Ekranlar Drift'e bağlı kalmasın; Supabase ileride ikinci uygulama | Proje müdürü |
+| 2026-12-06 | UUID v4 ek paket olmadan `Random.secure()` ile üretilir; `stokta` varsayılanı true, `isi_dayanimi_c` tamsayı °C | Lock dosyası değişmeden ilerlemek | Proje müdürü |
 | 2026-12-06 | Geniş ekranda AppBar başlığı 640 px içerik alanının soluna (+16 px) hizalanır; alt menü 640 px ortalı, zemini tam genişlik (UI-04) | Tek sütunlu sade görünüm | Proje müdürü |
 | 2026-12-06 | B13: Web'de fotoğraf baytlarının saklama yeri ve `numune_bolgesi`/`duzeltme_bilgisi` biçimi K3 başında kararlaştırılır | K1/K2'yi engellemiyor | Proje müdürü |
 | 2026-12-06 | B12: L\* 0–100, a\*/b\* −128…127 dışındaki değerler depo katmanında reddedilir | Bozuk veri girmesin | Proje müdürü |
