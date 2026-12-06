@@ -78,8 +78,8 @@ abstract final class Metinler {
   }) =>
       satirEtiketi(kod, ad, altYazi, arsivde: arsivde);
 
-  /// Liste satırı gövdesinin ekran okuyucu etiketi: `<kod>, <ad>, <alt
-  /// yazı>[, arşivde]`; boş parça atlanır (TASARIM 7.7, 8.3).
+  /// Liste satırı gövdesinin ekran okuyucu etiketi:
+  /// `<kod>, <ad>, <alt yazı>[, arşivde]`; boş parça atlanır (TASARIM 7.7, 8.3).
   static String satirEtiketi(
     String kod,
     String ad,
