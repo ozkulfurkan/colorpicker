@@ -80,6 +80,9 @@ class BellekReceteDeposu implements ReceteDeposu {
           return;
         }
         yay();
+        // Kaynak deponun akış hatası (ör. `izleHatasi`) reçete akışını
+        // bozmaz; o deponun kendi ekranı hatayı gösterir.
+        void yoksay(Object _) {}
         abonelikler
           ..add(_degisti.stream.listen((_) => yay()))
           // İlk yayın (mevcut durum) atlanır; yalnız değişiklikler.
@@ -87,15 +90,20 @@ class BellekReceteDeposu implements ReceteDeposu {
             _pigmentDeposu
                 .izle(arsivlilerDahil: true)
                 .skip(1)
-                .listen((_) => yay()),
+                .listen((_) => yay(), onError: yoksay),
           )
           ..add(
-            _bazDeposu.izle(arsivlilerDahil: true).skip(1).listen((_) => yay()),
+            _bazDeposu
+                .izle(arsivlilerDahil: true)
+                .skip(1)
+                .listen((_) => yay(), onError: yoksay),
           );
       },
-      onCancel: () async {
+      // İptal beklenmez: `async*` kaynak akışlar bir sonraki `yield`'e kadar
+      // iptali tamamlamaz; beklenirse `first` hiç dönmez.
+      onCancel: () {
         for (final abonelik in abonelikler) {
-          await abonelik.cancel();
+          abonelik.cancel();
         }
       },
     );
