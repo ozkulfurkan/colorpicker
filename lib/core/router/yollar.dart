@@ -5,6 +5,19 @@ abstract final class Yollar {
   static const String pigmentler = '/pigmentler';
   static const String renkBul = '/renk-bul';
 
+  /// Renk bul: elle L*a*b* girişi (sekme dalında; TASARIM 11.2).
+  static const String renkBulLab = '/renk-bul/lab';
+
+  /// Renk bul: fotoğraftan ölçüm sihirbazı (kök gezginde; TASARIM 11.3).
+  static const String renkBulFotograf = '/renk-bul/fotograf';
+
+  /// Renk bul: sonuçlar (sekme dalında; TASARIM 11.4).
+  static const String renkBulSonuc = '/renk-bul/sonuc';
+
+  /// Sonuçlardan açılan reçete detayı (Renk bul sekmesinde; geri sonuçlara).
+  static String renkBulReceteDetay(String id) =>
+      ReceteKonumu.renkBul.detay(id);
+
   /// Arşivlenen reçeteler (Reçeteler sekmesinin dalında).
   static const String receteArsiv = '/receteler/arsiv';
 
@@ -12,21 +25,19 @@ abstract final class Yollar {
   static const String receteYeni = '/receteler/yeni';
 
   /// Reçete detayı (Reçeteler sekmesinin dalında).
-  static String receteDetay(String id) =>
-      '/receteler/${Uri.encodeComponent(id)}';
+  static String receteDetay(String id) => ReceteKonumu.receteler.detay(id);
 
   /// Reçete düzenleme formu (kök gezginde, alt menüsüz).
   static String receteDuzenle(String id) =>
-      '/receteler/${Uri.encodeComponent(id)}/duzenle';
+      ReceteKonumu.receteler.duzenle(id);
 
   /// Fotoğraf ekle sihirbazı (kök gezginde, alt menüsüz; TASARIM 10.3).
   static String fotografEkle(String receteId) =>
-      '/receteler/${Uri.encodeComponent(receteId)}/fotograf-ekle';
+      ReceteKonumu.receteler.fotografEkle(receteId);
 
   /// Fotoğraf detayı (Reçeteler sekmesinin dalında; TASARIM 10.7).
   static String fotografDetay(String receteId, String fotografId) =>
-      '/receteler/${Uri.encodeComponent(receteId)}'
-      '/fotograflar/${Uri.encodeComponent(fotografId)}';
+      ReceteKonumu.receteler.fotografDetay(receteId, fotografId);
 
   /// Arşivlenen pigmentler (Pigmentler sekmesinin dalında).
   static const String pigmentArsiv = '/pigmentler/arsiv';
@@ -47,4 +58,36 @@ abstract final class Yollar {
 
   static String bazMalzemeDuzenle(String id) =>
       '/ayarlar/baz-malzemeler/${Uri.encodeComponent(id)}';
+}
+
+/// Reçete detayının ve alt sayfalarının hangi sekmede açıldığı. Detay
+/// Reçeteler sekmesinde (`/receteler/:id`) ya da Renk bul sonuçlarından
+/// (`/renk-bul/sonuc/recete/:id`, TASARIM 11) açılır; alt sayfalar
+/// (düzenle, fotoğraf ekle, fotoğraf detayı) aynı sekmenin yolunda kalır,
+/// böylece alt menüde doğru sekme seçili kalır ve geri doğru yere döner.
+final class ReceteKonumu {
+  const ReceteKonumu._(this.kok, this.ust);
+
+  /// Reçeteler sekmesi.
+  static const ReceteKonumu receteler =
+      ReceteKonumu._('/receteler', Yollar.receteler);
+
+  /// Renk bul sonuçları.
+  static const ReceteKonumu renkBul =
+      ReceteKonumu._('/renk-bul/sonuc/recete', Yollar.renkBulSonuc);
+
+  /// Detay yolunun öneki (`<kok>/:id`).
+  final String kok;
+
+  /// Detaydan geri (yığın boşsa) ve arşivlenince gidilen yol.
+  final String ust;
+
+  String detay(String id) => '$kok/${Uri.encodeComponent(id)}';
+
+  String duzenle(String id) => '${detay(id)}/duzenle';
+
+  String fotografEkle(String receteId) => '${detay(receteId)}/fotograf-ekle';
+
+  String fotografDetay(String receteId, String fotografId) =>
+      '${detay(receteId)}/fotograflar/${Uri.encodeComponent(fotografId)}';
 }
