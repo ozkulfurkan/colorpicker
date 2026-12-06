@@ -11,18 +11,42 @@ import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 ///
 /// Ekran okuyucu etiketi `Renk ailesi: <ad>`; satır içinde satırın kendi
 /// etiketi kullanılır (üst bileşen `excludeSemantics` verir).
+///
+/// K3: [RenkKutucugu.renk] fotoğraftan hesaplanan rengi (Foto L\*a\*b\* →
+/// sRGB) gösterir; renk `null` ise "renk yok" biçimi. Etiketi verilen
+/// [etiket]tir (ör. "Seçilen bölgenin rengi").
 class RenkKutucugu extends StatelessWidget {
   const RenkKutucugu.aile(
-    this.aile, {
+    RenkAilesi this.aile, {
     super.key,
     this.boyut = 48,
     this.kose = Kose.kSm,
     this.ikonBoyutu = Olculer.ikon,
     this.genislik,
     this.renkYokYazisi,
-  });
+  })  : renk = null,
+        etiket = null;
 
-  final RenkAilesi aile;
+  const RenkKutucugu.renk(
+    this.renk, {
+    super.key,
+    this.etiket,
+    this.boyut = 48,
+    this.kose = Kose.kSm,
+    this.ikonBoyutu = Olculer.ikon,
+    this.genislik,
+  })  : aile = null,
+        renkYokYazisi = null;
+
+  /// Renk ailesi biçimi; `null` ise [renk] biçimi.
+  final RenkAilesi? aile;
+
+  /// [RenkKutucugu.renk] biçiminde dolgu; `null` → "renk yok".
+  final Color? renk;
+
+  /// [RenkKutucugu.renk] biçiminde ekran okuyucu etiketi; `null` ise
+  /// kutucuk ekran okuyucuya kendi etiketini vermez.
+  final String? etiket;
 
   /// Yükseklik; [genislik] verilmezse genişlik de.
   final double boyut;
@@ -39,6 +63,31 @@ class RenkKutucugu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final renkler = Theme.of(context).colorScheme;
+    final aile = this.aile;
+    if (aile == null) {
+      final dolgu = renk;
+      final kutu = Container(
+        width: genislik ?? boyut,
+        height: boyut,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: dolgu ?? renkler.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(kose),
+          border: Border.all(color: renkler.outlineVariant),
+        ),
+        child: dolgu != null
+            ? null
+            : Icon(
+                Icons.format_color_reset,
+                size: ikonBoyutu,
+                color: renkler.onSurfaceVariant,
+              ),
+      );
+      final e = etiket;
+      return e == null
+          ? ExcludeSemantics(child: kutu)
+          : Semantics(label: e, child: kutu);
+    }
     final dolgu = renkAilesiTemsiliRenk(aile);
     final IconData? ikon = switch (aile) {
       RenkAilesi.seffaf => Icons.water_drop_outlined,
@@ -56,12 +105,17 @@ class RenkKutucugu extends StatelessWidget {
           borderRadius: BorderRadius.circular(kose),
           border: Border.all(color: renkler.outlineVariant),
         ),
-        child: ikon == null ? null : _ikonVeYazi(context, ikon, renkler),
+        child: ikon == null ? null : _ikonVeYazi(context, aile, ikon, renkler),
       ),
     );
   }
 
-  Widget _ikonVeYazi(BuildContext context, IconData ikon, ColorScheme renkler) {
+  Widget _ikonVeYazi(
+    BuildContext context,
+    RenkAilesi aile,
+    IconData ikon,
+    ColorScheme renkler,
+  ) {
     final simge = Icon(ikon, size: ikonBoyutu, color: renkler.onSurfaceVariant);
     final yazi = renkYokYazisi;
     if (yazi == null || aile != RenkAilesi.diger) return simge;

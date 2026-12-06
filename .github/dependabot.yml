@@ -15,3 +15,12 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "Bağımlılık"
+    # drift, drift_dev, drift_flutter ve sqlite3 birlikte yükseltilmeli
+    # (CI'daki drift_worker.js / sqlite3.wasm sürümleri ve SHA-256 de).
+    groups:
+      drift:
+        patterns: ["drift*", "sqlite3*", "sqlparser"]
+    # Ana sürümler elle, ayrı bakım göreviyle yükseltilir (KARARLAR, G-302).
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

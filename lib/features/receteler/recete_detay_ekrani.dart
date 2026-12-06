@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -18,6 +19,9 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/onay_diyalogu.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograflar_bolumu.dart';
+import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
@@ -60,7 +64,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
   Widget build(BuildContext context) {
     final durum = ref.watch(receteIzleProvider(widget.id));
     // Önce eldeki veri: akış sonradan hata verse de sayfa kaybolmasın.
-    final detay = durum.valueOrNull;
+    final detay = durum.value;
 
     final Widget govde;
     if (detay != null) {
@@ -104,6 +108,12 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final ikincil = tema.textTheme.bodySmall?.copyWith(
       color: renkler.onSurfaceVariant,
     );
+    final fotoDurumu = ref.watch(receteFotograflariProvider(recete.id));
+    // Yeniden denemede (önceki hata korunurken) yükleniyor sayılır.
+    final fotoYukleniyor = fotoDurumu.isLoading && !fotoDurumu.hasValue;
+    final fotoHatasi = !fotoYukleniyor && fotoDurumu.hasError;
+    final fotograflar = fotoYukleniyor || fotoHatasi ? null : fotoDurumu.value;
+    final anaFoto = fotograflar?.where((f) => f.ana).firstOrNull;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -119,18 +129,12 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
             const ArsivBilgiKutusu(Metinler.arsivdeReceteBilgi),
             const SizedBox(height: Bosluk.b4),
           ],
-          RenkKutucugu.aile(
-            recete.renkAilesi,
-            boyut: 96,
-            genislik: double.infinity,
-            kose: Kose.kMd,
-            ikonBoyutu: Olculer.buyukIkon,
-            renkYokYazisi: Metinler.renkBilgisiYok,
-          ),
-          if (recete.renkAilesi != RenkAilesi.diger) ...[
-            const SizedBox(height: Bosluk.b2),
-            Text(Metinler.renkAilesiRengiNotu, style: ikincil),
-          ],
+          // UI-405: ana fotoğrafı olan reçetede liste gelene kadar 160 px
+          // yer tutulur (96 → 160 zıplaması yok).
+          if (fotoYukleniyor && recete.anaFotografId != null)
+            const _RenkKutusuYeri()
+          else
+            ..._renkKutusu(recete, anaFoto, ikincil),
           const SizedBox(height: Bosluk.b4),
           Semantics(
             header: true,
@@ -150,6 +154,12 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           const SizedBox(height: Bosluk.b2),
           ..._pigmentler(detay),
           const SizedBox(height: Bosluk.b6),
+          FotograflarBolumu(
+            receteId: recete.id,
+            fotograflar: fotograflar,
+            yuklenemedi: fotoHatasi,
+          ),
+          const SizedBox(height: Bosluk.b6),
           ..._bilgiler(recete),
           const SizedBox(height: Bosluk.b6),
           const Divider(),
@@ -158,6 +168,58 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
         ],
       ),
     );
+  }
+
+  /// Renk kutusu (TASARIM 10.1): ana fotoğraf varsa onun düzeltilmiş
+  /// Foto L*a*b* rengi (160 px) ve değerleri; yoksa 9.6'daki renk ailesi
+  /// rengi (96 px) ve notu. Cihaz L*a*b* gösterilmez.
+  List<Widget> _renkKutusu(
+      Recete recete, Fotograf? anaFoto, TextStyle? ikincil) {
+    final tema = Theme.of(context);
+    if (anaFoto == null) {
+      return [
+        RenkKutucugu.aile(
+          recete.renkAilesi,
+          boyut: 96,
+          genislik: double.infinity,
+          kose: Kose.kMd,
+          ikonBoyutu: Olculer.buyukIkon,
+          renkYokYazisi: Metinler.renkBilgisiYok,
+        ),
+        if (recete.renkAilesi != RenkAilesi.diger) ...[
+          const SizedBox(height: Bosluk.b2),
+          Text(Metinler.renkAilesiRengiNotu, style: ikincil),
+        ],
+      ];
+    }
+    final lab = anaFoto.fotoLab;
+    return [
+      RenkKutucugu.renk(
+        labRengi(lab),
+        boyut: 160,
+        genislik: double.infinity,
+        kose: Kose.kMd,
+      ),
+      const SizedBox(height: Bosluk.b2),
+      Semantics(
+        container: true,
+        label: fotoLabEtiketiYaz(lab),
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(Metinler.fotoLabBaslik, style: ikincil),
+            Text(
+              fotoLabYaz(lab),
+              style: tema.textTheme.bodyLarge?.copyWith(
+                fontFeatures: _tabular,
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (anaFoto.duzeltmesiz) Text(Metinler.duzeltmesiz, style: ikincil),
+    ];
   }
 
   Widget _baslik(String metin) => Semantics(
@@ -678,6 +740,47 @@ class _BilgiSatiri extends StatelessWidget {
                 Expanded(child: degerMetni),
               ],
             ),
+    );
+  }
+}
+
+/// Fotoğraflar yüklenirken renk kutusunun yeri (UI-405): 160 px nötr kutu
+/// ve altında değer satırlarıyla aynı yükseklikte görünmez metin (yazı
+/// büyüklüğüne göre doğru yer tutulsun).
+class _RenkKutusuYeri extends StatelessWidget {
+  const _RenkKutusuYeri();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final ikincil = tema.textTheme.bodySmall;
+    return ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 160,
+            decoration: BoxDecoration(
+              color: tema.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(Kose.kMd),
+            ),
+          ),
+          const SizedBox(height: Bosluk.b2),
+          Opacity(
+            opacity: 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(Metinler.fotoLabBaslik, style: ikincil),
+                Text(
+                  fotoLabYaz(const Lab(0, 0, 0)),
+                  style: tema.textTheme.bodyLarge,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

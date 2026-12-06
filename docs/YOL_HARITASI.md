@@ -39,15 +39,17 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K2½ – Bakım (K2 birleşmesinden sonra)
 
-- [ ] Bağımlılık yükseltme: drift ailesi (+ worker/wasm SHA, G-206), Riverpod 3, go_router 18 (G-302)
+- [x] Bağımlılık yükseltme: drift ailesi (+ worker/wasm SHA, G-206), Riverpod 3, go_router 18 (G-302)
 
 ## K3 – Fotoğraf ve Foto L\*a\*b\*
 
-- [ ] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
-- [ ] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
-- [ ] Numune bölgesi seçimi ve ortalama renk
-- [ ] Referans kartı düzeltmesi (beyaz + gri kareye dokunma ile)
-- [ ] Testler, güvenlik turu (dosya yükleme)
+- [x] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
+- [x] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
+- [x] Numune bölgesi seçimi ve ortalama renk
+- [x] Zemin düzeltmesi (beyaz/gri zemine tek dokunuş; KARARLAR "zemin tek referans")
+- [x] iPhone Display P3 → sRGB dönüşümü (fotoğraf hazırlamada)
+- [x] Testler, güvenlik turu (dosya yükleme) (üç tester K3 turu; orta bulgular kapatıldı, 872 test yeşil, iOS CI derlemesi yeşil)
+- [x] `develop` → `main` birleştirmesi
 
 ## K4 – Renk bul
 

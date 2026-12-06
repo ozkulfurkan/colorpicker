@@ -191,8 +191,8 @@ class DriftReceteDeposu implements ReceteDeposu {
       for (final k in eskiler)
         if (!kalacak.contains(k.pigmentId)) k.id,
     ];
-    if (silinecek.isNotEmpty) {
-      await (_db.delete(_k)..where((t) => t.id.isIn(silinecek))).go();
+    for (final parca in _parcala(silinecek)) {
+      await (_db.delete(_k)..where((t) => t.id.isIn(parca))).go();
     }
     for (final (sira, kalem) in yeniler.indexed) {
       final eski = eskiByPigment[kalem.pigmentId];
@@ -273,13 +273,29 @@ class DriftReceteDeposu implements ReceteDeposu {
     List<ReceteKalemGirdisi> kalemler,
   ) async {
     if (kalemler.isEmpty) return const {};
-    final idler = {for (final k in kalemler) k.pigmentId};
-    final satirlar = await (_db.select(_db.pigmentTablosu)
-          ..where((t) => t.id.isIn(idler)))
-        .get();
-    return {
-      for (final s in satirlar) s.id: DriftPigmentDeposu.satirdan(s),
-    };
+    final idler = {for (final k in kalemler) k.pigmentId}.toList();
+    final sonuc = <String, Pigment>{};
+    for (final parca in _parcala(idler)) {
+      final satirlar = await (_db.select(_db.pigmentTablosu)
+            ..where((t) => t.id.isIn(parca)))
+          .get();
+      for (final s in satirlar) {
+        sonuc[s.id] = DriftPigmentDeposu.satirdan(s);
+      }
+    }
+    return sonuc;
+  }
+
+  /// `IN (...)` sorgularını SQLite'ın değişken sınırının (varsayılan
+  /// 32766) altında tutmak için listeyi parçalara böler.
+  static Iterable<List<String>> _parcala(List<String> liste) sync* {
+    const boyut = 500;
+    for (var i = 0; i < liste.length; i += boyut) {
+      yield liste.sublist(
+        i,
+        i + boyut < liste.length ? i + boyut : liste.length,
+      );
+    }
   }
 
   Future<ReceteDetayi> _getirVeyaHata(String id) async {

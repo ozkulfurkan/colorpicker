@@ -1,3 +1,4 @@
+import 'package:renk_recetesi/core/foto/numune_bolgesi.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 
 /// Uygulamadaki bütün arayüz metinleri (Türkçe, "siz" dili).
@@ -47,6 +48,26 @@ abstract final class Metinler {
   static const String kodBos = 'Kod boş olamaz.';
   static const String adBos = 'Ad boş olamaz.';
   static const String kgFiyatiGecersiz = 'Kg fiyatı sıfırdan küçük olamaz.';
+
+  // Fotoğraf hazırlama hataları (TASARIM 10.9)
+  static const String dosyaCokBuyuk =
+      "Dosya çok büyük. En çok 30 MB'lık bir fotoğraf seçin.";
+  static const String dosyaTuruDesteklenmiyor =
+      'Bu dosya türü desteklenmiyor. JPEG ya da PNG seçin.';
+  static const String fotografAcilamadi =
+      'Fotoğraf açılamadı. Başka bir fotoğraf seçin.';
+  static const String fotografCokKucuk =
+      'Fotoğraf çok küçük. Daha yüksek çözünürlüklü bir fotoğraf seçin.';
+  static const String fotografHazirlanamadi =
+      'Fotoğraf hazırlanamadı. Lütfen tekrar deneyin.';
+
+  // Fotoğraf veri hataları (TASARIM 10.8; depo katmanı)
+  static const String anaArsivlenemez =
+      'Ana fotoğraf arşivlenemez. Önce başka bir fotoğrafı ana yapın.';
+  static const String arsivliFotografAnaOlamaz =
+      'Arşivlenen fotoğraf ana fotoğraf yapılamaz.';
+  static const String fotografVerisiGecersiz =
+      'Fotoğraf bilgileri geçersiz. Lütfen fotoğrafı yeniden ekleyin.';
 
   // Girdi sınırları (KARARLAR: kod, metin uzunlukları, fiyat, ısı)
   static const String kodGecersiz =
@@ -357,8 +378,7 @@ abstract final class Metinler {
   /// Pigment seçim listesinde pasif öğenin ekran okuyucu etiketi.
   static String recetedeVarEtiketi(String kod, String ad) =>
       '$kod $ad, reçetede var';
-  static const String secilebilirPigmentYokBaslik =
-      'Seçilebilecek pigment yok';
+  static const String secilebilirPigmentYokBaslik = 'Seçilebilecek pigment yok';
   static const String secilebilirPigmentYokAciklama =
       'Pigmentler sekmesinden pigment ekleyebilirsiniz.';
   static String pigmentAramaSonucYok(String aranan) =>
@@ -372,6 +392,7 @@ abstract final class Metinler {
   static const String kalinlikGecersiz = 'Geçerli bir kalınlık girin. Örn. 2,5';
   static const String kalinlikAralik = 'Kalınlık 0 ile 50 mm arasında olmalı.';
   static const String kalinlikOndalik = 'En çok 2 ondalık basamak girin.';
+
   /// TASARIM 9.8'deki `kalemTekrar`; o ad depo hatasının metninde kullanılıyor.
   static const String kalemTekrarFormu =
       'Aynı pigment reçetede iki kez olamaz. Lütfen tekrarı kaldırın.';
@@ -456,6 +477,154 @@ abstract final class Metinler {
       'Bu reçete arşivde. Reçeteler listesinde görünmez.';
   static const String receteArsivdenCikarilamadi =
       'Reçete arşivden çıkarılamadı. Lütfen tekrar deneyin.';
+
+  // Fotoğraf ve Foto L*a*b* (TASARIM 10.11)
+  static String fotograflar(int n) => 'Fotoğraflar ($n)';
+
+  /// Liste gelmeden (yüklenirken ya da hatada) sayısız başlık.
+  static const String fotograflarBaslik = 'Fotoğraflar';
+  static const String fotograflarYuklenemedi = 'Fotoğraflar yüklenemedi.';
+  static const String fotografYok = 'Henüz fotoğraf yok.';
+  static const String fotografEkle = 'Fotoğraf ekle';
+  static const String fotografIpucu =
+      'İpucu: beyaz tonlu numuneyi gri, diğerlerini beyaz zemin üzerinde '
+      'çekin. Her çekimde aynı zemin malzemesini ve aynı ışığı kullanın; '
+      'flaş kullanmayın.';
+  static const String anaRozet = 'Ana';
+  static const String kameraIleCek = 'Kamera ile çek';
+  static const String galeridenSec = 'Galeriden seç';
+  static const String fotografHazirlaniyor = 'Fotoğraf hazırlanıyor';
+  static String adim(int n, int toplam) => 'Adım $n / $toplam';
+  static const String adimBolgeBaslik = 'Numune bölgesini seçin';
+  static const String adimBolgeTalimat =
+      'Kutuyu numunenin düz ve gölgesiz bir yerine taşıyın.';
+  static const String adimZeminBaslik = 'Zemine dokunun';
+  static const String adimZeminTalimat =
+      'Zemin türünü seçin, sonra numuneden uzakta boş zemine dokunun.';
+  static const String zeminTuru = 'Zemin türü';
+  static const String beyazZemin = 'Beyaz zemin';
+  static const String griZemin = 'Gri zemin';
+  static const String zeminIpucu =
+      'Beyaz tonlu numuneler gri zeminde, diğerleri beyaz zeminde çekilir.';
+  static const String adimSonucBaslik = 'Sonucu kontrol edin';
+  static const String devam = 'Devam';
+  static const String kutuBoyutu = 'Kutu boyutu';
+  static const String kucuk = 'Küçük';
+  static const String orta = 'Orta';
+  static const String buyuk = 'Büyük';
+  static const String secilenBolgeRengi = 'Seçilen bölgenin rengi';
+  static const String duzeltmedenOnce = '(düzeltmeden önce)';
+  static const String secilenZemin = 'Seçilen zemin';
+
+  /// Fotoğraftaki zemin işaretinin yanındaki etiket.
+  static const String zeminEtiket = 'Zemin';
+  static const String bolgeCokParlak =
+      'Bu bölge çok parlak. Parlamayan bir yer seçin ya da yeniden çekin.';
+  static const String bolgeKarisik =
+      'Bölgede farklı renkler var. Düz bir alan seçin.';
+  static const String zeminCokParlak =
+      'Zemin çok parlak. Parlamayan bir yere dokunun ya da ışığı azaltıp '
+      'yeniden çekin.';
+  static const String zeminCokKoyu =
+      'Zemin, seçtiğiniz türe göre çok koyu. Zemin türünü kontrol edin ya da '
+      'gölgesiz bir yere dokunun.';
+  static const String zeminUyumsuz =
+      'Dokunduğunuz yer seçtiğiniz zemine benzemiyor. Boş zemine dokunun ya '
+      'da zemin türünü kontrol edin.';
+  static const String referansYok = 'Referans yok';
+  static const String dugmelerleTasi = 'Düğmelerle taşı';
+  static const String dugmeleriGizle = 'Düğmeleri gizle';
+  static const String yukari = 'Yukarı';
+  static const String asagi = 'Aşağı';
+  static const String sola = 'Sola';
+  static const String saga = 'Sağa';
+  static const String yukariTasi = 'Yukarı taşı';
+  static const String asagiTasi = 'Aşağı taşı';
+  static const String solaTasi = 'Sola taşı';
+  static const String sagaTasi = 'Sağa taşı';
+  static String bolgeEtiketi(int x, int y, String boyut) =>
+      'Numune bölgesi. Yatayda yüzde $x, dikeyde yüzde $y. Boyut $boyut.';
+  static String zeminNoktaEtiketi(int x, int y) =>
+      'Zemin noktası, yatayda yüzde $x, dikeyde yüzde $y';
+  static const String zeminNoktaKonulmadi = 'Zemin noktası, konulmadı';
+  static const String fotoLabBaslik = 'Foto L*a*b* (yaklaşık)';
+
+  /// "L* 42,1 · a* 3,2 · b* −28,0" (sayılar biçimlenmiş verilir).
+  static String fotoLabDeger(String l, String a, String b) =>
+      'L* $l · a* $a · b* $b';
+
+  /// Ekran okuyucu: "−" "eksi" okunsun.
+  static String fotoLabEtiketi(String l, String a, String b) {
+    String oku(String s) => s.replaceAll('\u2212', 'eksi ');
+    return 'Foto L*a*b* yaklaşık: L yıldız ${oku(l)}; a yıldız ${oku(a)}; '
+        'b yıldız ${oku(b)}';
+  }
+
+  static const String beyazZemineGoreDuzeltildi =
+      'Beyaz zemine göre düzeltildi';
+  static const String griZemineGoreDuzeltildi = 'Gri zemine göre düzeltildi';
+  static const String referansKartiylaDuzeltildi =
+      'Referans kartıyla düzeltildi';
+  static const String duzeltmesiz = 'Düzeltmesiz';
+
+  /// Kayıtlı düzeltme bilgisi çözülemedi (B-503).
+  static const String duzeltmeOkunamadi = 'Düzeltme bilgisi okunamadı';
+  static const String duzeltmesizUyari =
+      'Zemin referansı kullanılmadı; renk daha az güvenilir.';
+  static const String anaFotografYap = 'Ana fotoğraf yap';
+  static const String anaFotograf = 'Ana fotoğraf';
+  static const String ilkFotografAna = 'Bu, reçetenin ana fotoğrafı olacak.';
+  static const String fotoCihazNotu =
+      'Değerler fotoğraftan hesaplanır; cihaz ölçümünün yerini tutmaz.';
+  static const String fotografEklendi = 'Fotoğraf eklendi.';
+  static const String fotografKaydedilemedi =
+      'Fotoğraf kaydedilemedi. Lütfen tekrar deneyin.';
+  static const String fotografCikBaslik = 'Fotoğraf eklenmeden çıkılsın mı?';
+  static const String fotografCikAciklama =
+      'Seçtiğiniz fotoğraf ve bölge kaydedilmeyecek.';
+  static const String fotografBaslik = 'Fotoğraf';
+  static const String cekimTarihi = 'Çekim tarihi';
+  static const String anaFotografDegisti = 'Ana fotoğraf değişti.';
+  static const String anaFotografDegistirilemedi =
+      'Ana fotoğraf değiştirilemedi. Lütfen tekrar deneyin.';
+  static const String fotografArsivle = 'Fotoğrafı arşivle';
+  static const String fotografArsivleAciklama =
+      'Arşivlenen fotoğraf reçetede görünmez. Rengi ve dosyası silinmez.';
+  static const String fotografArsivlendi = 'Fotoğraf arşivlendi.';
+
+  /// Arşivli fotoğraf adresi açılınca (UI-402).
+  static const String fotografArsivdeBilgi =
+      'Bu fotoğraf arşivde. Reçetede görünmez ve ana fotoğraf yapılamaz.';
+  static const String fotografArsivlenemedi =
+      'Fotoğraf arşivlenemedi. Lütfen tekrar deneyin.';
+  static const String fotografArsivdenCikarilamadi =
+      'Fotoğraf geri alınamadı. Lütfen tekrar deneyin.';
+  static const String kameraIzniBaslik = 'Kamera izni gerekli';
+  static const String kameraIzniAciklama =
+      "Fotoğraf çekmek için Ayarlar'dan Renk Reçetesi'ne kamera izni verin. "
+      'İsterseniz galeriden de seçebilirsiniz.';
+
+  /// Fotoğraflar izni reddedildi (iOS, G-404; olağan durumda oluşmaz).
+  static const String galeriIzniBaslik = 'Fotoğraf izni gerekli';
+  static const String galeriIzniAciklama =
+      "Galeriden seçmek için Ayarlar'dan Renk Reçetesi'ne fotoğraflara erişim "
+      'izni verin.';
+  static const String ayarlariAc = 'Ayarları aç';
+  static const String fotografGosterilemiyor = 'Fotoğraf gösterilemiyor.';
+  static const String fotografBulunamadiBaslik = 'Fotoğraf bulunamadı';
+  static const String fotografBulunamadiAciklama =
+      'Bu adreste bir fotoğraf yok.';
+  static const String receteyeDon = 'Reçeteye dön';
+  static String fotografOgeEtiketi(int sira, String tarih,
+          {required bool ana}) =>
+      'Fotoğraf $sira, $tarih${ana ? ', ana fotoğraf' : ''}';
+  static const String numuneFotografiEtiketi =
+      'Numune fotoğrafı, işaretli bölgeyle';
+  static String kutuBoyutuAdi(KutuBoyutu boyut) => switch (boyut) {
+        KutuBoyutu.kucuk => kucuk,
+        KutuBoyutu.orta => orta,
+        KutuBoyutu.buyuk => buyuk,
+      };
 
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {

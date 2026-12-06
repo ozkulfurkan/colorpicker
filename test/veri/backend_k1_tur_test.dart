@@ -133,6 +133,7 @@ void main() {
         'int': 'INTEGER',
         'bool': 'INTEGER',
         'dateTime': 'TEXT',
+        'blob': 'BLOB',
       };
       for (final MapEntry(key: tablo, value: sutunlar) in tablolar.entries) {
         final bilgi = await db.customSelect('PRAGMA table_info($tablo)').get();
@@ -180,11 +181,13 @@ void main() {
       addTearDown(() => klasor.deleteSync(recursive: true));
       final dosya = File('${klasor.path}/goc.sqlite');
 
-      // v1 dosyası: güncel şemadan v2'de gelen reçete tabloları çıkarılır
-      // (v1 = yalnız pigment + baz_malzeme; goc_test SchemaVerifier ile
-      // birebir denetler).
+      // v1 dosyası: güncel şemadan v2'de gelen reçete ve v3'te gelen
+      // fotoğraf tabloları çıkarılır (v1 = yalnız pigment + baz_malzeme;
+      // goc_test SchemaVerifier ile birebir denetler).
       final v1 = Veritabani(NativeDatabase(dosya));
       await DriftPigmentDeposu(v1).ekle(_girdi('P001'));
+      await v1.customStatement('DROP TABLE fotograf_dosya');
+      await v1.customStatement('DROP TABLE fotograf');
       await v1.customStatement('DROP TABLE recete_kalem');
       await v1.customStatement('DROP TABLE recete');
       await v1.customStatement('PRAGMA user_version = 1');
@@ -213,7 +216,7 @@ void main() {
             expect(vt.userVersion, 1);
             final tablolar = vt
                 .select("SELECT name FROM sqlite_master WHERE type = 'table' "
-                    "AND name LIKE 'recete%'")
+                    "AND (name LIKE 'recete%' OR name LIKE 'fotograf%')")
                 .map((s) => s['name'])
                 .toList();
             expect(tablolar, isEmpty);

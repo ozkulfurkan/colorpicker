@@ -11,6 +11,8 @@ import 'package:renk_recetesi/features/ayarlar/ayarlar_ekrani.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_arsiv_ekrani.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_formu_ekrani.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/arsiv_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_formu_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigmentler_ekrani.dart';
@@ -71,6 +73,23 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                         onExit: _formdanCikis,
                         builder: (context, state) => ReceteFormuEkrani(
                           id: state.pathParameters['id'],
+                        ),
+                      ),
+                      // Fotoğraf sihirbazı: fotoğraf yalnız bellekte gelir;
+                      // yoksa ekran detaya döner (TASARIM 10).
+                      GoRoute(
+                        path: 'fotograf-ekle',
+                        parentNavigatorKey: kokAnahtar,
+                        onExit: _formdanCikis,
+                        builder: (context, state) => FotografEkleEkrani(
+                          receteId: state.pathParameters['id']!,
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'fotograflar/:fotoId',
+                        builder: (context, state) => FotografDetayEkrani(
+                          receteId: state.pathParameters['id']!,
+                          fotografId: state.pathParameters['fotoId']!,
                         ),
                       ),
                     ],

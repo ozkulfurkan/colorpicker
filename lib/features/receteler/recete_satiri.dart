@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
 /// Satırın sağındaki durum metni: onaylıda boş (TASARIM 9.2).
@@ -25,7 +27,10 @@ String receteAltYazisi(ReceteDetayi detay) => [
 
 /// Reçete listesi satırı (docs/TASARIM.md 4.2, 9.2). [arsivde] ise ekran
 /// okuyucu etiketinin sonuna ", arşivde" eklenir.
-class ReceteSatiri extends StatelessWidget {
+///
+/// Renk kutusu: reçetenin ana fotoğrafı varsa onun Foto L\*a\*b\* rengi,
+/// yoksa renk ailesi rengi (TASARIM 10.1).
+class ReceteSatiri extends ConsumerWidget {
   const ReceteSatiri({
     super.key,
     required this.detay,
@@ -38,10 +43,11 @@ class ReceteSatiri extends StatelessWidget {
   final bool arsivde;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     final recete = detay.recete;
+    final anaLab = ref.watch(anaFotoLablariProvider).value?[recete.id];
     final durum = receteDurumMetni(recete.durum);
 
     return Semantics(
@@ -69,7 +75,10 @@ class ReceteSatiri extends StatelessWidget {
           ),
           child: Row(
             children: [
-              RenkKutucugu.aile(recete.renkAilesi),
+              if (anaLab != null)
+                RenkKutucugu.renk(labRengi(anaLab))
+              else
+                RenkKutucugu.aile(recete.renkAilesi),
               const SizedBox(width: Bosluk.b3),
               Expanded(
                 child: Column(

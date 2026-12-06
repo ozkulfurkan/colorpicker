@@ -12,19 +12,24 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   material_ui: ^1.12.0
-  flutter_riverpod: ^2.6.1
-  go_router: ^14.6.2
-  drift: ^2.22.1
-  drift_flutter: ^0.2.4
-  path_provider: ^2.1.5
-  image_picker: ^1.1.2
-  csv: ^6.0.0
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.5
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
+  # K3: fotoğraf işleme (EXIF yönü, küçültme, JPEG), saf Dart, web + iOS.
+  image: ^4.13.1
+  # K3: kamera/galeri (iOS) ve dosya seçici (web); yayıncı flutter.dev.
+  image_picker: ^1.2.4
+  # K3: iOS kamera izni reddedilince "Ayarları aç" (app-settings:); flutter.dev.
+  url_launcher: ^6.3.3
+  # G-206: csv (K5 dışa aktarma) ve path_provider kullanılmadığı için
+  # çıkarıldı; ilgili görevde yeniden eklenecek.
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
-  drift_dev: ^2.22.1
+  drift_dev: ^2.35.3
   build_runner: ^2.4.13
 
 flutter:

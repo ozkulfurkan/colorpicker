@@ -55,11 +55,11 @@ class ReceteFormuEkrani extends ConsumerWidget {
     final baslik = id == null ? Metinler.yeniRecete : Metinler.receteyiDuzenle;
 
     // Önce eldeki veri: akış sonradan hata verse de açık form kaybolmasın.
-    final bazListesi = bazlar.valueOrNull;
-    final pigmentListesi = pigmentler.valueOrNull;
+    final bazListesi = bazlar.value;
+    final pigmentListesi = pigmentler.value;
     final receteYuklendi = recete == null || recete.hasValue;
     if (bazListesi != null && pigmentListesi != null && receteYuklendi) {
-      final detay = recete?.valueOrNull;
+      final detay = recete?.value;
       if (recete != null && detay == null) {
         return _DurumSayfasi(
           ustYol: ustYol,
