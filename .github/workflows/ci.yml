@@ -19,7 +19,7 @@ jobs:
   analiz-test-web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
@@ -28,10 +28,11 @@ jobs:
         run: |
           if [ -f pubspec.yaml ]; then echo "var=true" >> "$GITHUB_OUTPUT"; else echo "var=false" >> "$GITHUB_OUTPUT"; echo "pubspec.yaml yok, Flutter adımları atlanıyor."; fi
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         if: steps.proje.outputs.var == 'true'
         with:
           channel: stable
+          flutter-version: 3.50.2
           cache: true
 
       - name: Bağımlılıklar
@@ -43,6 +44,14 @@ jobs:
         run: |
           flutter --version
           grep -A7 -E '^  (material_ui|flutter_riverpod|go_router|drift|drift_flutter|image_picker|csv):' pubspec.lock || true
+
+      - name: pubspec.lock dosyasını sakla
+        if: steps.proje.outputs.var == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pubspec-lock
+          path: pubspec.lock
+          retention-days: 7
 
       - name: Kod üretimi (varsa)
         if: steps.proje.outputs.var == 'true'
@@ -66,12 +75,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
+          flutter-version: 3.50.2
           cache: true
       - run: flutter pub get
       - name: Kod üretimi (varsa)
