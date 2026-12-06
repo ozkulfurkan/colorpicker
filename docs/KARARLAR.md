@@ -4,6 +4,7 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-06 | Pigment formu ayrı tam sayfa (alt menüsüz); arşive liste sonundaki "Arşivlenen pigmentler (n)" satırıyla gidilir; stok anahtarı onaysız, anında kaydedilir | Dokuz alan alt sayfaya sığmaz; tek ana iş | Proje müdürü |
 | 2026-12-06 | Drift web dosyaları depoya konmaz; CI'da `build/web/` içine indirilir (drift_worker.js drift-2.31.0, sqlite3.wasm sqlite3-2.9.4) ve SHA-256 ile doğrulanır. Paket sürümü değişirse dosya sürümleri ve özetler de güncellenir | Lock ile eşleşen sürüm, depo şişmez | Proje müdürü |
 | 2026-12-06 | Şema dökümleri `drift_schemas/` altında; CI her koşuda kodla karşılaştırır, uyuşmazsa kırmızı | Göçler test edilebilir kalsın (A4) | Proje müdürü |
 | 2026-12-06 | `.g.dart` dosyaları commit edilmez, CI'da build_runner ile üretilir | Ortamda Flutter yok; tek kaynak kod | Proje müdürü |
