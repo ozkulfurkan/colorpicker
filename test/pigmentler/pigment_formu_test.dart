@@ -153,6 +153,8 @@ void main() {
       expect(find.text(Metinler.kgFiyatiGecersiz), findsOneWidget);
 
       await _yaz(tester, Metinler.kgFiyati, '245,50');
+      // Hata → yardım metni geçişi animasyonlu (helperText, UI-102).
+      await tester.pumpAndSettle();
       expect(find.text(Metinler.kgFiyatiGecersiz), findsNothing);
       expect(find.text(Metinler.fiyatGecersiz), findsNothing);
 
