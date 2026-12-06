@@ -101,10 +101,10 @@ void main() {
       for (final etiket in [
         Metinler.kod,
         Metinler.ad,
-        Metinler.tedarikciIstegeBagli,
-        Metinler.kgFiyatiIstegeBagli,
-        Metinler.isiDayanimiIstegeBagli,
-        Metinler.notlarIstegeBagli,
+        Metinler.tedarikci,
+        Metinler.kgFiyati,
+        Metinler.isiDayanimi,
+        Metinler.notlar,
       ]) {
         expect(_alan(etiket), findsOneWidget, reason: etiket);
       }
@@ -142,24 +142,24 @@ void main() {
       await _yeniFormuAc(tester);
       await _gecerliDoldur(tester);
 
-      await _yaz(tester, Metinler.kgFiyatiIstegeBagli, '12,5,3');
+      await _yaz(tester, Metinler.kgFiyati, '12,5,3');
       await _kaydet(tester);
       expect(find.text(Metinler.fiyatGecersiz), findsOneWidget);
 
-      await _yaz(tester, Metinler.kgFiyatiIstegeBagli, 'abc');
+      await _yaz(tester, Metinler.kgFiyati, 'abc');
       expect(find.text(Metinler.fiyatGecersiz), findsOneWidget);
 
-      await _yaz(tester, Metinler.kgFiyatiIstegeBagli, '-5');
+      await _yaz(tester, Metinler.kgFiyati, '-5');
       expect(find.text(Metinler.kgFiyatiGecersiz), findsOneWidget);
 
-      await _yaz(tester, Metinler.kgFiyatiIstegeBagli, '245,50');
+      await _yaz(tester, Metinler.kgFiyati, '245,50');
       expect(find.text(Metinler.kgFiyatiGecersiz), findsNothing);
       expect(find.text(Metinler.fiyatGecersiz), findsNothing);
 
       // Isı dayanımı yalnız rakam kabul eder.
-      await _yaz(tester, Metinler.isiDayanimiIstegeBagli, 'a2b20');
+      await _yaz(tester, Metinler.isiDayanimi, 'a2b20');
       final isi = tester.widget<TextFormField>(
-        _alan(Metinler.isiDayanimiIstegeBagli),
+        _alan(Metinler.isiDayanimi),
       );
       expect(isi.controller!.text, '220');
     });
@@ -169,10 +169,10 @@ void main() {
       final depo = await _pigmentlereGit(tester);
       await _yeniFormuAc(tester);
       await _gecerliDoldur(tester);
-      await _yaz(tester, Metinler.tedarikciIstegeBagli, 'Acme');
-      await _yaz(tester, Metinler.kgFiyatiIstegeBagli, '245,5');
-      await _yaz(tester, Metinler.isiDayanimiIstegeBagli, '220');
-      await _yaz(tester, Metinler.notlarIstegeBagli, 'Deneme notu');
+      await _yaz(tester, Metinler.tedarikci, 'Acme');
+      await _yaz(tester, Metinler.kgFiyati, '245,5');
+      await _yaz(tester, Metinler.isiDayanimi, '220');
+      await _yaz(tester, Metinler.notlar, 'Deneme notu');
 
       await _kaydet(tester);
 
@@ -366,7 +366,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.widgetWithText(AppBar, Metinler.arsivlenenPigmentlerBaslik),
+        find.widgetWithText(AppBar, Metinler.pigmentArsiviBaslik),
         findsOneWidget,
       );
       expect(find.text('P001 · Titan Beyazı'), findsOneWidget);
@@ -412,7 +412,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(depo.kayit(_kromArsivde.id)!.arsivlendi, isFalse);
       expect(
-        find.widgetWithText(AppBar, Metinler.arsivlenenPigmentlerBaslik),
+        find.widgetWithText(AppBar, Metinler.pigmentArsiviBaslik),
         findsOneWidget,
       );
       expect(find.text(Metinler.arsivBosBaslik), findsOneWidget);

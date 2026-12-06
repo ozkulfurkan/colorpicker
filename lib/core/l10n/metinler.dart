@@ -11,6 +11,7 @@ abstract final class Metinler {
   static const String receteler = 'Reçeteler';
   static const String pigmentler = 'Pigmentler';
   static const String renkBul = 'Renk bul';
+  static const String ayarlar = 'Ayarlar';
 
   // Boş durumlar (iskelet sürümü)
   static const String recetelerBosBaslik = 'Henüz reçete yok';
@@ -55,7 +56,7 @@ abstract final class Metinler {
   static const String stokKaydedilemedi =
       'Stok durumu kaydedilemedi. Lütfen tekrar deneyin.';
   static String arsivlenenPigmentler(int n) => 'Arşivlenen pigmentler ($n)';
-  static const String arsivlenenPigmentlerBaslik = 'Arşivlenen pigmentler';
+  static const String pigmentArsiviBaslik = 'Pigment arşivi';
   static String arsivBaglantiEtiketi(int n) =>
       'Arşivlenen pigmentler, $n pigment';
   static const String listedePigmentYokBaslik = 'Listede pigment yok';
@@ -75,6 +76,16 @@ abstract final class Metinler {
     String altYazi, {
     bool arsivde = false,
   }) =>
+      satirEtiketi(kod, ad, altYazi, arsivde: arsivde);
+
+  /// Liste satırı gövdesinin ekran okuyucu etiketi: `<kod>, <ad>, <alt
+  /// yazı>[, arşivde]`; boş parça atlanır (TASARIM 7.7, 8.3).
+  static String satirEtiketi(
+    String kod,
+    String ad,
+    String altYazi, {
+    bool arsivde = false,
+  }) =>
       [kod, ad, if (altYazi.isNotEmpty) altYazi, if (arsivde) Metinler.arsivde]
           .join(', ');
 
@@ -86,10 +97,13 @@ abstract final class Metinler {
   static const String ad = 'Ad';
   static const String renkAilesi = 'Renk ailesi';
   static const String tip = 'Tip';
-  static const String tedarikciIstegeBagli = 'Tedarikçi (isteğe bağlı)';
-  static const String kgFiyatiIstegeBagli = 'Kg fiyatı (isteğe bağlı)';
-  static const String isiDayanimiIstegeBagli = 'Isı dayanımı (isteğe bağlı)';
-  static const String notlarIstegeBagli = 'Notlar (isteğe bağlı)';
+  static const String tedarikci = 'Tedarikçi';
+  static const String kgFiyati = 'Kg fiyatı';
+  static const String isiDayanimi = 'Isı dayanımı';
+  static const String notlar = 'Notlar';
+
+  /// İsteğe bağlı alanların altındaki yardım metni (`helperText`).
+  static const String istegeBagli = 'İsteğe bağlı';
   static const String kodOrnek = 'Örn. P001';
   static const String adOrnek = 'Örn. Ultramarin Mavi';
   static const String secin = 'Seçin';
@@ -129,14 +143,61 @@ abstract final class Metinler {
       'Bu pigment arşivde. Yeni reçetelerde seçilemez.';
   static const String arsivdenCikar = 'Arşivden çıkar';
   static String arsivdenCikarildi(String kod) => '$kod arşivden çıkarıldı.';
-
-  // TASARIM 7'de olmayan, yazılımcının eklediği metinler (grafiker onayına).
   static const String pigmentArsivdenCikarilamadi =
       'Pigment arşivden çıkarılamadı. Lütfen tekrar deneyin.';
   static const String pigmentBulunamadiBaslik = 'Pigment bulunamadı';
   static const String pigmentBulunamadiAciklama =
       'Bu adreste bir pigment yok. Pigmentler listesinden seçebilirsiniz.';
   static const String pigmentlereDon = 'Pigmentlere dön';
+
+  /// Bulunamadı sayfasının AppBar başlığı (UI-106).
+  static const String pigment = 'Pigment';
+
+  // Ayarlar ve baz malzemeler (docs/TASARIM.md 8)
+  static const String bazMalzemeler = 'Baz malzemeler';
+  static const String bazMalzemelerAciklama =
+      'TPR, PVC, TPU gibi ana hammaddeler';
+  static const String yeniBazMalzeme = 'Yeni baz malzeme';
+  static const String bazMalzemeyiDuzenle = 'Baz malzemeyi düzenle';
+  static const String bazKodOrnek = 'Örn. PVC-MIK';
+  static const String bazAdOrnek = 'Örn. PVC Mikrolayt';
+  static const String bazMalzemelerBosBaslik = 'Henüz baz malzeme yok';
+  static const String bazMalzemelerBosAciklama =
+      'İlk baz malzemenizi eklemek için “Yeni baz malzeme”ye dokunun.';
+  static const String listedeBazMalzemeYokBaslik = 'Listede baz malzeme yok';
+  static const String listedeBazMalzemeYokAciklama =
+      'Tüm baz malzemeleriniz arşivde. Yenisini ekleyebilir ya da arşivi '
+      'açabilirsiniz.';
+  static String arsivlenenBazMalzemeler(int n) =>
+      'Arşivlenen baz malzemeler ($n)';
+  static const String bazMalzemeArsiviBaslik = 'Baz malzeme arşivi';
+  static String bazArsivBaglantiEtiketi(int n) =>
+      'Arşivlenen baz malzemeler, $n baz malzeme';
+  static const String bazArsivBosAciklama =
+      'Arşivlediğiniz baz malzemeler burada listelenir.';
+  static const String bazMalzemeKaydedilemedi =
+      'Baz malzeme kaydedilemedi. Lütfen tekrar deneyin.';
+  static const String bazArsivleAciklama =
+      'Arşivlenen baz malzeme listede görünmez ve yeni reçetelerde '
+      'seçilemez. Eski reçeteler değişmez.';
+  static const String bazArsivleOnayBaslik = 'Baz malzeme arşivlensin mi?';
+  static String bazArsivleOnayAciklama(String kod, String ad) =>
+      '“$kod · $ad” Baz malzemeler listesinden kalkacak. İstediğiniz zaman '
+      'arşivden çıkarabilirsiniz.';
+  static const String bazMalzemeArsivlenemedi =
+      'Baz malzeme arşivlenemedi. Lütfen tekrar deneyin.';
+  static const String arsivdeBazMalzemeBilgi =
+      'Bu baz malzeme arşivde. Yeni reçetelerde seçilemez.';
+  static const String bazMalzemeArsivdenCikarilamadi =
+      'Baz malzeme arşivden çıkarılamadı. Lütfen tekrar deneyin.';
+  static const String bazMalzemeBulunamadiBaslik = 'Baz malzeme bulunamadı';
+  static const String bazMalzemeBulunamadiAciklama =
+      'Bu adreste bir baz malzeme yok. Baz malzemeler listesinden '
+      'seçebilirsiniz.';
+  static const String bazMalzemelereDon = 'Baz malzemelere dön';
+
+  /// Baz malzeme bulunamadı sayfasının AppBar başlığı (UI-106).
+  static const String bazMalzeme = 'Baz malzeme';
 
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {

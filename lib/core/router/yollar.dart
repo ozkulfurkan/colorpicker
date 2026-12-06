@@ -14,4 +14,14 @@ abstract final class Yollar {
   /// Pigment düzenleme formu (kök gezginde, alt menüsüz).
   static String pigmentDuzenle(String id) =>
       '/pigmentler/${Uri.encodeComponent(id)}';
+
+  /// Ayarlar (kök gezginde, alt menüsüz; TASARIM 8).
+  static const String ayarlar = '/ayarlar';
+
+  static const String bazMalzemeler = '/ayarlar/baz-malzemeler';
+  static const String bazMalzemeArsiv = '/ayarlar/baz-malzemeler/arsiv';
+  static const String bazMalzemeYeni = '/ayarlar/baz-malzemeler/yeni';
+
+  static String bazMalzemeDuzenle(String id) =>
+      '/ayarlar/baz-malzemeler/${Uri.encodeComponent(id)}';
 }

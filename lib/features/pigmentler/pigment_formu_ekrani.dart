@@ -4,15 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
+import 'package:renk_recetesi/core/widgets/kaydet_cubugu.dart';
+import 'package:renk_recetesi/core/widgets/onay_diyalogu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
@@ -37,6 +41,7 @@ class PigmentFormuEkrani extends ConsumerWidget {
     return durum.when(
       data: (pigment) => pigment == null
           ? const _DurumSayfasi(
+              baslik: Metinler.pigment,
               govde: BosDurum(
                 ikon: Icons.search_off,
                 baslik: Metinler.pigmentBulunamadiBaslik,
@@ -57,15 +62,22 @@ class PigmentFormuEkrani extends ConsumerWidget {
 
 /// Düzenleme formu yüklenirken, bulunamadığında ya da hata olduğunda.
 class _DurumSayfasi extends StatelessWidget {
-  const _DurumSayfasi({required this.govde});
+  const _DurumSayfasi({
+    required this.govde,
+    this.baslik = Metinler.pigmentiDuzenle,
+  });
 
   final Widget govde;
+
+  /// Bulunamadı sayfasında "Pigment" (UI-106), diğerlerinde
+  /// "Pigmenti düzenle".
+  final String baslik;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const EkranBasligi(Metinler.pigmentiDuzenle),
+        title: EkranBasligi(baslik),
         titleSpacing: IcerikAlani.baslikBoslugu(context),
       ),
       body: IcerikAlani(child: govde),
@@ -141,6 +153,15 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
   /// Kayıt, arşivleme ya da arşivden çıkarma sürüyor.
   bool _isleniyor = false;
 
+  /// Çıkış onaylandı ya da form kendisi kapanıyor: yeniden sorulmaz.
+  bool _cikisSerbest = false;
+
+  /// Çıkış sorusu ekranda (iki kez açılmasın).
+  bool _soruAcik = false;
+
+  /// `GoRoute.onExit` için kaydedilen soru (UI-101).
+  late final CikisSorusu _cikisSorusu = _cikisSor;
+
   bool get _duzenleme => widget.baslangic != null;
   bool get _arsivde => widget.baslangic?.arsivlendi ?? false;
 
@@ -163,6 +184,7 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
     for (final denetleyici in _denetleyiciler) {
       denetleyici.addListener(_degisiklikDenetle);
     }
+    CikisKorumasi.kaydet(_cikisSorusu);
   }
 
   List<TextEditingController> get _denetleyiciler =>
@@ -170,6 +192,7 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
 
   @override
   void dispose() {
+    CikisKorumasi.kaldir(_cikisSorusu);
     for (final denetleyici in _denetleyiciler) {
       denetleyici.dispose();
     }
@@ -291,7 +314,7 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
           ? await depo.ekle(girdi)
           : await depo.guncelle(duzenlenen.id, girdi);
       if (!mounted) return;
-      Navigator.of(context).pop(
+      _kapat(
         PigmentFormSonucu(
           duzenlenen == null
               ? Metinler.eklendi(pigment.kod)
@@ -334,7 +357,7 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
     try {
       await ref.read(pigmentDeposuProvider).arsivle(pigment.id);
       if (!mounted) return;
-      Navigator.of(context).pop(
+      _kapat(
         PigmentFormSonucu(
           Metinler.arsivlendi(pigment.kod),
           geriAlId: pigment.id,
@@ -354,9 +377,7 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
     try {
       await ref.read(pigmentDeposuProvider).arsivdenCikar(pigment.id);
       if (!mounted) return;
-      Navigator.of(context).pop(
-        PigmentFormSonucu(Metinler.arsivdenCikarildi(pigment.kod)),
-      );
+      _kapat(PigmentFormSonucu(Metinler.arsivdenCikarildi(pigment.kod)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isleniyor = false);
@@ -364,15 +385,33 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
     }
   }
 
+  /// Formu kapatır; `onExit` yeniden sormaz.
+  void _kapat([PigmentFormSonucu? sonuc]) {
+    _cikisSerbest = true;
+    Navigator.of(context).pop(sonuc);
+  }
+
+  /// Uygulama içi geri (AppBar geri oku, iOS kaydırma): `PopScope`.
   Future<void> _geriIstendi(bool cikildi, Object? sonuc) async {
-    if (cikildi || _isleniyor) return;
-    final cik = await showDialog<bool>(
-      context: context,
-      builder: (context) => const _CikisOnayi(),
-    );
-    if (cik != true) return;
-    if (!mounted) return;
-    Navigator.of(context).pop();
+    if (cikildi || _cikisSerbest || !_degisti) return;
+    if (_isleniyor || _soruAcik) return;
+    _soruAcik = true;
+    final cik = await cikisOnayiSor(context);
+    _soruAcik = false;
+    if (!cik || !mounted) return;
+    _kapat();
+  }
+
+  /// Web'de tarayıcı geri tuşu / adres değişikliği: `GoRoute.onExit`.
+  Future<bool> _cikisSor() async {
+    if (_cikisSerbest || !mounted) return true;
+    if (_isleniyor || _soruAcik) return false;
+    if (!_degisti) return true;
+    _soruAcik = true;
+    final cik = await cikisOnayiSor(context);
+    _soruAcik = false;
+    if (cik) _cikisSerbest = true;
+    return cik;
   }
 
   @override
@@ -409,7 +448,7 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
               ),
             ),
           ),
-          bottomNavigationBar: _KaydetCubugu(
+          bottomNavigationBar: KaydetCubugu(
             kaydediliyor: _isleniyor,
             onPressed: _kaydet,
           ),
@@ -428,7 +467,7 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
 
     return [
       if (_arsivde) ...[
-        const _ArsivBilgiKutusu(),
+        const ArsivBilgiKutusu(Metinler.arsivdePigmentBilgi),
         const SizedBox(height: Bosluk.b4),
       ],
       // 1 Kod
@@ -534,7 +573,8 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
-          labelText: Metinler.tedarikciIstegeBagli,
+          labelText: Metinler.tedarikci,
+          helperText: Metinler.istegeBagli,
         ),
       ),
       const SizedBox(height: Bosluk.b4),
@@ -546,7 +586,8 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
-          labelText: Metinler.kgFiyatiIstegeBagli,
+          labelText: Metinler.kgFiyati,
+          helperText: Metinler.istegeBagli,
           suffixText: Metinler.tlKg,
         ),
         validator: _fiyatDogrula,
@@ -561,7 +602,8 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
         textInputAction: TextInputAction.next,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: const InputDecoration(
-          labelText: Metinler.isiDayanimiIstegeBagli,
+          labelText: Metinler.isiDayanimi,
+          helperText: Metinler.istegeBagli,
           suffixText: Metinler.santigrat,
         ),
         validator: _isiDogrula,
@@ -576,7 +618,8 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
         keyboardType: TextInputType.multiline,
         textCapitalization: TextCapitalization.sentences,
         decoration: const InputDecoration(
-          labelText: Metinler.notlarIstegeBagli,
+          labelText: Metinler.notlar,
+          helperText: Metinler.istegeBagli,
           alignLabelWithHint: true,
         ),
       ),
@@ -615,119 +658,6 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
   }
 }
 
-/// Formun en üstündeki arşiv bilgi kutusu (TASARIM 7.6).
-class _ArsivBilgiKutusu extends StatelessWidget {
-  const _ArsivBilgiKutusu();
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final renkler = tema.colorScheme;
-    return Semantics(
-      container: true,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(Bosluk.b4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.inventory_2_outlined,
-                size: Olculer.ikon,
-                color: renkler.onSurfaceVariant,
-              ),
-              const SizedBox(width: Bosluk.b3),
-              Expanded(
-                child: Text(
-                  Metinler.arsivdePigmentBilgi,
-                  style: tema.textTheme.bodyLarge?.copyWith(
-                    color: renkler.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Sabit alt çubuk: tam genişlik "Kaydet" (TASARIM 7.4).
-class _KaydetCubugu extends StatelessWidget {
-  const _KaydetCubugu({required this.kaydediliyor, required this.onPressed});
-
-  final bool kaydediliyor;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final renkler = Theme.of(context).colorScheme;
-    return Padding(
-      // Klavye açılınca çubuk klavyenin üstüne çıkar.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: renkler.outlineVariant)),
-        ),
-        child: ColoredBox(
-          color: renkler.surface,
-          child: SafeArea(
-            top: false,
-            child: Align(
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: Olculer.icerikEnGenis,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(Bosluk.b4),
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(
-                        Olculer.butonYuksekligi,
-                      ),
-                    ),
-                    onPressed: kaydediliyor ? null : onPressed,
-                    child: kaydediliyor
-                        ? Semantics(
-                            label: Metinler.kaydediliyor,
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: renkler.onPrimary,
-                              ),
-                            ),
-                          )
-                        : const Text(Metinler.kaydet),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Kaydetmeden çıkılsın mı?" onayı (TASARIM 7.4).
-class _CikisOnayi extends StatelessWidget {
-  const _CikisOnayi();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _Diyalog(
-      baslik: Metinler.kaydetmedenCikBaslik,
-      icerik: [Metinler.kaydetmedenCikAciklama],
-      onayMetni: Metinler.cik,
-    );
-  }
-}
-
 /// "Pigment arşivlensin mi?" onayı (TASARIM 7.5).
 class _ArsivleOnayi extends StatelessWidget {
   const _ArsivleOnayi({required this.pigment, required this.kaydedilmemisVar});
@@ -737,63 +667,13 @@ class _ArsivleOnayi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Diyalog(
+    return OnayDiyalogu(
       baslik: Metinler.arsivleOnayBaslik,
       icerik: [
         Metinler.arsivleOnayAciklama(pigment.kod, pigment.ad),
         if (kaydedilmemisVar) Metinler.kaydedilmemisUyari,
       ],
       onayMetni: Metinler.arsivle,
-    );
-  }
-}
-
-/// Ortak onay diyaloğu: en çok 400 px, köşe 16, "Vazgeç" varsayılan odak.
-/// `true` → onay, `false`/`null` → vazgeç.
-class _Diyalog extends StatelessWidget {
-  const _Diyalog({
-    required this.baslik,
-    required this.icerik,
-    required this.onayMetni,
-  });
-
-  final String baslik;
-  final List<String> icerik;
-  final String onayMetni;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Kose.kLg),
-          ),
-          title: Text(baslik),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < icerik.length; i++) ...[
-                if (i > 0) const SizedBox(height: Bosluk.b2),
-                Text(icerik[i]),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              autofocus: true,
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(Metinler.vazgec),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(onayMetni),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

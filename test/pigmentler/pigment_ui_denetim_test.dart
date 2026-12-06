@@ -238,7 +238,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.widgetWithText(AppBar, Metinler.arsivlenenPigmentlerBaslik),
+      find.widgetWithText(AppBar, Metinler.pigmentArsiviBaslik),
       findsOneWidget,
     );
     expect(find.byType(HataDurumu), findsOneWidget);

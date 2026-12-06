@@ -75,7 +75,7 @@ class _ArsivEkraniState extends ConsumerState<ArsivEkrani> {
       key: _mesajci,
       child: Scaffold(
         appBar: AppBar(
-          title: const EkranBasligi(Metinler.arsivlenenPigmentlerBaslik),
+          title: const EkranBasligi(Metinler.pigmentArsiviBaslik),
           titleSpacing: IcerikAlani.baslikBoslugu(context),
         ),
         body: IcerikAlani(child: govde),

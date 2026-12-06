@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
+import 'package:renk_recetesi/core/widgets/arsiv_baglanti_satiri.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
@@ -189,53 +190,19 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
     if (arsivSayisi > 0) {
       satirlar
         ..add(const Divider(indent: Bosluk.b4))
-        ..add(_ArsivBaglantisi(sayi: arsivSayisi, onTap: _arsiviAc));
+        ..add(
+          ArsivBaglantiSatiri(
+            metin: Metinler.arsivlenenPigmentler(arsivSayisi),
+            etiket: Metinler.arsivBaglantiEtiketi(arsivSayisi),
+            onTap: _arsiviAc,
+          ),
+        );
     }
 
     return ListView(
       // FAB'ın altında son satır kalmasın.
       padding: const EdgeInsets.only(bottom: 88),
       children: satirlar,
-    );
-  }
-}
-
-/// Listenin sonundaki "Arşivlenen pigmentler (n)" satırı (TASARIM 7.1).
-class _ArsivBaglantisi extends StatelessWidget {
-  const _ArsivBaglantisi({required this.sayi, required this.onTap});
-
-  final int sayi;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final renkler = tema.colorScheme;
-    return Semantics(
-      container: true,
-      button: true,
-      label: Metinler.arsivBaglantiEtiketi(sayi),
-      onTap: onTap,
-      excludeSemantics: true,
-      child: ListTile(
-        minTileHeight: 56,
-        contentPadding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
-        leading: Icon(
-          Icons.inventory_2_outlined,
-          size: Olculer.ikon,
-          color: renkler.onSurfaceVariant,
-        ),
-        title: Text(
-          Metinler.arsivlenenPigmentler(sayi),
-          style: tema.textTheme.bodyLarge?.copyWith(color: renkler.onSurface),
-        ),
-        trailing: Icon(
-          Icons.chevron_right,
-          size: Olculer.ikon,
-          color: renkler.onSurfaceVariant,
-        ),
-        onTap: onTap,
-      ),
     );
   }
 }
