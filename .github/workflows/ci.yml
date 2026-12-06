@@ -50,20 +50,48 @@ jobs:
         run: |
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
 
-      - name: Drift şema dökümü (depodakiyle karşılaştır)
+      - name: Drift şema dökümü (depodakiyle karşılaştır, uyuşmazsa kırmızı)
         if: steps.proje.outputs.var == 'true'
         run: |
-          mkdir -p "$RUNNER_TEMP/sema"
-          dart run drift_dev schema dump lib/core/veri/veritabani.dart "$RUNNER_TEMP/sema/"
-          for f in "$RUNNER_TEMP"/sema/*.json; do
-            ad=$(basename "$f")
-            if [ -f "drift_schemas/$ad" ]; then
-              python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); sys.exit(0 if a==b else 1)" "$f" "drift_schemas/$ad" \
-                || { echo "::error::drift_schemas/$ad şemayla uyuşmuyor. Şema değiştiyse sürümü artırın ve yeni dökümü ekleyin."; exit 1; }
-            else
-              echo "Yeni şema dökümü (depoya alınmalı): $ad"; cat "$f"; echo
+          gecici="$RUNNER_TEMP/sema"
+          rm -rf "$gecici" && mkdir -p "$gecici"
+          dart run drift_dev schema dump lib/core/veri/veritabani.dart "$gecici/"
+          shopt -s nullglob
+          dokumler=("$gecici"/drift_schema_v*.json)
+          if [ "${#dokumler[@]}" -ne 1 ]; then
+            echo "::error::Şema dökümü üretilemedi (${#dokumler[@]} dosya)."; exit 1
+          fi
+          f="${dokumler[0]}"
+          ad=$(basename "$f")
+          surum=${ad#drift_schema_v}; surum=${surum%.json}
+          echo "Kodun şema sürümü: $surum"
+          if [ ! -f "drift_schemas/$ad" ]; then
+            echo "::error::drift_schemas/$ad yok. schemaVersion $surum için döküm depoya eklenmeli (içerik aşağıda)."
+            cat "$f"; echo; exit 1
+          fi
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1],encoding='utf-8')); b=json.load(open(sys.argv[2],encoding='utf-8')); sys.exit(0 if a==b else 1)" "$f" "drift_schemas/$ad" \
+            || { echo "::error::drift_schemas/$ad kodla uyuşmuyor. Şema değiştiyse sürümü artırın, göç adımını yazın ve yeni dökümü ekleyin."; diff <(python3 -m json.tool "drift_schemas/$ad") <(python3 -m json.tool "$f") || true; exit 1; }
+          # v1..vN boşluksuz olmalı, kodun sürümünden büyük döküm olmamalı.
+          for ((v = 1; v <= surum; v++)); do
+            [ -f "drift_schemas/drift_schema_v$v.json" ] \
+              || { echo "::error::drift_schemas/drift_schema_v$v.json eksik."; exit 1; }
+          done
+          for g in drift_schemas/drift_schema_v*.json; do
+            v=${g##*_v}; v=${v%.json}
+            if [ "$v" -gt "$surum" ]; then
+              echo "::error::$g kodun şema sürümünden ($surum) büyük; sürüm düşürülemez."; exit 1
             fi
           done
+
+      - name: Drift göç testi yardımcıları (test/veri/goc/generated)
+        if: steps.proje.outputs.var == 'true'
+        run: |
+          rm -rf test/veri/goc/generated
+          mkdir -p test/veri/goc/generated
+          dart run drift_dev schema generate --data-classes --companions drift_schemas/ test/veri/goc/generated/
+          ls -l test/veri/goc/generated
+          [ -f test/veri/goc/generated/schema.dart ] \
+            || { echo "::error::Göç test yardımcıları üretilemedi."; exit 1; }
 
       - name: Analiz
         if: steps.proje.outputs.var == 'true'

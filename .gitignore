@@ -10,6 +10,8 @@ build/
 
 # Drift üretilen kod (CI build_runner ile üretir)
 *.g.dart
+# Göç testi şema yardımcıları (CI drift_dev schema generate ile üretir, B-208)
+test/veri/goc/generated/
 
 # iOS
 ios/Pods/
