@@ -44,9 +44,9 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 ## K3 – Fotoğraf ve Foto L\*a\*b\*
 
 - [x] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
-- [ ] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
-- [ ] Numune bölgesi seçimi ve ortalama renk
-- [ ] Zemin düzeltmesi (beyaz/gri zemine tek dokunuş; KARARLAR "zemin tek referans")
+- [x] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
+- [x] Numune bölgesi seçimi ve ortalama renk
+- [x] Zemin düzeltmesi (beyaz/gri zemine tek dokunuş; KARARLAR "zemin tek referans")
 - [x] iPhone Display P3 → sRGB dönüşümü (fotoğraf hazırlamada)
 - [ ] Testler, güvenlik turu (dosya yükleme)
 

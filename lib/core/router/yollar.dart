@@ -19,6 +19,15 @@ abstract final class Yollar {
   static String receteDuzenle(String id) =>
       '/receteler/${Uri.encodeComponent(id)}/duzenle';
 
+  /// Fotoğraf ekle sihirbazı (kök gezginde, alt menüsüz; TASARIM 10.3).
+  static String fotografEkle(String receteId) =>
+      '/receteler/${Uri.encodeComponent(receteId)}/fotograf-ekle';
+
+  /// Fotoğraf detayı (Reçeteler sekmesinin dalında; TASARIM 10.7).
+  static String fotografDetay(String receteId, String fotografId) =>
+      '/receteler/${Uri.encodeComponent(receteId)}'
+      '/fotograflar/${Uri.encodeComponent(fotografId)}';
+
   /// Arşivlenen pigmentler (Pigmentler sekmesinin dalında).
   static const String pigmentArsiv = '/pigmentler/arsiv';
 

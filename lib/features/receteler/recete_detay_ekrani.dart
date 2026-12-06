@@ -18,6 +18,9 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/onay_diyalogu.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograflar_bolumu.dart';
+import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
@@ -104,6 +107,8 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final ikincil = tema.textTheme.bodySmall?.copyWith(
       color: renkler.onSurfaceVariant,
     );
+    final fotograflar = ref.watch(receteFotograflariProvider(recete.id)).value;
+    final anaFoto = fotograflar?.where((f) => f.ana).firstOrNull;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -119,18 +124,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
             const ArsivBilgiKutusu(Metinler.arsivdeReceteBilgi),
             const SizedBox(height: Bosluk.b4),
           ],
-          RenkKutucugu.aile(
-            recete.renkAilesi,
-            boyut: 96,
-            genislik: double.infinity,
-            kose: Kose.kMd,
-            ikonBoyutu: Olculer.buyukIkon,
-            renkYokYazisi: Metinler.renkBilgisiYok,
-          ),
-          if (recete.renkAilesi != RenkAilesi.diger) ...[
-            const SizedBox(height: Bosluk.b2),
-            Text(Metinler.renkAilesiRengiNotu, style: ikincil),
-          ],
+          ..._renkKutusu(recete, anaFoto, ikincil),
           const SizedBox(height: Bosluk.b4),
           Semantics(
             header: true,
@@ -150,6 +144,8 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           const SizedBox(height: Bosluk.b2),
           ..._pigmentler(detay),
           const SizedBox(height: Bosluk.b6),
+          FotograflarBolumu(receteId: recete.id, fotograflar: fotograflar),
+          const SizedBox(height: Bosluk.b6),
           ..._bilgiler(recete),
           const SizedBox(height: Bosluk.b6),
           const Divider(),
@@ -158,6 +154,58 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
         ],
       ),
     );
+  }
+
+  /// Renk kutusu (TASARIM 10.1): ana fotoğraf varsa onun düzeltilmiş
+  /// Foto L*a*b* rengi (160 px) ve değerleri; yoksa 9.6'daki renk ailesi
+  /// rengi (96 px) ve notu. Cihaz L*a*b* gösterilmez.
+  List<Widget> _renkKutusu(
+      Recete recete, Fotograf? anaFoto, TextStyle? ikincil) {
+    final tema = Theme.of(context);
+    if (anaFoto == null) {
+      return [
+        RenkKutucugu.aile(
+          recete.renkAilesi,
+          boyut: 96,
+          genislik: double.infinity,
+          kose: Kose.kMd,
+          ikonBoyutu: Olculer.buyukIkon,
+          renkYokYazisi: Metinler.renkBilgisiYok,
+        ),
+        if (recete.renkAilesi != RenkAilesi.diger) ...[
+          const SizedBox(height: Bosluk.b2),
+          Text(Metinler.renkAilesiRengiNotu, style: ikincil),
+        ],
+      ];
+    }
+    final lab = anaFoto.fotoLab;
+    return [
+      RenkKutucugu.renk(
+        labRengi(lab),
+        boyut: 160,
+        genislik: double.infinity,
+        kose: Kose.kMd,
+      ),
+      const SizedBox(height: Bosluk.b2),
+      Semantics(
+        container: true,
+        label: fotoLabEtiketiYaz(lab),
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(Metinler.fotoLabBaslik, style: ikincil),
+            Text(
+              fotoLabYaz(lab),
+              style: tema.textTheme.bodyLarge?.copyWith(
+                fontFeatures: _tabular,
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (anaFoto.duzeltmesiz) Text(Metinler.duzeltmesiz, style: ikincil),
+    ];
   }
 
   Widget _baslik(String metin) => Semantics(
