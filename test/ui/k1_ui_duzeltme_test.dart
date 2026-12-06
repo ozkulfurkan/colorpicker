@@ -131,7 +131,7 @@ void main() {
       await _sekmeyeGec(tester, sekme);
       expect(
         tester.getSemantics(_bosDurumBasligi(baslik)),
-        containsSemantics(isHeader: true, label: baslik),
+        isSemantics(isHeader: true, label: baslik),
         reason: sekme,
       );
     }

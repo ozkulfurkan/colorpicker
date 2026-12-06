@@ -38,7 +38,7 @@ void main() {
 
       expect(
         tester.getSemantics(find.text('Başlık')),
-        containsSemantics(isHeader: true, label: 'Başlık'),
+        isSemantics(isHeader: true, label: 'Başlık'),
       );
       semantik.dispose();
     });
@@ -104,7 +104,7 @@ void main() {
       expect(find.text(Metinler.hataAciklama), findsNothing);
       expect(
         tester.getSemantics(find.text(Metinler.hataBaslik)),
-        containsSemantics(isHeader: true),
+        isSemantics(isHeader: true),
       );
       semantik.dispose();
     });

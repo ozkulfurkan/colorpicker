@@ -37,14 +37,13 @@ jobs:
 
       - name: Bağımlılıklar
         if: steps.proje.outputs.var == 'true'
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Çözülen paket sürümleri
         if: steps.proje.outputs.var == 'true'
         run: |
           flutter --version
-          echo "----- pubspec.lock -----"
-          cat pubspec.lock
+          grep -A7 -E '^  (material_ui|flutter_riverpod|go_router|drift|drift_flutter|image_picker|csv):' pubspec.lock || true
 
       - name: Kod üretimi (varsa)
         if: steps.proje.outputs.var == 'true'
@@ -76,7 +75,7 @@ jobs:
           channel: stable
           flutter-version: 3.50.2
           cache: true
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - name: Kod üretimi (varsa)
         run: |
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
