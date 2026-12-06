@@ -60,7 +60,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
   Widget build(BuildContext context) {
     final durum = ref.watch(receteIzleProvider(widget.id));
     // Önce eldeki veri: akış sonradan hata verse de sayfa kaybolmasın.
-    final detay = durum.valueOrNull;
+    final detay = durum.value;
 
     final Widget govde;
     if (detay != null) {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:renk_recetesi/app.dart';
+import 'package:renk_recetesi/core/veri/yeniden_deneme.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
@@ -38,6 +39,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        retry: yenidenDenemeYok,
         overrides: [veritabaniProvider.overrideWithValue(db)],
         child: const RenkRecetesiUygulamasi(),
       ),

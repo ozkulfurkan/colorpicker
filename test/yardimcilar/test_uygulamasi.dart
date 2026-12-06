@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:renk_recetesi/app.dart';
+import 'package:renk_recetesi/core/veri/yeniden_deneme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
@@ -25,6 +26,7 @@ Widget testUygulamasi({
   final pigmentler = pigmentDeposu ?? BellekPigmentDeposu();
   final bazlar = bazMalzemeDeposu ?? BellekBazMalzemeDeposu();
   return ProviderScope(
+    retry: yenidenDenemeYok,
     overrides: [
       pigmentDeposuProvider.overrideWithValue(pigmentler),
       bazMalzemeDeposuProvider.overrideWithValue(bazlar),
