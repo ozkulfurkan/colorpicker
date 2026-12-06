@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:renk_recetesi/app.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/theme/uygulama_temasi.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
+
+import '../yardimcilar/test_uygulamasi.dart';
 
 // UI test raporu 2026-12-05 bulgularının düzeltme testleri:
 // UI-02 (açıklama kesilmesi), UI-04 (geniş webde hiza), UI-06 (başlık).
@@ -25,9 +25,7 @@ Future<void> _uygulamayiAc(
     tester.platformDispatcher.textScaleFactorTestValue = yaziOlcegi;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
-  await tester.pumpWidget(
-    const ProviderScope(child: RenkRecetesiUygulamasi()),
-  );
+  await tester.pumpWidget(testUygulamasi());
   await tester.pumpAndSettle();
 }
 

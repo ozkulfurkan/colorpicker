@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:renk_recetesi/app.dart';
 import 'package:renk_recetesi/core/theme/uygulama_temasi.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
+
+import '../yardimcilar/test_uygulamasi.dart';
 
 // K0 UI test turu (docs/test-raporlari/ui-2026-12-05.md).
 // Ölçüler docs/TASARIM.md 3.1, 3.3, 4.4 ve 5.1'den alınmıştır.
@@ -48,9 +48,7 @@ Future<void> _uygulamayiAc(
     tester.platformDispatcher.textScaleFactorTestValue = yaziOlcegi;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
-  await tester.pumpWidget(
-    const ProviderScope(child: RenkRecetesiUygulamasi()),
-  );
+  await tester.pumpWidget(testUygulamasi());
   await tester.pumpAndSettle();
 }
 
