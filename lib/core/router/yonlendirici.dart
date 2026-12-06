@@ -1,16 +1,32 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/features/ana_sayfa/ana_kabuk.dart';
+import 'package:renk_recetesi/features/ayarlar/ayarlar_ekrani.dart';
+import 'package:renk_recetesi/features/baz_malzemeler/baz_arsiv_ekrani.dart';
+import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_formu_ekrani.dart';
+import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart';
+import 'package:renk_recetesi/features/pigmentler/arsiv_ekrani.dart';
+import 'package:renk_recetesi/features/pigmentler/pigment_formu_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigmentler_ekrani.dart';
 import 'package:renk_recetesi/features/receteler/receteler_ekrani.dart';
 import 'package:renk_recetesi/features/renk_bul/renk_bul_ekrani.dart';
 
 /// Uygulamanın yönlendiricisi. Her sekme kendi gezinme yığınını korur
 /// (`StatefulShellRoute.indexedStack`). Açılış sekmesi: Reçeteler.
+///
+/// Pigment formu ve bütün Ayarlar sayfaları kök gezgindedir: alt menü
+/// görünmez (TASARIM 7, 8). Form yollarında `onExit` kaydedilmemiş
+/// değişikliği sorar (web'de tarayıcı geri tuşu dahil, UI-101).
 final yonlendiriciProvider = Provider<GoRouter>((ref) {
+  final kokAnahtar = GlobalKey<NavigatorState>(debugLabel: 'kok');
   final yonlendirici = GoRouter(
+    navigatorKey: kokAnahtar,
     initialLocation: Yollar.receteler,
     // Bilinmeyen adresler (ör. web'de elle yazılan) Reçeteler'e döner.
     onException: (context, state, router) => router.go(Yollar.receteler),
@@ -36,6 +52,27 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Yollar.pigmentler,
                 builder: (context, state) => const PigmentlerEkrani(),
+                routes: [
+                  // Sabit yollar `:id`'den önce gelir.
+                  GoRoute(
+                    path: 'arsiv',
+                    builder: (context, state) => const ArsivEkrani(),
+                  ),
+                  GoRoute(
+                    path: 'yeni',
+                    parentNavigatorKey: kokAnahtar,
+                    onExit: _formdanCikis,
+                    builder: (context, state) => const PigmentFormuEkrani(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: kokAnahtar,
+                    onExit: _formdanCikis,
+                    builder: (context, state) => PigmentFormuEkrani(
+                      id: state.pathParameters['id'],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -49,8 +86,43 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // Ayarlar bir sekme değildir; kabuğun dışında olduğu için bütün alt
+      // sayfaları kök gezgindedir.
+      GoRoute(
+        path: Yollar.ayarlar,
+        builder: (context, state) => const AyarlarEkrani(),
+        routes: [
+          GoRoute(
+            path: 'baz-malzemeler',
+            builder: (context, state) => const BazMalzemelerEkrani(),
+            routes: [
+              // Sabit yollar `:id`'den önce gelir.
+              GoRoute(
+                path: 'arsiv',
+                builder: (context, state) => const BazArsivEkrani(),
+              ),
+              GoRoute(
+                path: 'yeni',
+                onExit: _formdanCikis,
+                builder: (context, state) => const BazMalzemeFormuEkrani(),
+              ),
+              GoRoute(
+                path: ':id',
+                onExit: _formdanCikis,
+                builder: (context, state) => BazMalzemeFormuEkrani(
+                  id: state.pathParameters['id'],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     ],
   );
   ref.onDispose(yonlendirici.dispose);
   return yonlendirici;
 });
+
+/// Form yollarının `onExit`'i: açık form kaydedilmemiş değişikliği sorar.
+FutureOr<bool> _formdanCikis(BuildContext context, GoRouterState state) =>
+    CikisKorumasi.cikilabilirMi();

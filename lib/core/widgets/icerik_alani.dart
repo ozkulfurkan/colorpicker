@@ -9,6 +9,18 @@ class IcerikAlani extends StatelessWidget {
 
   final Widget child;
 
+  /// Verilen ekran genişliğinde 640 px içerik alanının sol kenar boşluğu.
+  /// Dar ekranda 0'dır.
+  static double kenarBoslugu(double ekranGenisligi) {
+    final fazla = ekranGenisligi - Olculer.icerikEnGenis;
+    return fazla > 0 ? fazla / 2 : 0;
+  }
+
+  /// AppBar başlığının içerik alanıyla hizalı başlaması için
+  /// `AppBar.titleSpacing` değeri: içerik alanının sol kenarı + 16 px.
+  static double baslikBoslugu(BuildContext context) =>
+      kenarBoslugu(MediaQuery.sizeOf(context).width) + Bosluk.b4;
+
   @override
   Widget build(BuildContext context) {
     return Align(

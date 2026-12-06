@@ -3,7 +3,7 @@
 Bu dosyanın sahibi grafikerdir. Yazılımcı tema kodunu (`lib/core/theme/`) bu belgeden **birebir** üretir.
 Burada yazmayan bir değer gerekiyorsa uydurma; grafikerden iste, önce bu belgeye eklensin.
 
-Sürüm: 1 (K0) · Yalnızca açık tema. Koyu tema sonraki sürümde.
+Sürüm: 2 (K1 – pigment ekranları eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
 
 ## İlkeler
 
@@ -167,6 +167,8 @@ Harf aralığı (`letterSpacing`) hepsinde `0`. Renk: varsayılan `onSurface`; i
 | `b12` | 48 | Ekran üstü/altı büyük boşluk |
 
 Web'de içerik genişliği en çok **640 px**, ortalanır (geniş ekranda satırlar uzamasın).
+Geniş ekranda AppBar başlığı içerik alanının sol kenarından 16 px içeride başlar (`IcerikAlani.baslikBoslugu`).
+Alt menünün zemini ve üst ayırıcısı tam genişliktedir; hedefleri 640 px alanda ortalanır.
 
 ### 3.2 Köşe yarıçapları
 
@@ -239,9 +241,9 @@ Numunenin rengini gösteren tek bileşen. Uygulamadaki tek "renkli" yüzey budur
 - Alt yazı: `<renk ailesi> · <tip> · <tedarikçi>` — `bodySmall`, `onSurfaceVariant`; boş alan atlanır.
 - Sağ: stok anahtarı. `Switch` + solunda metin: açıkken "Stokta", kapalıyken "Yok" (`labelMedium`).
   Anahtarın dokunma alanı 48 × 48. Açık renk `primary`, kapalı M3 varsayılanı.
-  `Semantics(label: '<ad> stokta')` + açık/kapalı durumu.
+  Ayrıntılı davranış ve ekran okuyucu etiketi: bölüm 7.2.
 - Satır gövdesine dokunmak düzenleme formunu açar; anahtar yalnız stoku değiştirir.
-- Arşivlenmiş pigment listede gösterilmez.
+- Arşivlenmiş pigment ana listede gösterilmez; arşiv sayfasında anahtarsız biçimi kullanılır (bölüm 7.3).
 
 ### 4.4 Boş durum — `BosDurum`
 
@@ -256,6 +258,10 @@ Ekranın ortasında, yatay kenar boşluğu 32, dikey olarak ortalı:
                      ↕ 24
         [isteğe bağlı OutlinedButton — ekranda FAB varsa konmaz]
 ```
+
+- Açıklama 320 px genişlikte 1,3× yazıda da 3 satırı geçmeyecek kısalıkta yazılır (~70 karakter).
+  Kesilmez (`maxLines` / `…` yok); daha büyük yazıda satır sayısı artar, alan kaydırılır.
+- Başlık ekran okuyucuya başlık olarak bildirilir (`Semantics(header: true)`).
 
 ### 4.5 Hata durumu — `HataDurumu`
 
@@ -334,7 +340,7 @@ Her sekme kendi gezinme yığınını korur (`StatefulShellRoute.indexedStack`).
 | --- | --- | --- | --- | --- |
 | Reçeteler | Reçeteler | `receipt_long` (`Icons.receipt_long_outlined`) | Henüz reçete yok | Eklediğiniz reçeteler burada listelenecek. |
 | Pigmentler | Pigmentler | `palette` (`Icons.palette_outlined`) | Henüz pigment yok | Eklediğiniz pigmentler burada listelenecek. |
-| Renk bul | Renk bul | `colorize` (`Icons.colorize_outlined`) | Renk bul | Bir fotoğraf ya da L\*a\*b\* değeri girerek arşivdeki en yakın reçeteleri bulabileceksiniz. |
+| Renk bul | Renk bul | `colorize` (`Icons.colorize_outlined`) | Renk bul | Fotoğraf ya da L\*a\*b\* değeriyle en yakın reçeteleri bulabileceksiniz. |
 
 Özellik gelince Reçeteler boş durumu: açıklama "İlk reçetenizi eklemek için “Yeni reçete”ye dokunun." olur; Pigmentler için "İlk pigmentinizi eklemek için “Yeni pigment”e dokunun." (FAB metni "Yeni pigment", ikon `add`).
 
@@ -347,10 +353,557 @@ Hitap: arayüz metinlerinde "siz" dili, kısa cümle, teknik terim yok (phr, L\*
   (kırmızı `#D93A2F`, sarı `#F2B705`, mavi `#1F5FAD`). Metin yok, telifli öğe yok.
 - PNG boyutları (iOS 1024, Web 192/512, favicon 32) bu SVG'den üretilir.
 
+## 7. Pigmentler ekranları (K1)
+
+Üç ekran, her birinde tek ana iş:
+
+| Ekran | Yol (go_router) | Ana iş | Ana eylem |
+| --- | --- | --- | --- |
+| Pigment listesi | `/pigmentler` | Pigmentleri görmek, stoku açıp kapamak | FAB "Yeni pigment" |
+| Pigment arşivi | `/pigmentler/arsiv` | Arşivdeki bir pigmenti bulmak | (yok; satıra dokunulur) |
+| Pigment formu | `/pigmentler/yeni`, `/pigmentler/:id` | Pigmenti eklemek / düzenlemek | `FilledButton` "Kaydet" |
+
+- Liste ve arşiv sayfası Pigmentler sekmesinin dalındadır (alt menü görünür).
+- **Karar — form ayrı tam sayfa, alt sayfa (bottom sheet) değil:** dokuz alan ve klavye alt sayfaya sığmaz; tam sayfa kaydırma, geri tuşu ve web adresiyle sorunsuz çalışır.
+  Form yolu kök gezgindedir (`parentNavigatorKey` = kök), yani formda **alt menü görünmez**; dikkat tek işe kalır.
+- Bütün sayfalarda içerik `IcerikAlani` (en çok 640 px, ortalı) içindedir; AppBar başlığı `titleSpacing: IcerikAlani.baslikBoslugu(context)`.
+
+### 7.1 Pigment listesi — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ AppBar: "Pigmentler"                      │
+├──────────────────────────────────────────┤
+│ ┌ PigmentSatiri ─────────── Stokta [●=] ┐ │
+│ ├ PigmentSatiri ─────────── Yok    [=○] ┤ │  ListView, koda göre sıralı (depo sırası)
+│ ├ ...                                    ┤ │  satırlar arası 1 px ayırıcı, indent 16
+│ ├────────────────────────────────────────┤ │
+│ │ ▢ Arşivlenen pigmentler (3)          > │ │  yalnız arşivde pigment varsa
+│ └────────────────────────────────────────┘ │
+│ ↕ 88 (FAB'ın altında son satır kalmasın)  │
+│                          [+ Yeni pigment] │  FAB.extended
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- Veri: `izle()` (etkin pigmentler) ve arşivdeki sayı için `izle(arsivlilerDahil: true)` üzerinden sayım. Arama kutusu bu sürümde **yok** (pigment sayısı azdır; gerekirse sonra eklenir).
+- Satır: `PigmentSatiri` (4.3). Liste üstünde ek başlık, sayaç veya filtre yok.
+- **Arşiv bağlantı satırı** (listenin en sonunda, son ayırıcıdan sonra):
+  `ListTile`, en az 56 px, yatay iç boşluk 16; `leading` ikon `inventory_2` (`Icons.inventory_2_outlined`, 24 px, `onSurfaceVariant`);
+  başlık `bodyLarge` "Arşivlenen pigmentler (<n>)"; `trailing` `chevron_right`. Dokununca `/pigmentler/arsiv`.
+  Arşivde pigment yoksa satır hiç gösterilmez. Ekran okuyucu: `Semantics(button: true, label: 'Arşivlenen pigmentler, <n> pigment')`.
+- **FAB:** `FloatingActionButton.extended`, ikon `add`, metin "Yeni pigment"; `/pigmentler/yeni` açar. `tooltip` verilmez (metin zaten görünür).
+- **Yükleniyor:** ilk veri gelene kadar `Yukleniyor` (ortada). FAB yükleme sırasında da görünür.
+- **Hata:** `HataDurumu(tekrarDene: …)` — varsayılan metin; "Tekrar dene" akışı yeniden dinler.
+- **Boş durum (hiç pigment yok):** `BosDurum`, ikon `Icons.palette_outlined`, başlık "Henüz pigment yok",
+  açıklama "İlk pigmentinizi eklemek için “Yeni pigment”e dokunun." Buton yok (FAB var).
+- **Boş durum (etkin yok, arşivde var):** `BosDurum`, aynı ikon, başlık "Listede pigment yok",
+  açıklama "Tüm pigmentleriniz arşivde. Yeni pigment ekleyebilir ya da arşivi açabilirsiniz."
+  `buton`: `TextButton` "Arşivlenen pigmentler (<n>)" → `/pigmentler/arsiv`.
+  (4.4'teki "FAB varsa buton konmaz" kuralının tek istisnası: aksi hâlde arşive yol kalmaz. `TextButton` olduğu için FAB ile yarışmaz.)
+- **Geniş ekran:** liste 640 px alanda ortalı. FAB, ekranın değil **içerik alanının** sağ alt köşesine hizalanır:
+  sağdan `IcerikAlani.kenarBoslugu(ekranGenisligi) + 16`, alttan 16.
+
+### 7.2 Stok anahtarı (listede)
+
+```
+… Ultramarin Mavi        │ Stokta  [●==] │   ← tek dokunma bölgesi, en az 48 px yükseklik
+                         └─ InkWell; M3 varsayılan dalga, ek animasyon yok
+```
+
+- `trailing` bölgesi = metin (`labelMedium`, `onSurfaceVariant`) + 8 px + `Switch`. Metin ve anahtar **tek** dokunma bölgesidir
+  (metne dokunmak da stoku değiştirir); bölge en az 48 px yüksek, sağ kenarda satır iç boşluğu 16.
+- Metin: açık → "Stokta", kapalı → "Yok". Renk değişmez; durum metinle ve anahtar konumuyla anlaşılır.
+- Değişiklik **hemen kaydedilir** (`stokDegistir`). Kaydet butonu, onay diyaloğu veya başarı SnackBar'ı yok; anahtarın yeni konumu geri bildirimdir.
+- İyimser güncelleme: anahtar hemen döner; kayıt başarısızsa eski konumuna döner ve SnackBar
+  "Stok durumu kaydedilemedi. Lütfen tekrar deneyin." çıkar.
+- Kayıt sürerken aynı anahtar tekrar basılırsa yok sayılır (çift yazım olmasın). Bekleme göstergesi yok.
+- Ekran okuyucu: metin + anahtar `MergeSemantics`; `label: '<kod> <ad> stokta'`, `toggled: <stokta>`.
+  Örnek okunuş: "P003 Ultramarin Mavi stokta, anahtar, açık".
+- Satır gövdesi ayrı bir düğümdür: `Semantics(button: true, label: '<kod>, <ad>, <alt yazı>', onTapHint: 'Düzenle')`.
+
+### 7.3 Pigment arşivi — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Pigment arşivi"                │  geri oku (BackButton)
+├──────────────────────────────────────────┤
+│ ┌ P007 · Krom Sarı                     > ┐ │  PigmentSatiri, arşiv biçimi
+│ │   Sarı · Toz · Tedarikçi               │ │
+│ ├ ...                                    ┤ │
+│ └────────────────────────────────────────┘ │
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- Başlık "Pigment arşivi" (UI-103: "Arşivlenen pigmentler" 1,3× yazıda dar ekranda kesiliyordu). Listedeki bağlantı satırının metni
+  "Arşivlenen pigmentler (n)" aynen kalır (satır kaydığı için kesilmez).
+- Veri: `izle(arsivlilerDahil: true)` süzülerek yalnız `arsivlendi == true` olanlar, koda göre.
+- Satır: `PigmentSatiri` **arşiv biçimi** — stok anahtarı yok; `trailing` yalnız `chevron_right` (24 px, `onSurfaceVariant`).
+  Başlık/alt yazı 4.3 ile aynı. Dokununca `/pigmentler/:id` (form, arşiv hâli: 7.6).
+- FAB yok, ana buton yok. Geri oku standart `BackButton` (yalnız ikonlu tek istisna; `tooltip` "Geri" M3 varsayılanıdır).
+- Boş (son pigment arşivden çıkarıldıysa): `BosDurum`, ikon `Icons.inventory_2_outlined`, başlık "Arşiv boş",
+  açıklama "Arşivlediğiniz pigmentler burada listelenir."
+- Yükleniyor / hata: 7.1 ile aynı bileşenler.
+
+### 7.4 Pigment formu — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Yeni pigment"                  │  düzenlemede: "Pigmenti düzenle"
+├──────────────────────────────────────────┤  (alt menü yok)
+│ ↕ 16                                      │
+│ [ Kod                         ]           │  1
+│ ↕ 16                                      │
+│ [ Ad                          ]           │  2
+│ ↕ 16                                      │
+│ [ Renk ailesi              ▾ ]            │  3
+│ ↕ 16                                      │
+│ [ Tip                      ▾ ]            │  4
+│ ↕ 8                                       │
+│ Stokta var                      [●==]     │  5  SwitchListTile
+│ ↕ 8                                       │
+│ [ Tedarikçi                   ]           │  6
+│   İsteğe bağlı                            │    helperText
+│ ↕ 16                                      │
+│ [ Kg fiyatı                  TL/kg ]      │  7
+│   İsteğe bağlı                            │
+│ ↕ 16                                      │
+│ [ Isı dayanımı                 °C ]       │  8
+│   İsteğe bağlı                            │
+│ ↕ 16                                      │
+│ [ Notlar                      ]           │  9  çok satırlı
+│ [                             ]           │
+│   İsteğe bağlı                            │
+│ ↕ 24                                      │
+│ ─────────── (yalnız düzenlemede) ──────── │
+│ ↕ 24                                      │
+│ [▢ Arşivle]                               │  OutlinedButton.icon (7.5)
+│ Arşivlenen pigment listede görünmez…      │  bodySmall açıklama
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤  1 px outlineVariant
+│ [              Kaydet                ]    │  sabit alt çubuk, FilledButton tam genişlik
+└──────────────────────────────────────────┘
+```
+
+- Gövde: `Form` + `SingleChildScrollView`, yatay kenar 16, alanlar tam genişlik (640 px alanda).
+- **Alt çubuk:** `Scaffold.bottomNavigationBar` içine `SafeArea` + `Padding(16)` + `FilledButton(minimumSize: Size.fromHeight(48))` "Kaydet"
+  (`persistentFooterButtons` kullanılmaz). Zemin `surface`, üstünde 1 px `outlineVariant`.
+  Klavye açılınca çubuk klavyenin üstüne çıkar (`resizeToAvoidBottomInset: true`). Geniş ekranda çubuk zemini tam genişlik, buton 640 px alanda.
+- Zorunlu alanlar işaretlenmez; **isteğe bağlı** alanların etiketi yalnız alan adıdır, altında `helperText` "İsteğe bağlı"
+  (`Metinler.istegeBagli`) yazar (yıldız yok; ekran okuyucu yıldızı okumaz). Gerekçe (UI-102): "(isteğe bağlı)" ekli etiketler
+  320 px ve 1,3× yazıda kesiliyordu; yardım metni alan genişliğinde kaydığı için kesilmez ve ekran okuyucu alanla birlikte okur.
+- Yeni pigmentte açılışta odak "Kod" alanındadır (`autofocus`). Düzenlemede otomatik odak yok.
+- Klavye: tek satırlı alanlarda `TextInputAction.next`; sonuncu tek satırlı alandan Notlar'a geçer; Notlar'da Enter yeni satır.
+
+#### Alanlar (sıra sabit)
+
+| # | Etiket (`labelText`) | Bileşen | Zorunlu | Ayrıntı | Model alanı |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Kod | `TextFormField` | Evet | `hintText` "Örn. P001"; `textCapitalization.characters`; kaydederken trim + büyük harf (B4) | `kod` |
+| 2 | Ad | `TextFormField` | Evet | `hintText` "Örn. Ultramarin Mavi"; `textCapitalization.sentences` | `ad` |
+| 3 | Renk ailesi | `DropdownButtonFormField<RenkAilesi>` | Evet | Başlangıçta seçili değer yok, `hintText` "Seçin"; öğeler 14 aile, B8 sırasıyla, ad `Metinler.renkAilesiAdi` | `renkAilesi` |
+| 4 | Tip | `DropdownButtonFormField<PigmentTipi>` | Evet | Başlangıçta seçili değer yok, `hintText` "Seçin"; öğeler Toz, Masterbatch, Pasta, Boya | `tip` |
+| 5 | Stokta var | `SwitchListTile` | — | Yeni pigmentte açık (KARARLAR: `stokta` varsayılanı true); `contentPadding` 0; en az 56 px | `stokta` |
+| 6 | Tedarikçi | `TextFormField` | Hayır | `helperText` "İsteğe bağlı"; `textCapitalization.words` | `tedarikci` |
+| 7 | Kg fiyatı | `TextFormField` | Hayır | `helperText` "İsteğe bağlı"; `suffixText` "TL/kg"; klavye `TextInputType.numberWithOptions(decimal: true)`; virgül ve nokta ondalık ayırıcı kabul; düzenlemede virgülle gösterilir ("245,5") | `kgFiyati` |
+| 8 | Isı dayanımı | `TextFormField` | Hayır | `helperText` "İsteğe bağlı"; `suffixText` "°C"; `TextInputType.number`; yalnız rakam (`FilteringTextInputFormatter.digitsOnly`) | `isiDayanimiC` |
+| 9 | Notlar | `TextFormField` | Hayır | `helperText` "İsteğe bağlı"; `minLines: 3`, `maxLines: 6`, `TextInputType.multiline` | `notlar` |
+
+- Açılır liste: menü öğeleri en az 48 px yüksek; menü en çok ekran yüksekliğinin yarısı, kaydırılır. Seçili öğe menüde `primaryContainer` zeminle gösterilir (M3 varsayılanı).
+  Alanın biçimi diğer metin alanlarıyla aynıdır (`InputDecorationTheme`), ikon `arrow_drop_down`.
+- `SwitchListTile` başlığı `bodyLarge` "Stokta var"; alt yazı yok. Satırın tamamı dokunma alanıdır.
+
+#### Doğrulama
+
+- Doğrulama **"Kaydet"e basınca** yapılır; ilk basıştan sonra alanlar yazdıkça yeniden doğrulanır
+  (`autovalidateMode: AutovalidateMode.onUserInteraction` ilk basışta açılır). Hatalı ilk alana kaydırılır ve odak verilir.
+- Hata metni alanın altında `errorText` (4.5). Kaydet butonu hiçbir zaman pasif bırakılmaz (yalnız kayıt sürerken).
+
+| Alan | Koşul | Mesaj |
+| --- | --- | --- |
+| Kod | Boş (trim sonrası) | "Kod boş olamaz." (`Metinler.kodBos`) |
+| Kod | Başka pigmentte var (arşivliler dahil; depo `KodZatenVarHatasi`) | "“P003” kodu zaten kullanılıyor. Lütfen başka bir kod girin." (`Metinler.kodZatenVar`) |
+| Ad | Boş (trim sonrası) | "Ad boş olamaz." (`Metinler.adBos`) |
+| Renk ailesi | Seçilmedi | "Lütfen renk ailesi seçin." |
+| Tip | Seçilmedi | "Lütfen tip seçin." |
+| Kg fiyatı | Sayı değil (ör. "12,5,3", "abc") | "Geçerli bir fiyat girin. Örn. 245,50" |
+| Kg fiyatı | Sıfırdan küçük | "Kg fiyatı sıfırdan küçük olamaz." (`Metinler.kgFiyatiGecersiz`) |
+| Isı dayanımı | Sayıya çevrilemiyor (yapıştırma vb.) | "Geçerli bir sıcaklık girin. Örn. 220" |
+
+- Kod çakışması depodan döner: alan hatası olarak "Kod" alanında gösterilir (SnackBar değil), odak Kod alanına gider.
+
+#### Kaydetme ve geri bildirim
+
+- Kayıt sürerken "Kaydet" butonunda 20 px bekleme göstergesi (4.6), buton ve form alanları pasif.
+- Başarılı: form kapanır, önceki sayfaya dönülür ve SnackBar:
+  - yeni pigment → "<kod> eklendi." (ör. "P003 eklendi.")
+  - düzenleme → "<kod> kaydedildi."
+- Beklenmeyen hata: form açık kalır, girilenler korunur, SnackBar "Pigment kaydedilemedi. Lütfen tekrar deneyin."
+- Kaydedilmemiş değişiklikle geri çıkılırsa `AlertDialog`:
+  başlık "Kaydetmeden çıkılsın mı?", içerik "Yaptığınız değişiklikler kaybolacak.", eylemler `TextButton` "Vazgeç" · `TextButton` "Çık".
+  Değişiklik yoksa diyalog çıkmaz. Uygulama içi geri (AppBar geri oku, iOS kaydırma) `PopScope` ile; web'de tarayıcının geri tuşu ve
+  adres değişikliği form yolunun `GoRoute.onExit` geri çağrısıyla aynı soruyu sorar (UI-101). Diyalog bir çıkışta en çok bir kez çıkar.
+
+### 7.5 Arşivle ve onay
+
+- Yalnız **düzenlemede** ve pigment arşivde değilken görünür; Notlar'dan sonra 24 px boşluk, 1 px ayırıcı, 24 px boşluk.
+- `OutlinedButton.icon`, ikon `archive` (`Icons.archive_outlined`), metin "Arşivle". Kırmızı değil (işlem geri alınabilir, B5).
+- Altında 8 px boşlukla `bodySmall` (`onSurfaceVariant`):
+  "Arşivlenen pigment listede görünmez ve yeni reçetelerde seçilemez. Eski reçeteler değişmez."
+- Basınca `AlertDialog` (köşe 16, `kLg`):
+  - Başlık: "Pigment arşivlensin mi?"
+  - İçerik: "“<kod> · <ad>” Pigmentler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz."
+  - Formda kaydedilmemiş değişiklik varsa içeriğe ikinci paragraf: "Kaydedilmemiş değişiklikleriniz kaybolacak."
+  - Eylemler (sağa yaslı): `TextButton` "Vazgeç" · `TextButton` "Arşivle". Varsayılan odak "Vazgeç".
+- Onaylanınca: `arsivle(id)` → form kapanır, listeye dönülür, SnackBar "<kod> arşivlendi." + eylem "Geri al" (`arsivdenCikar`).
+  Hata olursa form açık kalır, SnackBar "Pigment arşivlenemedi. Lütfen tekrar deneyin."
+
+### 7.6 Formun arşiv hâli
+
+Arşivdeki pigment (`arsivlendi == true`) arşiv sayfasından açılınca:
+
+- AppBar başlığı "Pigmenti düzenle" (aynı). Alanlar düzenlenebilir, "Kaydet" aynı çalışır.
+- Formun en üstünde (alanlardan önce, alttan 16 px boşluk) bilgi kutusu: `Card` (`surfaceContainerLow`, köşe 12, iç boşluk 16),
+  solda `Icons.inventory_2_outlined` 24 px `onSurfaceVariant`, 12 px, `bodyLarge` "Bu pigment arşivde. Yeni reçetelerde seçilemez."
+  `Semantics(container: true)`; sırada ilk olduğu için ekran okuyucu bu kutuyu alanlardan önce okur.
+- "Arşivle" yerine aynı yerde `OutlinedButton.icon`, ikon `unarchive` (`Icons.unarchive_outlined`), metin "Arşivden çıkar"; açıklama metni yok.
+  Onay diyaloğu **yok** (zararsız işlem). Basınca `arsivdenCikar(id)` → form kapanır, arşiv sayfasına dönülür, SnackBar "<kod> arşivden çıkarıldı."
+- Stok anahtarı formda görünür ve kaydedilir; arşiv listesinde gösterilmez.
+
+### 7.7 SnackBar, geniş ekran ve erişilebilirlik özeti
+
+- SnackBar (4.5): `behavior: SnackBarBehavior.floating`, 4 sn, en çok bir eylem. Geniş ekranda genişlik en çok 608 px (640 − 2 × 16), ortalı;
+  dar ekranda kenarlardan 16 px. Pigment listesinde SnackBar FAB'ın üstünde çıkar (Scaffold varsayılanı).
+- Diyaloglar en çok 400 px genişlik, ortalı.
+- Dokunma alanları: satır ≥ 72 px, arşiv bağlantı satırı ≥ 56 px, stok bölgesi ≥ 48 px, `SwitchListTile` ≥ 56 px,
+  form alanları ≥ 52 px, açılır liste öğeleri ≥ 48 px, butonlar 48 px, FAB 56 px.
+- Ekran okuyucu etiketleri:
+
+| Öğe | Etiket / davranış |
+| --- | --- |
+| Pigment satırı gövdesi | `button`, "<kod>, <ad>, <alt yazı>", ipucu "Düzenle" |
+| Stok bölgesi | `MergeSemantics`, "<kod> <ad> stokta", `toggled` |
+| Arşiv bağlantı satırı | `button`, "Arşivlenen pigmentler, <n> pigment" |
+| Arşiv sayfasındaki satır | `button`, "<kod>, <ad>, <alt yazı>, arşivde", ipucu "Düzenle" |
+| FAB | Görünen metin "Yeni pigment" yeterli; ek etiket yok |
+| Form alanları | `labelText` etiket olarak okunur; "İsteğe bağlı" yardım metni ve hata metni alanla birlikte okunur (M3 varsayılanı) |
+| Açılır liste | Etiket "Renk ailesi" / "Tip", seçili değer ya da "Seçin" |
+| AppBar başlığı | `Semantics(header: true)` |
+| Kayıt sürerken buton | `Semantics(label: 'Kaydediliyor')` |
+
+- 1,3× yazı boyutunda: satır başlığı tek satır, taşarsa `…`; stok metni kesilmez (satır yüksekliği büyür); form alanı etiketleri kesilmez.
+
+### 7.8 Yeni metinler (`Metinler`)
+
+Önerilen sabit adları; değerler birebir kullanılır. Mevcutlar (`kodBos`, `adBos`, `kgFiyatiGecersiz`, `kodZatenVar`, `pigmentlerBosBaslik`) korunur.
+
+| Sabit | Metin |
+| --- | --- |
+| `pigmentlerBosAciklama` (değişir) | İlk pigmentinizi eklemek için “Yeni pigment”e dokunun. |
+| `yeniPigment` | Yeni pigment |
+| `pigmentiDuzenle` | Pigmenti düzenle |
+| `stokta` | Stokta |
+| `stokYok` | Yok |
+| `stokVar` | Stokta var |
+| `stokKaydedilemedi` | Stok durumu kaydedilemedi. Lütfen tekrar deneyin. |
+| `arsivlenenPigmentler(n)` | Arşivlenen pigmentler (n) |
+| `pigmentArsiviBaslik` | Pigment arşivi (arşiv sayfası AppBar başlığı, UI-103) |
+| `arsivBaglantiEtiketi(n)` | Arşivlenen pigmentler, n pigment (arşiv bağlantı satırının ekran okuyucu etiketi) |
+| `listedePigmentYokBaslik` | Listede pigment yok |
+| `listedePigmentYokAciklama` | Tüm pigmentleriniz arşivde. Yeni pigment ekleyebilir ya da arşivi açabilirsiniz. |
+| `arsivBosBaslik` | Arşiv boş |
+| `arsivBosAciklama` | Arşivlediğiniz pigmentler burada listelenir. |
+| `duzenle` | Düzenle (satırın ekran okuyucu ipucu) |
+| `arsivde` | arşivde (arşiv sayfasındaki satır etiketinin sonu) |
+| `pigmentSatiriEtiketi(kod, ad, altYazi, arsivde)` | <kod>, <ad>, <alt yazı>[, arşivde] — boş parça atlanır (7.7) |
+| `stokEtiketi(kod, ad)` | <kod> <ad> stokta (7.2) |
+| `kod` / `ad` / `renkAilesi` / `tip` | Kod / Ad / Renk ailesi / Tip |
+| `tedarikci` | Tedarikçi |
+| `kgFiyati` | Kg fiyatı |
+| `isiDayanimi` | Isı dayanımı |
+| `notlar` | Notlar |
+| `istegeBagli` | İsteğe bağlı (isteğe bağlı alanların `helperText`'i, UI-102) |
+| `kodOrnek` / `adOrnek` | Örn. P001 / Örn. Ultramarin Mavi |
+| `secin` | Seçin |
+| `tlKg` / `santigrat` | TL/kg / °C |
+| `renkAilesiSecin` | Lütfen renk ailesi seçin. |
+| `tipSecin` | Lütfen tip seçin. |
+| `fiyatGecersiz` | Geçerli bir fiyat girin. Örn. 245,50 |
+| `sicaklikGecersiz` | Geçerli bir sıcaklık girin. Örn. 220 |
+| `kaydet` / `kaydediliyor` | Kaydet / Kaydediliyor |
+| `eklendi(kod)` / `kaydedildi(kod)` | <kod> eklendi. / <kod> kaydedildi. |
+| `pigmentKaydedilemedi` | Pigment kaydedilemedi. Lütfen tekrar deneyin. |
+| `kaydetmedenCikBaslik` | Kaydetmeden çıkılsın mı? |
+| `kaydetmedenCikAciklama` | Yaptığınız değişiklikler kaybolacak. |
+| `vazgec` / `cik` | Vazgeç / Çık |
+| `arsivle` | Arşivle |
+| `arsivleAciklama` | Arşivlenen pigment listede görünmez ve yeni reçetelerde seçilemez. Eski reçeteler değişmez. |
+| `arsivleOnayBaslik` | Pigment arşivlensin mi? |
+| `arsivleOnayAciklama(kod, ad)` | “<kod> · <ad>” Pigmentler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz. |
+| `kaydedilmemisUyari` | Kaydedilmemiş değişiklikleriniz kaybolacak. |
+| `arsivlendi(kod)` | <kod> arşivlendi. |
+| `geriAl` | Geri al |
+| `pigmentArsivlenemedi` | Pigment arşivlenemedi. Lütfen tekrar deneyin. |
+| `arsivdePigmentBilgi` | Bu pigment arşivde. Yeni reçetelerde seçilemez. |
+| `arsivdenCikar` | Arşivden çıkar |
+| `arsivdenCikarildi(kod)` | <kod> arşivden çıkarıldı. |
+| `pigmentArsivdenCikarilamadi` | Pigment arşivden çıkarılamadı. Lütfen tekrar deneyin. |
+| `pigmentBulunamadiBaslik` | Pigment bulunamadı |
+| `pigmentBulunamadiAciklama` | Bu adreste bir pigment yok. Pigmentler listesinden seçebilirsiniz. |
+| `pigmentlereDon` | Pigmentlere dön |
+| `pigment` | Pigment (bulunamadı sayfasının AppBar başlığı, UI-106) |
+
+Son dört metin yazılımcı tarafından eklendi, UI testinde (2026-12-06) uygun bulunup buraya alındı:
+
+- `pigmentArsivdenCikarilamadi`: `SnackBar` (4.5). Formun arşiv hâlinde "Arşivden çıkar" başarısız olursa form açık kalır ve bu mesaj çıkar (7.6);
+  listede arşivleme SnackBar'ındaki "Geri al" başarısız olursa da aynı mesaj çıkar (7.5). "Pigment arşivlenemedi…" ile aynı kalıptadır.
+- **Pigment bulunamadı** (`/pigmentler/:id` kimliği yoksa; ör. web'de elle yazılan ya da eski adres): form yerine AppBar'lı sayfa,
+  AppBar başlığı "Pigment" (`Metinler.pigment`; düzenlenecek kayıt olmadığından "Pigmenti düzenle" değil, UI-106), alt menü yok. Gövde `BosDurum`: ikon `Icons.search_off`, başlık `pigmentBulunamadiBaslik`, açıklama `pigmentBulunamadiAciklama`,
+  `OutlinedButton` "Pigmentlere dön" → `/pigmentler` (`go`; yığın sıfırlanır). Yükleniyor / hata: `Yukleniyor` / `HataDurumu` aynı sayfada.
+
+## 8. Ayarlar ve baz malzemeler (K1)
+
+Bölüm 7'nin kalıbı birebir izlenir; aşağıda yalnız **farklar ve somut metinler** yazılıdır. Burada yazılmayan her ayrıntı
+(boşluklar, doğrulama zamanı, kaydetme akışı, SnackBar, diyalog, PopScope, 1,3× yazı) bölüm 7'deki karşılığıyla aynıdır.
+
+| Ekran | Yol (go_router) | Ana iş | Ana eylem |
+| --- | --- | --- | --- |
+| Ayarlar | `/ayarlar` | Ayar bölümünü seçmek | (yok; satıra dokunulur) |
+| Baz malzeme listesi | `/ayarlar/baz-malzemeler` | Baz malzemeleri görmek | FAB "Yeni baz malzeme" |
+| Baz malzeme arşivi | `/ayarlar/baz-malzemeler/arsiv` | Arşivdeki bir baz malzemeyi bulmak | (yok; satıra dokunulur) |
+| Baz malzeme formu | `/ayarlar/baz-malzemeler/yeni`, `/ayarlar/baz-malzemeler/:id` | Eklemek / düzenlemek | `FilledButton` "Kaydet" |
+
+- **Bütün Ayarlar yolları kök gezgindedir** (`parentNavigatorKey` = kök, `StatefulShellRoute` dışında üst düzey `GoRoute('/ayarlar')`, altında `baz-malzemeler` → `arsiv`, `yeni`, `:id`; sabit yollar `:id`'den önce).
+  Yani Ayarlar ve alt sayfalarında **alt menü görünmez**. Ayarlar bir sekme değil, ara sıra girilen bir yerdir.
+- Yeni `Yollar` sabitleri: `ayarlar = '/ayarlar'`, `bazMalzemeler = '/ayarlar/baz-malzemeler'`, `bazMalzemeArsiv = '/ayarlar/baz-malzemeler/arsiv'`,
+  `bazMalzemeYeni = '/ayarlar/baz-malzemeler/yeni'`, `bazMalzemeDuzenle(id)` (`Uri.encodeComponent`, pigmentteki gibi).
+- Her sayfada içerik `IcerikAlani` (640 px, ortalı), AppBar `titleSpacing: IcerikAlani.baslikBoslugu(context)`.
+- **Geri oku ve doğrudan adres (web):** Her sayfada AppBar `leading` = `BackButton`. Yığında önceki sayfa yoksa
+  (`!context.canPop()`, ör. adres elle yazıldı) geri oku üst sayfaya `go` ile gider: Ayarlar → `/receteler`,
+  baz listesi → `/ayarlar`, arşiv ve form → `/ayarlar/baz-malzemeler`.
+
+### 8.1 Ayarlar'a giriş noktası
+
+**Karar:** Reçeteler AppBar'ının sağında ikon + metinli "Ayarlar" butonu; alt menüye dördüncü sekme eklenmez.
+Gerekçe (tek satır): Ayarlar nadiren açılır, günlük iş olan üç sekmenin yanında yer kaplamamalı; açılış sekmesindeki tek buton yeterince bulunur.
+
+```
+┌──────────────────────────────────────────┐
+│ Reçeteler                    [⚙ Ayarlar] │  AppBar actions
+├──────────────────────────────────────────┤
+```
+
+- `actions: [TextButton.icon(icon: Icon(Icons.settings_outlined), label: Text('Ayarlar'))]`; ikon 20 px, renk `onSurfaceVariant`,
+  metin `labelLarge`, renk `onSurface` (vurgu rengi değil; sayfanın ana işi bu buton değildir). Yükseklik 48, dokunma alanı ≥ 48 × 48.
+- Sağ boşluk: `actionsPadding: EdgeInsets.only(right: IcerikAlani.kenarBoslugu(ekranGenisligi) + 8)` — geniş ekranda buton içerik alanının sağ kenarıyla hizalı.
+- Yalnız ikon **kullanılmaz** (dişli ikonu tek başına belirsiz sayılır, ilke). `tooltip` verilmez; ekran okuyucu görünen "Ayarlar" metnini okur.
+- Dokununca `context.push(Yollar.ayarlar)`. Diğer sekmelerde Ayarlar butonu **yok**.
+
+### 8.2 Ayarlar ekranı — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Ayarlar"                       │  alt menü yok
+├──────────────────────────────────────────┤
+│ ↕ 8                                       │
+│ ┌────────────────────────────────────────┐ │
+│ │ ▤  Baz malzemeler                    > │ │  ListTile, en az 72 px
+│ │    TPR, PVC, TPU gibi ana hammaddeler  │ │
+│ └────────────────────────────────────────┘ │
+│ ──────────────────────────────────────── │  1 px ayırıcı, indent 16
+│                                          │
+└──────────────────────────────────────────┘
+```
+
+- Gövde: `ListView` (kaydırılır), üstte 8 px. Bu sürümde **tek satır** vardır; başka satır, bölüm başlığı, pasif/“yakında” satırı **yoktur**.
+- Satır: `ListTile`, yatay iç boşluk 16, en az 72 px; `leading` `Icons.layers_outlined` 24 px `onSurfaceVariant`;
+  başlık `titleMedium` "Baz malzemeler"; alt yazı `bodySmall` `onSurfaceVariant` "TPR, PVC, TPU gibi ana hammaddeler";
+  `trailing` `chevron_right` 24 px `onSurfaceVariant`. Dokununca `context.push(Yollar.bazMalzemeler)`. Altında 1 px ayırıcı (indent 16).
+- Sürüm numarası, hakkında, tema seçimi vb. **yok**.
+- **K5 notu (şimdi kodlanmaz):** İçe/dışa aktar geldiğinde aynı listeye, "Baz malzemeler" satırının altına aynı biçimde iki satır eklenir:
+  `Icons.download_outlined` "İçe aktar" (alt yazı "CSV dosyasından kayıt ekleyin") ve `Icons.upload_outlined` "Dışa aktar"
+  (alt yazı "Kayıtları CSV dosyası olarak alın"). Satırlar üç taneyi geçerse bölüm başlıkları ("Veriler", "Liste") o zaman düşünülür; şimdi eklenmez.
+
+### 8.3 Baz malzeme satırı — `BazMalzemeSatiri`
+
+```
+┌───────────────────────────────────────────────────────┐
+│ 16  PVC-MIK · PVC Mikrolayt                         > │  ← en az 72 px
+│     PVC Mikrolayt                                      │
+└───────────────────────────────────────────────────────┘
+```
+
+- `ListTile`, yatay iç boşluk 16, en az 72 px. Sol kutucuk/ikon **yok** (pigment satırı gibi).
+- Başlık: `<kod> · <ad>` — `titleMedium`, tek satır, taşarsa `…`.
+- Alt yazı: tip adı `Metinler.bazMalzemeTipiAdi(tip)` — `bodySmall`, `onSurfaceVariant`, tek satır. Notlar satırda **gösterilmez**.
+- Sağ: `chevron_right` 24 px `onSurfaceVariant` (listede de, arşivde de; **stok anahtarı yok**).
+- Satıra dokunmak formu açar. Satırlar arası 1 px ayırıcı, indent 16.
+- Ekran okuyucu: `Semantics(button: true, label: '<kod>, <ad>, <tip adı>', onTapHint: 'Düzenle')`; arşiv sayfasında etiketin sonuna ", arşivde".
+  `Metinler.pigmentSatiriEtiketi` ile aynı birleştirme kuralı (boş parça atlanır); ortak bir `satirEtiketi` yardımcısına çevrilebilir.
+
+### 8.4 Baz malzeme listesi — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Baz malzemeler"                │  alt menü yok
+├──────────────────────────────────────────┤
+│ ┌ DIGER · Diğer                        > ┐ │
+│ ├ PVC-AIR · PVC Airblow                > ┤ │  ListView, koda göre (depo sırası)
+│ ├ PVC-MIK · PVC Mikrolayt              > ┤ │
+│ ├ TPR · TPR                            > ┤ │  varsayılan 5 kayıt (B9)
+│ ├ TPU · TPU                            > ┤ │
+│ ├────────────────────────────────────────┤ │
+│ │ ▢ Arşivlenen baz malzemeler (1)      > │ │  yalnız arşivde kayıt varsa
+│ └────────────────────────────────────────┘ │
+│ ↕ 88                                      │
+│                     [+ Yeni baz malzeme]  │  FAB.extended
+└──────────────────────────────────────────┘
+```
+
+- Veri: `izle()` (etkin) ve arşiv sayısı için `izle(arsivlilerDahil: true)` — 7.1 ile aynı. Arama, sayaç, filtre yok.
+- **Arşiv bağlantı satırı:** 7.1 ile aynı biçim (`Icons.inventory_2_outlined`, en az 56 px), başlık "Arşivlenen baz malzemeler (<n>)",
+  dokununca `/ayarlar/baz-malzemeler/arsiv`. Ekran okuyucu: "Arşivlenen baz malzemeler, <n> baz malzeme".
+  Arşiv bağlantı satırı ortak bileşene çıkarılacaksa (`ArsivBaglantiSatiri(metin, etiket, onTap)`) görünüm değişmemeli.
+- **FAB:** `FloatingActionButton.extended`, ikon `add`, metin "Yeni baz malzeme" → `/ayarlar/baz-malzemeler/yeni`. Alt menü olmadığı için
+  alttan boşluk 16 + `SafeArea` (Scaffold varsayılanı). Geniş ekranda içerik alanının sağ alt köşesine hizalı (7.1).
+- **Yükleniyor / hata:** `Yukleniyor`, `HataDurumu(tekrarDene: …)` (7.1).
+- **Boş (hiç kayıt yok):** `BosDurum`, ikon `Icons.layers_outlined`, başlık "Henüz baz malzeme yok",
+  açıklama "İlk baz malzemenizi eklemek için “Yeni baz malzeme”ye dokunun." Buton yok.
+  (Tohumlar B9 ile geldiği için nadirdir, yine de kodlanır.)
+- **Boş (etkin yok, arşivde var):** `BosDurum`, aynı ikon, başlık "Listede baz malzeme yok",
+  açıklama "Tüm baz malzemeleriniz arşivde. Yenisini ekleyebilir ya da arşivi açabilirsiniz."
+  `TextButton` "Arşivlenen baz malzemeler (<n>)" → arşiv (7.1'deki istisnanın aynısı).
+
+### 8.5 Baz malzeme arşivi — yerleşim taslağı
+
+- 7.3'ün aynısı: AppBar "Baz malzeme arşivi" (UI-103 ile aynı gerekçe) + `BackButton`; `BazMalzemeSatiri` (arşiv etiketiyle), koda göre; FAB yok.
+- Dokununca `/ayarlar/baz-malzemeler/:id` (formun arşiv hâli, 8.7).
+- Boş: `BosDurum`, ikon `Icons.inventory_2_outlined`, başlık "Arşiv boş" (`arsivBosBaslik`), açıklama "Arşivlediğiniz baz malzemeler burada listelenir."
+
+### 8.6 Baz malzeme formu — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Yeni baz malzeme"              │  düzenlemede: "Baz malzemeyi düzenle"
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ [ Kod                         ]           │  1
+│ ↕ 16                                      │
+│ [ Ad                          ]           │  2
+│ ↕ 16                                      │
+│ [ Tip                      ▾ ]            │  3
+│ ↕ 16                                      │
+│ [ Notlar                      ]           │  4  çok satırlı
+│ [                             ]           │
+│   İsteğe bağlı                            │  helperText
+│ ↕ 24 · ayırıcı · 24 (yalnız düzenlemede)  │
+│ [▢ Arşivle]                               │  OutlinedButton.icon
+│ Arşivlenen baz malzeme listede görünmez…  │  bodySmall
+├──────────────────────────────────────────┤
+│ [              Kaydet                ]    │  sabit alt çubuk (7.4)
+└──────────────────────────────────────────┘
+```
+
+- Gövde, alt çubuk, odak (yeni kayıtta `autofocus` Kod), klavye (`next` → Notlar'da Enter yeni satır), isteğe bağlı alanın `helperText` "İsteğe bağlı" kuralı: 7.4 ile aynı.
+- Stok anahtarı **yok**; renk ailesi, tedarikçi, fiyat, ısı alanları **yok**.
+
+| # | Etiket (`labelText`) | Bileşen | Zorunlu | Ayrıntı | Model alanı |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Kod | `TextFormField` | Evet | `hintText` "Örn. PVC-MIK"; `textCapitalization.characters`; kaydederken trim + büyük harf (B4, `normallestir`) | `kod` |
+| 2 | Ad | `TextFormField` | Evet | `hintText` "Örn. PVC Mikrolayt"; `textCapitalization.sentences` | `ad` |
+| 3 | Tip | `DropdownButtonFormField<BazMalzemeTipi>` | Evet | Yeni kayıtta seçili değer yok, `hintText` "Seçin"; öğeler B8 sırasıyla: TPR, PVC Mikrolayt, PVC Airblow, TPU, Diğer (`Metinler.bazMalzemeTipiAdi`); öğe ≥ 48 px | `tip` |
+| 4 | Notlar | `TextFormField` | Hayır | `helperText` "İsteğe bağlı"; `minLines: 3`, `maxLines: 6`, `TextInputType.multiline`; boşsa `null` kaydedilir | `notlar` |
+
+**Doğrulama** (zamanlama 7.4 ile aynı):
+
+| Alan | Koşul | Mesaj |
+| --- | --- | --- |
+| Kod | Boş (trim sonrası) | "Kod boş olamaz." (`kodBos`) |
+| Kod | Başka baz malzemede var (arşivliler dahil; `KodZatenVarHatasi`) | "“TPR” kodu zaten kullanılıyor. Lütfen başka bir kod girin." (`kodZatenVar`) — alan hatası, odak Kod |
+| Ad | Boş (trim sonrası) | "Ad boş olamaz." (`adBos`) |
+| Tip | Seçilmedi | "Lütfen tip seçin." (`tipSecin`) |
+
+**Kaydetme:** 7.4 ile aynı. Başarılı → listeye dönülür, SnackBar "<kod> eklendi." / "<kod> kaydedildi.".
+Beklenmeyen hata → SnackBar "Baz malzeme kaydedilemedi. Lütfen tekrar deneyin." Kaydedilmemiş değişiklikle geri → 7.4'teki diyalog.
+
+### 8.7 Arşivle, arşivden çıkar, bulunamadı
+
+- **Arşivle** (yalnız düzenlemede, kayıt arşivde değilken): 7.5'in aynısı; `OutlinedButton.icon` `Icons.archive_outlined` "Arşivle", kırmızı değil.
+  - Açıklama (`bodySmall`): "Arşivlenen baz malzeme listede görünmez ve yeni reçetelerde seçilemez. Eski reçeteler değişmez."
+  - Diyalog başlığı: "Baz malzeme arşivlensin mi?"
+  - Diyalog içeriği: "“<kod> · <ad>” Baz malzemeler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz."
+    (+ kaydedilmemiş değişiklik varsa "Kaydedilmemiş değişiklikleriniz kaybolacak.")
+  - Eylemler "Vazgeç" (varsayılan odak) · "Arşivle". Sonra listeye dönülür, SnackBar "<kod> arşivlendi." + "Geri al".
+  - Hata: "Baz malzeme arşivlenemedi. Lütfen tekrar deneyin."
+  - Son etkin baz malzeme de arşivlenebilir (engel yok); liste 8.4'teki "etkin yok, arşivde var" boş durumunu gösterir.
+- **Arşiv hâli** (7.6'nın aynısı): en üstte bilgi kartı `Icons.inventory_2_outlined` + "Bu baz malzeme arşivde. Yeni reçetelerde seçilemez.";
+  "Arşivle" yerine `Icons.unarchive_outlined` "Arşivden çıkar" (onaysız) → arşiv sayfasına dönülür, SnackBar "<kod> arşivden çıkarıldı.".
+  Hata: "Baz malzeme arşivden çıkarılamadı. Lütfen tekrar deneyin."
+- **Bulunamadı** (`/ayarlar/baz-malzemeler/<olmayan id>`): AppBar başlığı "Baz malzeme" (UI-106); pigment formundaki gibi `BosDurum`, ikon `Icons.layers_outlined`,
+  başlık "Baz malzeme bulunamadı", açıklama "Bu adreste bir baz malzeme yok. Baz malzemeler listesinden seçebilirsiniz.",
+  `OutlinedButton` "Baz malzemelere dön" → `/ayarlar/baz-malzemeler`. Alt çubuk (Kaydet) gösterilmez.
+
+### 8.8 Geniş ekran ve erişilebilirlik özeti
+
+- Geniş ekran: 7.7 ile aynı (640 px içerik, FAB içerik alanına hizalı, SnackBar ≤ 608 px, diyalog ≤ 400 px). Ayarlar butonu 8.1'deki sağ boşlukla hizalı.
+- Dokunma alanları: Ayarlar butonu ≥ 48 × 48, Ayarlar satırı ≥ 72, baz satırı ≥ 72, arşiv bağlantı satırı ≥ 56, form alanı ≥ 52, açılır liste öğesi ≥ 48, butonlar 48, FAB 56.
+
+| Öğe | Etiket / davranış |
+| --- | --- |
+| Reçeteler AppBar'ındaki Ayarlar | Görünen metin "Ayarlar", `button`; ek etiket yok |
+| Ayarlar satırı | `ListTile` varsayılanı: "Baz malzemeler, TPR, PVC, TPU gibi ana hammaddeler", `button` |
+| Baz satırı | `button`, "<kod>, <ad>, <tip adı>", ipucu "Düzenle"; arşivde sonuna ", arşivde" |
+| Arşiv bağlantı satırı | `button`, "Arşivlenen baz malzemeler, <n> baz malzeme" |
+| Tip açılır listesi | Etiket "Tip", seçili değer ya da "Seçin" |
+| AppBar başlıkları | `Semantics(header: true)` |
+| Kayıt sürerken buton | "Kaydediliyor" |
+
+- 1,3× yazıda: başlıklar tek satır + `…`; Ayarlar satırının alt yazısı kesilmez (satır uzar); AppBar'daki "Ayarlar" metni kesilmez.
+
+### 8.9 Yeni metinler (`Metinler`)
+
+**Yeniden kullanılanlar (değiştirilmez):** `kod`, `ad`, `tip`, `secin`, `tipSecin`, `notlar`, `istegeBagli`, `kodBos`, `adBos`, `kodZatenVar`,
+`kaydet`, `kaydediliyor`, `eklendi`, `kaydedildi`, `kaydetmedenCikBaslik`, `kaydetmedenCikAciklama`, `vazgec`, `cik`, `arsivle`,
+`kaydedilmemisUyari`, `arsivlendi`, `geriAl`, `arsivdenCikar`, `arsivdenCikarildi`, `arsivBosBaslik`, `duzenle`, `arsivde`, `bazMalzemeTipiAdi`.
+
+| Sabit | Metin |
+| --- | --- |
+| `ayarlar` | Ayarlar |
+| `bazMalzemeler` | Baz malzemeler |
+| `bazMalzemelerAciklama` | TPR, PVC, TPU gibi ana hammaddeler |
+| `yeniBazMalzeme` | Yeni baz malzeme |
+| `bazMalzemeyiDuzenle` | Baz malzemeyi düzenle |
+| `bazKodOrnek` / `bazAdOrnek` | Örn. PVC-MIK / Örn. PVC Mikrolayt |
+| `bazMalzemelerBosBaslik` | Henüz baz malzeme yok |
+| `bazMalzemelerBosAciklama` | İlk baz malzemenizi eklemek için “Yeni baz malzeme”ye dokunun. |
+| `listedeBazMalzemeYokBaslik` | Listede baz malzeme yok |
+| `listedeBazMalzemeYokAciklama` | Tüm baz malzemeleriniz arşivde. Yenisini ekleyebilir ya da arşivi açabilirsiniz. |
+| `arsivlenenBazMalzemeler(n)` | Arşivlenen baz malzemeler (n) |
+| `bazMalzemeArsiviBaslik` | Baz malzeme arşivi |
+| `bazArsivBaglantiEtiketi(n)` | Arşivlenen baz malzemeler, n baz malzeme |
+| `bazArsivBosAciklama` | Arşivlediğiniz baz malzemeler burada listelenir. |
+| `bazMalzemeKaydedilemedi` | Baz malzeme kaydedilemedi. Lütfen tekrar deneyin. |
+| `bazArsivleAciklama` | Arşivlenen baz malzeme listede görünmez ve yeni reçetelerde seçilemez. Eski reçeteler değişmez. |
+| `bazArsivleOnayBaslik` | Baz malzeme arşivlensin mi? |
+| `bazArsivleOnayAciklama(kod, ad)` | “<kod> · <ad>” Baz malzemeler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz. |
+| `bazMalzemeArsivlenemedi` | Baz malzeme arşivlenemedi. Lütfen tekrar deneyin. |
+| `arsivdeBazMalzemeBilgi` | Bu baz malzeme arşivde. Yeni reçetelerde seçilemez. |
+| `bazMalzemeArsivdenCikarilamadi` | Baz malzeme arşivden çıkarılamadı. Lütfen tekrar deneyin. |
+| `bazMalzemeBulunamadiBaslik` | Baz malzeme bulunamadı |
+| `bazMalzemeBulunamadiAciklama` | Bu adreste bir baz malzeme yok. Baz malzemeler listesinden seçebilirsiniz. |
+| `bazMalzemelereDon` | Baz malzemelere dön |
+| `bazMalzeme` | Baz malzeme (bulunamadı sayfasının AppBar başlığı) |
+
+İkonlar (Flutter `Icons`): Ayarlar butonu `settings_outlined`; Baz malzemeler satırı ve boş durum `layers_outlined`; arşiv `inventory_2_outlined`,
+`archive_outlined`, `unarchive_outlined`; ekle `add`; satır sonu `chevron_right`.
+
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği
 - [x] Bileşenler: renk kutucuğu, reçete satırı, pigment satırı, boş durum, hata durumu, yükleniyor durumu
-- [ ] Her ekranın metin tabanlı yerleşim taslağı — ana sayfa + alt menü ve sekme boş durumları yapıldı; reçete detay, reçete formu, fotoğraf ekle, pigment formu, renk bul, ayarlar ekran geldikçe eklenecek
+- [ ] Her ekranın metin tabanlı yerleşim taslağı — ana sayfa + alt menü, sekme boş durumları, pigment ekranları (bölüm 7) ve Ayarlar + baz malzeme ekranları (bölüm 8) yapıldı; reçete detay, reçete formu, fotoğraf ekle, renk bul, içe/dışa aktar (K5) ekran geldikçe eklenecek
 - [x] Uygulama simgesi (`assets/ikon/`)
 - [ ] Koyu tema (sonraki sürüm)

@@ -19,7 +19,7 @@ jobs:
   analiz-test-web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
@@ -28,15 +28,16 @@ jobs:
         run: |
           if [ -f pubspec.yaml ]; then echo "var=true" >> "$GITHUB_OUTPUT"; else echo "var=false" >> "$GITHUB_OUTPUT"; echo "pubspec.yaml yok, Flutter adımları atlanıyor."; fi
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         if: steps.proje.outputs.var == 'true'
         with:
           channel: stable
+          flutter-version: 3.50.2
           cache: true
 
       - name: Bağımlılıklar
         if: steps.proje.outputs.var == 'true'
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Çözülen paket sürümleri
         if: steps.proje.outputs.var == 'true'
@@ -49,9 +50,28 @@ jobs:
         run: |
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
 
+      - name: Drift şema dökümü (depodakiyle karşılaştır)
+        if: steps.proje.outputs.var == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/sema"
+          dart run drift_dev schema dump lib/core/veri/veritabani.dart "$RUNNER_TEMP/sema/"
+          for f in "$RUNNER_TEMP"/sema/*.json; do
+            ad=$(basename "$f")
+            if [ -f "drift_schemas/$ad" ]; then
+              python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); sys.exit(0 if a==b else 1)" "$f" "drift_schemas/$ad" \
+                || { echo "::error::drift_schemas/$ad şemayla uyuşmuyor. Şema değiştiyse sürümü artırın ve yeni dökümü ekleyin."; exit 1; }
+            else
+              echo "Yeni şema dökümü (depoya alınmalı): $ad"; cat "$f"; echo
+            fi
+          done
+
       - name: Analiz
         if: steps.proje.outputs.var == 'true'
         run: flutter analyze
+
+      - name: SQLite (Drift testleri için)
+        if: steps.proje.outputs.var == 'true'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
 
       - name: Testler
         if: steps.proje.outputs.var == 'true'
@@ -62,18 +82,30 @@ jobs:
         if: steps.proje.outputs.var == 'true'
         run: flutter build web --release
 
+      - name: Drift web dosyaları (sqlite3.wasm, drift_worker.js)
+        if: steps.proje.outputs.var == 'true'
+        run: |
+          # Sürümler pubspec.lock ile eşleşir: drift 2.31.0, sqlite3 2.9.4.
+          curl -fsSL -o build/web/drift_worker.js \
+            https://github.com/simolus3/drift/releases/download/drift-2.31.0/drift_worker.js
+          curl -fsSL -o build/web/sqlite3.wasm \
+            https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-2.9.4/sqlite3.wasm
+          echo "f0a9b87085f732fd7b6ee7eb34d3858c556f05d221eb1febfc443649cd365752  build/web/drift_worker.js
+          922a76b182b6af69b030c8e2fdd3283ecc8e827248b20e4b1f3f3db170b52117  build/web/sqlite3.wasm" | sha256sum -c -
+
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
+          flutter-version: 3.50.2
           cache: true
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - name: Kod üretimi (varsa)
         run: |
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi

@@ -8,6 +8,9 @@ build/
 .flutter-plugins-dependencies
 *.g.dart.tmp
 
+# Drift üretilen kod (CI build_runner ile üretir)
+*.g.dart
+
 # iOS
 ios/Pods/
 ios/.symlinks/

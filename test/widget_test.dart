@@ -1,13 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:renk_recetesi/app.dart';
+import 'yardimcilar/test_uygulamasi.dart';
 
 Future<void> _uygulamayiAc(WidgetTester tester) async {
-  await tester.pumpWidget(
-    const ProviderScope(child: RenkRecetesiUygulamasi()),
-  );
+  await tester.pumpWidget(testUygulamasi());
   await tester.pumpAndSettle();
 }
 
@@ -36,7 +33,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Pigmentler'), findsOneWidget);
     expect(find.text('Henüz pigment yok'), findsOneWidget);
     expect(
-      find.text('Eklediğiniz pigmentler burada listelenecek.'),
+      find.text('İlk pigmentinizi eklemek için “Yeni pigment”e dokunun.'),
       findsOneWidget,
     );
     expect(find.text('Henüz reçete yok'), findsNothing);
@@ -51,8 +48,8 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Renk bul'), findsOneWidget);
     expect(
       find.text(
-        'Bir fotoğraf ya da L*a*b* değeri girerek arşivdeki en yakın '
-        'reçeteleri bulabileceksiniz.',
+        'Fotoğraf ya da L*a*b* değeriyle en yakın reçeteleri '
+        'bulabileceksiniz.',
       ),
       findsOneWidget,
     );

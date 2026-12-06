@@ -4,6 +4,29 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-06 | K1 kapanışında ertelenenler: B-208 (göç testleri/SchemaVerifier) K2 şeması v2'den ÖNCE; UI-202, UI-104/105/107, B-205..B-212, G-205 (CSP), G-206 (kullanılmayan paketler) K2/K5'e; G-207 (yerel veri yedeği) K5 CSV dışa aktarmayla | Yüksek/kritik değil, K1 kapanışını engellemez | Proje müdürü |
+| 2026-12-06 | Liste→form gezinmeleri `context.push` yerine `TekGezinme.push` ile yapılır (çift dokunuşta iki form açılmaz, UI-201) | Eski değerli formun yeni kaydı ezmesini önlemek | Proje müdürü |
+| 2026-12-06 | Girdi sınırları (depo katmanında asıl denetim, formda maxLength): kod 1–20, yalnız `A-Z 0-9 - _ .`, Türkçe harfler ASCII'ye çevrilir (B4'e ek); ad/tedarikçi 80, notlar 2000; kg fiyatı 0–1.000.000 sonlu, formda en çok 2 ondalık (kayıtlı değer değişmedikçe sorulmaz); ısı dayanımı 0–500 °C. Şema v1 değişmedi | B-201, G-201..G-204: görünmez karakter ve sonsuz değer girmesin | Proje müdürü |
+| 2026-12-06 | Pigment formu ayrı tam sayfa (alt menüsüz); arşive liste sonundaki "Arşivlenen pigmentler (n)" satırıyla gidilir; stok anahtarı onaysız, anında kaydedilir | Dokuz alan alt sayfaya sığmaz; tek ana iş | Proje müdürü |
+| 2026-12-06 | Drift web dosyaları depoya konmaz; CI'da `build/web/` içine indirilir (drift_worker.js drift-2.31.0, sqlite3.wasm sqlite3-2.9.4) ve SHA-256 ile doğrulanır. Paket sürümü değişirse dosya sürümleri ve özetler de güncellenir | Lock ile eşleşen sürüm, depo şişmez | Proje müdürü |
+| 2026-12-06 | Şema dökümleri `drift_schemas/` altında; CI her koşuda kodla karşılaştırır, uyuşmazsa kırmızı | Göçler test edilebilir kalsın (A4) | Proje müdürü |
+| 2026-12-06 | `.g.dart` dosyaları commit edilmez, CI'da build_runner ile üretilir | Ortamda Flutter yok; tek kaynak kod | Proje müdürü |
+| 2026-12-06 | Veri katmanı: `lib/core/veri/` (veritabanı, kimlik, sabit listeler, hatalar) + `lib/features/<özellik>/veri/` (model, soyut depo, Drift deposu, sağlayıcı); depolar kendi modellerini döndürür | Ekranlar Drift'e bağlı kalmasın; Supabase ileride ikinci uygulama | Proje müdürü |
+| 2026-12-06 | UUID v4 ek paket olmadan `Random.secure()` ile üretilir; `stokta` varsayılanı true, `isi_dayanimi_c` tamsayı °C | Lock dosyası değişmeden ilerlemek | Proje müdürü |
+| 2026-12-06 | Geniş ekranda AppBar başlığı 640 px içerik alanının soluna (+16 px) hizalanır; alt menü 640 px ortalı, zemini tam genişlik (UI-04) | Tek sütunlu sade görünüm | Proje müdürü |
+| 2026-12-06 | B13: Web'de fotoğraf baytlarının saklama yeri ve `numune_bolgesi`/`duzeltme_bilgisi` biçimi K3 başında kararlaştırılır | K1/K2'yi engellemiyor | Proje müdürü |
+| 2026-12-06 | B12: L\* 0–100, a\*/b\* −128…127 dışındaki değerler depo katmanında reddedilir | Bozuk veri girmesin | Proje müdürü |
+| 2026-12-06 | B11: `kg_fiyati` REAL, birim TL/kg; tarihler ISO metin (`store_date_time_values_as_text: true`), UTC | CSV ve Supabase uyumu | Proje müdürü |
+| 2026-12-06 | B10: `not` sütunu yerine her tabloda `notlar` | SQL ayrılmış kelime | Proje müdürü |
+| 2026-12-06 | B9: Baz malzeme tohumları yalnız `onCreate`'te: TPR, PVC-MIK (PVC Mikrolayt), PVC-AIR (PVC Airblow), TPU, DIGER (Diğer) | Her açılışta çoğalmasın | Proje müdürü |
+| 2026-12-06 | B8: Sabit listeler ASCII anahtarlı Dart enum + Drift `textEnum`; Türkçe adlar `Metinler`'de. `pigment.tip`: toz, masterbatch, pasta, boya · `recete.durum`: onayli, deneme, iptal · `baz_malzeme.tip`: tpr, pvc_mikrolayt, pvc_airblow, tpu, diger · `renk_ailesi`: beyaz, siyah, gri, kirmizi, turuncu, sari, yesil, mavi, mor, pembe, kahverengi, bej, seffaf, diger | Türkçe karakter/sıra değişikliği göç gerektirmez | Proje müdürü |
+| 2026-12-06 | B7: Kullanıcı **baz malzeme miktarını** (g) girer; gram = phr × baz_g / 100; gösterim 0,01 g'a yuvarlanır, 0,01 g altı "< 0,01 g" yazılır | phr tanımına uygun, ekranda tek alan | Proje müdürü |
+| 2026-12-06 | B6: `recete_kalem`: UNIQUE(recete_id, pigment_id), `oran_phr > 0`, `sira` tamsayı alanı | Çift kalem ve sıfır oran olmasın | Proje müdürü |
+| 2026-12-06 | B5: Silme yok, arşiv var (geri alınabilir). Arşivli pigment yeni reçetede seçilemez, eski reçetelerde görünür; "yapılabilir" = tüm kalem pigmentleri stokta ve arşivsiz. `recete_kalem` düzenlemede silinebilir; depolarda `sil` metodu yok; yabancı anahtarlar ON DELETE RESTRICT | Geçmiş reçeteler bozulmasın | Proje müdürü |
+| 2026-12-06 | B4: Kodlar kaydetmeden önce trim + büyük harf; `pigment.kod`, `baz_malzeme.kod`, `recete.kod` arşivliler dahil UNIQUE; otomatik numara şimdilik yok | CSV eşleştirmesi güvenli olsun | Proje müdürü |
+| 2026-12-06 | B3: Tüm tablolarda birincil anahtar metin UUID (v4); her tabloda `olusturma_zamani` ve `guncelleme_zamani` | İleride çok cihazlı senkronizasyonda çakışma olmasın | Proje müdürü |
+| 2026-12-06 | B2: `recete` tablosunda `foto_*` alanı yok; reçetenin Foto L\*a\*b\* değeri `recete.ana_fotograf_id` ile seçilen fotoğraftan okunur. `cihaz_*` alanlarına Faz 1'e kadar hiçbir kod yazmaz (testle korunur) | Tek kaynak, foto/cihaz ayrımı | Proje müdürü |
+| 2026-12-06 | B1: `recete.renk_ailesi` alanı eklenir (pigmentle aynı liste) | Renk ailesi filtresi için gerekli | Proje müdürü |
 | 2026-12-05 | K0 `main`'e birleştirildi; orta/düşük bulgular (lock dosyası, action SHA sabitleme, Flutter sürüm sabitleme, CSP, UI-02/04/05/06) K1'de kapatılacak | Yüksek ve kritik bulgu kalmadı | Proje müdürü |
 | 2026-12-05 | `package:material_ui ^1.12.0` kullanılır (yayıncı flutter.dev, doğrulandı); CI analizi katı | Flutter 3.47+ material.dart'ı kullanımdan kaldırdı; CI Flutter 3.50.2 | Proje müdürü |
 | 2026-12-05 | iOS bundle id `com.ozkultermoplastik.renkRecetesi` (flutter create çıktısı) | App Store'a gönderilene kadar değiştirilebilir | Proje müdürü |
