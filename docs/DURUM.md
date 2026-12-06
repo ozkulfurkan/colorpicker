@@ -4,8 +4,8 @@
 
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
 - Aktif kilometre taşı: K2 – Reçeteler (K1 tamamlandı, `main`'e birleşti)
-- Yarım kalan görev: K2 reçete formu (yazılımcıda)
-- Sıradaki görev: K2 reçete formu (TASARIM 9.5; B-301, B-304 ile), sonra reçete detay (9.6), sonra K2 tester turu ve `develop` → `main`.
+- Yarım kalan görev: K2 reçete detay (yazılımcıda)
+- Sıradaki görev: K2 reçete detay (TASARIM 9.6), sonra K2 üç tester tam turu, bulgular, `develop` → `main`.
 - Tester raporları: `docs/test-raporlari/` (son: `backend-k2-sema-2026-12-06.md`, K1: `*-k1-2026-12-06.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
