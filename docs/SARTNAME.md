@@ -17,7 +17,8 @@ ilk denemede ΔE2000 ≤ 2 ile yakalamak; her denemeden öğrenmek.
 3. **Reçeteler:** reçete başlığı + pigment kalemleri (phr). Otomatik: toplam phr, pigment sayısı,
    "stoktaki pigmentlerle yapılabilir mi". Parti büyüklüğü girilince phr → gram listesi.
 4. **Fotoğraf:** her reçeteye bir veya daha çok fotoğraf. Fotoğraftan **Foto L\*a\*b\*** çıkarma:
-   kullanıcı numune bölgesini seçer; referans kartının beyaz ve gri karelerine dokunarak renk düzeltmesi yapılır.
+   kullanıcı numune bölgesini seçer; zemin türünü (beyaz/gri) seçip boş zemine dokunarak renk düzeltmesi yapılır
+   (beyaz tonlu numuneler gri, diğerleri beyaz zeminde çekilir).
    EXIF konum bilgisi silinir.
 5. **Arşiv ve arama:** reçete listesi (renk kutucuğu + ad + kod), arama, baz ve renk ailesi filtresi, "şu an yapılabilir" filtresi.
 6. **En yakın renk (kaba):** bir fotoğraf veya L\*a\*b\* girilir; arşivdeki reçeteler ΔE2000'e göre sıralanır.
@@ -42,7 +43,7 @@ phr = 100 birim baz malzemeye eklenen pigment miktarı. Gram = phr × parti_gram
 1. **Ana sayfa:** arama kutusu + reçete listesi + "Yeni reçete" butonu. Alt menü: Reçeteler · Pigmentler · Renk bul.
 2. **Reçete detay:** büyük renk kutusu/fotoğraf, bilgiler, pigment kalemleri, parti büyüklüğü → gram listesi.
 3. **Reçete formu:** başlık alanları + pigment kalemi ekleme (pigment seç, phr yaz).
-4. **Fotoğraf ekle:** kamera/galeri → numune bölgesini seç → referans kartı karelerine dokun → kaydet.
+4. **Fotoğraf ekle:** kamera/galeri → numune bölgesini seç → zemin türünü seç ve zemine dokun → kaydet.
 5. **Pigmentler:** liste, stok anahtarı satırın üzerinde; ekle/düzenle formu.
 6. **Renk bul:** fotoğraf veya L\*a\*b\* gir → en yakın 10 reçete, ΔE ile.
 7. **Ayarlar (tek ekran):** içe aktar, dışa aktar, baz malzemeler.
