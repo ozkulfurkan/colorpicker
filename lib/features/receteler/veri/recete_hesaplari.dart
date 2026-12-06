@@ -49,14 +49,18 @@ String gramYaz(double gram) {
   return '${_kurusYaz(_kurusa(gram))} g';
 }
 
-/// Pozitif [gram]'ı kuruşa (0,01 g) yarım yukarı yuvarlar (B-302).
+/// Pozitif [gram]'ı kuruşa (0,01 g) yarım yukarı yuvarlar (B-302, B-401).
 ///
 /// `(gram * 100).round()` ikili kayan nokta yüzünden 1,005'i 100,4999…
-/// yapıp aşağı yuvarlar. Bunun yerine sayının en kısa ondalık yazımı
-/// (`toString`, ör. "1.005") üzerinden ondalık olarak yuvarlanır.
+/// yapıp aşağı yuvarlar. Bunun yerine sayı önce 15 anlamlı basamağa
+/// yazılır (toplamalarda biriken ~1e-16 göreli artık böylece silinir:
+/// 10988,614999999998 → "10988.6150000000"), sonra bu ondalık yazım
+/// üzerinden yuvarlanır. Gram değerleri en çok 14 anlamlı basamaklıdır
+/// (phr 3, baz 2 ondalık; ≤ 1e9 g), dolayısıyla 15 basamak kesindir.
 int _kurusa(double gram) {
-  final yazim = gram.toString();
-  if (yazim.contains('e') || gram >= 1e15) return (gram * 100).round();
+  if (gram >= 1e15) return (gram * 100).round();
+  final yazim = gram.toStringAsPrecision(15);
+  if (yazim.contains('e')) return (gram * 100).round();
   final parcalar = yazim.split('.');
   final ondalik = (parcalar.length > 1 ? parcalar[1] : '').padRight(3, '0');
   var kurus =
@@ -104,8 +108,13 @@ BazMiktariSonucu bazMiktariCoz(String metin) {
   final sayi = _miktarDeseni.hasMatch(kirpilmis)
       ? double.tryParse(kirpilmis.replaceAll(',', '.'))
       : null;
-  if (sayi == null || !sayi.isFinite) {
-    return (gram: null, hata: Metinler.miktarGecersiz);
+  if (sayi == null) return (gram: null, hata: Metinler.miktarGecersiz);
+  // Desene uyan ama sonsuza taşan rakam dizisi (B-404) "çok büyük"tür.
+  if (sayi.isInfinite) {
+    return (
+      gram: null,
+      hata: sayi > 0 ? Metinler.miktarCokBuyuk : Metinler.miktarSifirdanBuyuk
+    );
   }
   if (sayi <= 0) return (gram: null, hata: Metinler.miktarSifirdanBuyuk);
   if (sayi > GirdiSinirlari.bazMiktariEnCok) {
@@ -128,5 +137,64 @@ List<({Pigment pigment, bool arsivde})> eksikPigmentler(
 
 /// Kalemlerin [bazGram] için yuvarlanmamış gram toplamı (TASARIM 9.6:
 /// toplam, satırların yuvarlanmış toplamı değildir).
-double toplamGramHesapla(Iterable<ReceteKalemi> kalemler, double bazGram) =>
-    kalemler.fold(0, (toplam, k) => toplam + gramHesapla(k.oranPhr, bazGram));
+///
+/// Kesin hesaplanır (B-401): oranlar binde bir phr tamsayıya çevrilip
+/// toplanır (oran en çok 3 ondalık), baz miktarı en kısa ondalık yazımıyla
+/// tamsayı × 10^-n olur; çarpım `BigInt` ile yapılır ve sonuç tek bir
+/// ondalık metinden `double`'a çevrilir. Böylece 16,753 + 73,872 phr ×
+/// 193,44 g tam 175,305 g olur ("175,31 g"), kayan nokta toplamı gibi
+/// 175,30499999999998 olmaz.
+double toplamGramHesapla(Iterable<ReceteKalemi> kalemler, double bazGram) {
+  // Geçersiz oran ya da bazda ArgumentError (B-303); kesin yolun
+  // kullanılamadığı durumda (3'ten fazla ondalıklı eski oran, üslü yazım)
+  // yedek değer de budur.
+  final yaklasik = kalemler.fold<double>(
+    0,
+    (toplam, k) => toplam + gramHesapla(k.oranPhr, bazGram),
+  );
+  var binPhr = 0;
+  for (final k in kalemler) {
+    final bin = (k.oranPhr * 1000).round();
+    if (bin / 1000 != k.oranPhr) return yaklasik;
+    binPhr += bin;
+  }
+  final baz = _ondalikCoz(bazGram);
+  if (baz == null) return yaklasik;
+  // gram = binPhr / 1000 × baz / 100 = binPhr × tam / 10^(5 + olcek).
+  final pay = BigInt.from(binPhr) * baz.tam;
+  return _ondalikDouble(pay, 5 + baz.olcek);
+}
+
+/// "Toplam karışım": baz miktarı + pigment toplamı, kesin hesapla (B-401).
+double toplamKarisimHesapla(
+  Iterable<ReceteKalemi> kalemler,
+  double bazGram,
+) {
+  final toplam = toplamGramHesapla(kalemler, bazGram);
+  final a = _ondalikCoz(bazGram);
+  final b = _ondalikCoz(toplam);
+  if (a == null || b == null) return bazGram + toplam;
+  final olcek = a.olcek > b.olcek ? a.olcek : b.olcek;
+  final pay = a.tam * BigInt.from(10).pow(olcek - a.olcek) +
+      b.tam * BigInt.from(10).pow(olcek - b.olcek);
+  return _ondalikDouble(pay, olcek);
+}
+
+/// Sonlu, negatif olmayan [sayi]'nın en kısa ondalık yazımını
+/// `tam × 10^-olcek` olarak döndürür; üslü yazımda `null`.
+({BigInt tam, int olcek})? _ondalikCoz(double sayi) {
+  if (!sayi.isFinite || sayi < 0) return null;
+  final yazim = sayi.toString();
+  if (yazim.contains('e')) return null;
+  final parcalar = yazim.split('.');
+  final ondalik = parcalar.length > 1 ? parcalar[1] : '';
+  return (tam: BigInt.parse('${parcalar[0]}$ondalik'), olcek: ondalik.length);
+}
+
+/// `pay × 10^-olcek` değerine en yakın `double`.
+double _ondalikDouble(BigInt pay, int olcek) {
+  final metin = pay.toString().padLeft(olcek + 1, '0');
+  final tamKisim = metin.substring(0, metin.length - olcek);
+  final ondalik = metin.substring(metin.length - olcek);
+  return double.parse(olcek == 0 ? tamKisim : '$tamKisim.$ondalik');
+}

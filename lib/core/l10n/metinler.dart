@@ -326,6 +326,13 @@ abstract final class Metinler {
   /// Tarih alanının ekran okuyucu etiketi: "Tarih, 06.12.2026" / "Tarih, boş".
   static String tarihEtiketi(String? tarih) =>
       'Tarih, ${tarih == null || tarih.isEmpty ? 'boş' : tarih}';
+
+  /// Depo katmanındaki tarih aralığı hatası (G-303).
+  static String tarihSinirDisi(int ilkYil, int sonYil) =>
+      'Tarih $ilkYil ile $sonYil yılları arasında olmalı.';
+
+  /// Kalem kartındaki oran alanının ekran okuyucu etiketi (TASARIM 9.7).
+  static const String oranEtiketi = 'Oran, phr';
   static const String pigmentlerBaslik = 'Pigmentler';
   static const String digerBilgiler = 'Diğer bilgiler';
   static const String pigmentEkle = 'Pigment ekle';
@@ -403,6 +410,10 @@ abstract final class Metinler {
   static const String gramAzEtiketi = '0,01 gramdan az';
   static String toplamPigment(int n) => 'Toplam pigment ($n)';
   static const String toplamKarisim = 'Toplam karışım';
+
+  /// "Toplam karışım" satırının ekran okuyucu etiketi:
+  /// "Toplam karışım, 1037500,00 gram" (UI-304).
+  static String toplamKarisimEtiketi(String gram) => '$toplamKarisim, $gram';
   static const String detayKalemYok = 'Bu reçetede pigment yok.';
   static const String detayKalemYokAciklama =
       'Pigment eklemek için “Düzenle”ye dokunun.';

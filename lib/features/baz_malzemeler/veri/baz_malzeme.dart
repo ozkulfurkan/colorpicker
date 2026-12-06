@@ -45,14 +45,13 @@ class BazMalzemeGirdisi {
   final String? notlar;
 
   /// Doğrular ve normalleştirir: kod trim + Türkçe harfler ASCII + büyük harf
-  /// (B4, B-201), metinler trim, boş not `null`. Sınırlar `GirdiSinirlari`'nda.
+  /// (B4, B-201), metinler görünmez karakterlerden temizlenip (G-301) trim,
+  /// boş not `null`. Sınırlar `GirdiSinirlari`'nda.
   /// Geçersizse [GecersizVeriHatasi].
   BazMalzemeGirdisi normallestir() {
     final yeniKod = kodNormallestir(kod);
-    final yeniAd = ad.trim();
-    final kirpilmisNot = notlar?.trim();
-    final yeniNot =
-        (kirpilmisNot == null || kirpilmisNot.isEmpty) ? null : kirpilmisNot;
+    final yeniAd = metinTemizle(ad).trim();
+    final yeniNot = bosIseNull(notlar, satirSonuKalsin: true);
     final hata = kodDenetle(yeniKod) ??
         adDenetle(yeniAd) ??
         uzunlukDenetle(yeniNot, Metinler.notlar, GirdiSinirlari.notlarEnCok);

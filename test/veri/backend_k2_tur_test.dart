@@ -317,8 +317,6 @@ void main() {
       () {
         expect(bazMiktariCoz('9' * 400).hata, Metinler.miktarCokBuyuk);
       },
-      skip: 'B-404: double.tryParse sonsuz döndürür, "Geçerli bir miktar '
-          'girin" yazılır (bilgi düzeyi)',
     );
   });
 
@@ -373,8 +371,6 @@ void main() {
           '10988,62 g',
         );
       },
-      skip: 'B-401: kayan nokta toplamı 175,30499999999998 olur, satırın '
-          'B-302 düzeltmesi toplamda işlemez ("175,30 g")',
     );
   });
 
@@ -406,8 +402,6 @@ void main() {
         expect(kodlar('pi01'), ['PI01']);
         expect(kodlar('Pİ01'), ['PI01']);
       },
-      skip: 'B-402: turkceKucukHarf kodu "sıyah-01" yapar; "siyah" / "pi01" '
-          'kodla eşleşmez',
     );
   });
 }

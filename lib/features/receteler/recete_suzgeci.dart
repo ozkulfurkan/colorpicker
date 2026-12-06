@@ -1,4 +1,5 @@
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
@@ -45,17 +46,27 @@ class ReceteSuzgeci {
 String turkceKucukHarf(String metin) =>
     metin.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
 
+/// Aramada karşılaştırma anahtarı: Türkçe küçük harf, ardından `ı` → `i`
+/// (B-402). Kullanıcı "kirmizi" yazsa da "Kırmızı" bulunur; ASCII büyük
+/// harfle saklanan kodlar (`SIYAH-01`, B-201) "siyah" ile de eşleşir.
+String aramaAnahtari(String metin) =>
+    turkceKucukHarf(metin).replaceAll('ı', 'i');
+
 /// [receteler] içinden [suzgec]'e uyanları, sırayı koruyarak döndürür.
-/// Arama kod, renk adı ve müşteri içinde yapılır.
+/// Arama kod, renk adı ve müşteri içinde yapılır. Kod, aranan metnin
+/// `kodNormallestir` hâliyle de karşılaştırılır ("şeker" → `SEKER`).
 List<ReceteDetayi> receteleriSuz(
   List<ReceteDetayi> receteler,
   ReceteSuzgeci suzgec,
 ) {
-  final aranan = turkceKucukHarf(suzgec.arama.trim());
+  final arama = suzgec.arama.trim();
+  final aranan = aramaAnahtari(arama);
+  final arananKod = kodNormallestir(arama);
   bool aramayaUyar(Recete r) =>
       aranan.isEmpty ||
+      r.kod.contains(arananKod) ||
       [r.kod, r.renkAdi, r.musteri ?? '']
-          .any((alan) => turkceKucukHarf(alan).contains(aranan));
+          .any((alan) => aramaAnahtari(alan).contains(aranan));
   return [
     for (final d in receteler)
       if (aramayaUyar(d.recete) &&

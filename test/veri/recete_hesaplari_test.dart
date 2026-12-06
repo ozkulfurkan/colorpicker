@@ -173,7 +173,8 @@ void main() {
       expect(bazMiktariCoz('0,0').hata, Metinler.miktarSifirdanBuyuk);
       expect(bazMiktariCoz('-5').hata, Metinler.miktarSifirdanBuyuk);
       expect(bazMiktariCoz('1000000,01').hata, Metinler.miktarCokBuyuk);
-      expect(bazMiktariCoz('9' * 400).hata, Metinler.miktarGecersiz);
+      // B-404: sonsuza taşan rakam dizisi de "çok büyük"tür.
+      expect(bazMiktariCoz('9' * 400).hata, Metinler.miktarCokBuyuk);
     });
   });
 

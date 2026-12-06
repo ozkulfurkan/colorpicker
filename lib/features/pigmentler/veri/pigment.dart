@@ -67,13 +67,14 @@ class PigmentGirdisi {
   final String? notlar;
 
   /// Doğrular ve normalleştirir: kod trim + Türkçe harfler ASCII + büyük harf
-  /// (B4, B-201), metinler trim, boş isteğe bağlı metinler `null`. Sınırlar
+  /// (B4, B-201), metinler görünmez karakterlerden temizlenip (G-301) trim,
+  /// boş isteğe bağlı metinler `null`. Sınırlar
   /// `GirdiSinirlari`'nda. Geçersizse [GecersizVeriHatasi].
   PigmentGirdisi normallestir() {
     final yeniKod = kodNormallestir(kod);
-    final yeniAd = ad.trim();
-    final yeniTedarikci = _bosIseNull(tedarikci);
-    final yeniNotlar = _bosIseNull(notlar);
+    final yeniAd = metinTemizle(ad).trim();
+    final yeniTedarikci = bosIseNull(tedarikci);
+    final yeniNotlar = bosIseNull(notlar, satirSonuKalsin: true);
     final hata = kodDenetle(yeniKod) ??
         adDenetle(yeniAd) ??
         uzunlukDenetle(
@@ -97,9 +98,4 @@ class PigmentGirdisi {
       notlar: yeniNotlar,
     );
   }
-}
-
-String? _bosIseNull(String? metin) {
-  final kirpilmis = metin?.trim();
-  return (kirpilmis == null || kirpilmis.isEmpty) ? null : kirpilmis;
 }

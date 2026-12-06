@@ -254,7 +254,6 @@ void main() {
           );
         }
       },
-      skip: 'G-301: metin alanlarında görünmez/yön karakteri temizlenmiyor',
     );
 
     test(
@@ -266,7 +265,6 @@ void main() {
         expect(d.recete.renkAdi, 'Lacvert');
         expect(d.recete.musteri, 'Firma');
       },
-      skip: 'G-301: metin alanlarında görünmez/yön karakteri temizlenmiyor',
     );
   });
 
@@ -296,8 +294,6 @@ void main() {
           );
         }
       },
-      // Form 2000..(bu yıl + 5) arasını seçtirir; depo denetlemiyor.
-      skip: 'G-303: tarihte depo katmanında aralık denetimi yok',
     );
   });
 }

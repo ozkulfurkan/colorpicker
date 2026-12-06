@@ -134,16 +134,17 @@ class ReceteGirdisi {
   final String? notlar;
   final List<ReceteKalemGirdisi> kalemler;
 
-  /// Doğrular ve normalleştirir: kod (B4, B-201), metinler trim, boş
-  /// isteğe bağlı metinler `null`, tarih gün başına (UTC), oranlar sonlu ve
-  /// 0 < phr ≤ 1000. Geçersizse [GecersizVeriHatasi].
+  /// Doğrular ve normalleştirir: kod (B4, B-201), metinler görünmez
+  /// karakterlerden temizlenip (G-301) trim, boş isteğe bağlı metinler
+  /// `null`, tarih gün başına (UTC) ve yılı 2000 … bu yıl + 5 (G-303),
+  /// oranlar sonlu ve 0 < phr ≤ 1000. Geçersizse [GecersizVeriHatasi].
   ///
   /// Pigmentlere bağlı kurallar (tekrar, arşiv) [kalemleriDenetle]'dedir.
   ReceteGirdisi normallestir() {
     final yeniKod = kodNormallestir(kod);
-    final yeniRenkAdi = renkAdi.trim();
-    final yeniMusteri = _bosIseNull(musteri);
-    final yeniNotlar = _bosIseNull(notlar);
+    final yeniRenkAdi = metinTemizle(renkAdi).trim();
+    final yeniMusteri = bosIseNull(musteri);
+    final yeniNotlar = bosIseNull(notlar, satirSonuKalsin: true);
     final hata = kodDenetle(yeniKod) ??
         (yeniRenkAdi.isEmpty ? Metinler.renkAdiBos : null) ??
         uzunlukDenetle(
@@ -159,6 +160,7 @@ class ReceteGirdisi {
         ) ??
         uzunlukDenetle(
             yeniNotlar, Metinler.notlar, GirdiSinirlari.notlarEnCok) ??
+        receteTarihiDenetle(tarih) ??
         _ilkHata(kalemler.map((k) => oranPhrDenetle(k.oranPhr)));
     if (hata != null) throw GecersizVeriHatasi(hata);
     final gun = tarih;
@@ -217,9 +219,4 @@ String? _ilkHata(Iterable<String?> hatalar) {
     if (hata != null) return hata;
   }
   return null;
-}
-
-String? _bosIseNull(String? metin) {
-  final kirpilmis = metin?.trim();
-  return (kirpilmis == null || kirpilmis.isEmpty) ? null : kirpilmis;
 }
