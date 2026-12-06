@@ -37,7 +37,57 @@ abstract final class ReferansEsikleri {
 
 /// Referans kartı hatası (arayüz metinleri: `beyazCokParlak`,
 /// `referansUyumsuz`).
-enum ReferansHatasi { beyazCokParlak, referansUyumsuz }
+///
+/// Tek referans (zemin) için: `zeminCokParlak` (zemin örneği doymuş),
+/// `zeminCokKoyu` (zemin, seçilen türe göre çok koyu; ör. beyaz zemin
+/// L* < 60).
+enum ReferansHatasi {
+  beyazCokParlak,
+  referansUyumsuz,
+  zeminCokParlak,
+  zeminCokKoyu,
+}
+
+/// Fotoğraf zemininin türü (KARARLAR: beyaz tonlu numuneler gri, diğerleri
+/// beyaz zemin üzerinde çekilir).
+enum ZeminTuru { beyaz, gri }
+
+/// Zeminlerin hedef değerleri. ŞİMDİLİK VARSAYIM: beyaz zemin L* 95, gri
+/// zemin L* 50, ikisi de nötr; gerçek zemin değerleri Faz 1'de cihazla
+/// ölçülünce güncellenir.
+abstract final class ZeminHedefleri {
+  static const Lab beyaz = Lab(95, 0, 0);
+  static const Lab gri = Lab(50, 0, 0);
+
+  static Lab hedef(ZeminTuru tur) => switch (tur) {
+        ZeminTuru.beyaz => beyaz,
+        ZeminTuru.gri => gri,
+      };
+}
+
+/// Tek referans (zemin) doğrulama eşikleri (başlangıç değerleri).
+abstract final class ZeminEsikleri {
+  /// Beyaz zeminin L*'ı bundan küçükse "çok koyu".
+  static const double beyazLEnAz = 60;
+
+  /// Gri zeminin L*'ı bundan küçükse "çok koyu".
+  static const double griLEnAz = 20;
+
+  /// Zemin örneğinin bir kanalı (8 bit) buna eşit ya da büyükse doymuş.
+  static const int doymusKanal = 250;
+
+  /// Zemin örneğinde doymuş piksel oranı bundan büyükse "çok parlak".
+  static const double doymusOranEnCok = 0.05;
+
+  /// Her kanalın doğrusal değeri en az bu kadar olmalı; yoksa kazanç
+  /// patlar ("çok koyu" sayılır).
+  static const double kanalEnAz = 0.01;
+
+  static double lEnAz(ZeminTuru tur) => switch (tur) {
+        ZeminTuru.beyaz => beyazLEnAz,
+        ZeminTuru.gri => griLEnAz,
+      };
+}
 
 /// Düzeltme kurma sonucu: [ReferansGecerli] ya da [ReferansHatali].
 sealed class ReferansSonucu {
@@ -111,6 +161,42 @@ final class ReferansDuzeltmesi {
     return ReferansGecerli(ReferansDuzeltmesi._(
       DogrusalRgb(kr, kg, kb),
       DogrusalRgb(hg.r - kr * mg.r, hg.g - kg * mg.g, hg.b - kb * mg.b),
+    ));
+  }
+
+  /// Tek referans (zemin) düzeltmesi: doğrusal RGB'de kanal başına kazanç,
+  /// ölçülen zemin [tur]'un nötr hedefine (beyaz L* 95, gri L* 50) gider;
+  /// kayma yoktur. [zeminDoymusOran]: zemin örneğindeki doymuş piksel
+  /// oranı (bölge analizinden), bilinmiyorsa 0.
+  ///
+  /// Sıra: önce zemin çok parlak mı (kanal ≥ 250 ya da doymuş oran > %5),
+  /// sonra türüne göre çok koyu mu (beyaz L* < 60, gri L* < 20, ya da bir
+  /// kanal neredeyse sıfır).
+  static ReferansSonucu tekReferansKur({
+    required Srgb zemin,
+    required ZeminTuru tur,
+    double zeminDoymusOran = 0,
+    Lab? hedef,
+  }) {
+    const esik = ZeminEsikleri.doymusKanal / 255;
+    if (zemin.r >= esik ||
+        zemin.g >= esik ||
+        zemin.b >= esik ||
+        zeminDoymusOran > ZeminEsikleri.doymusOranEnCok) {
+      return const ReferansHatali(ReferansHatasi.zeminCokParlak);
+    }
+    final m = zemin.dogrusal;
+    const enAz = ZeminEsikleri.kanalEnAz;
+    if (zemin.lab.l < ZeminEsikleri.lEnAz(tur) ||
+        m.r < enAz ||
+        m.g < enAz ||
+        m.b < enAz) {
+      return const ReferansHatali(ReferansHatasi.zeminCokKoyu);
+    }
+    final h = (hedef ?? ZeminHedefleri.hedef(tur)).xyz.dogrusal;
+    return ReferansGecerli(ReferansDuzeltmesi._(
+      DogrusalRgb(h.r / m.r, h.g / m.g, h.b / m.b),
+      const DogrusalRgb(0, 0, 0),
     ));
   }
 
