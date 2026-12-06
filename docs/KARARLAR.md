@@ -4,6 +4,9 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-06 | K1 kapanışında ertelenenler: B-208 (göç testleri/SchemaVerifier) K2 şeması v2'den ÖNCE; UI-202, UI-104/105/107, B-205..B-212, G-205 (CSP), G-206 (kullanılmayan paketler) K2/K5'e; G-207 (yerel veri yedeği) K5 CSV dışa aktarmayla | Yüksek/kritik değil, K1 kapanışını engellemez | Proje müdürü |
+| 2026-12-06 | Liste→form gezinmeleri `context.push` yerine `TekGezinme.push` ile yapılır (çift dokunuşta iki form açılmaz, UI-201) | Eski değerli formun yeni kaydı ezmesini önlemek | Proje müdürü |
+| 2026-12-06 | Girdi sınırları (depo katmanında asıl denetim, formda maxLength): kod 1–20, yalnız `A-Z 0-9 - _ .`, Türkçe harfler ASCII'ye çevrilir (B4'e ek); ad/tedarikçi 80, notlar 2000; kg fiyatı 0–1.000.000 sonlu, formda en çok 2 ondalık (kayıtlı değer değişmedikçe sorulmaz); ısı dayanımı 0–500 °C. Şema v1 değişmedi | B-201, G-201..G-204: görünmez karakter ve sonsuz değer girmesin | Proje müdürü |
 | 2026-12-06 | Pigment formu ayrı tam sayfa (alt menüsüz); arşive liste sonundaki "Arşivlenen pigmentler (n)" satırıyla gidilir; stok anahtarı onaysız, anında kaydedilir | Dokuz alan alt sayfaya sığmaz; tek ana iş | Proje müdürü |
 | 2026-12-06 | Drift web dosyaları depoya konmaz; CI'da `build/web/` içine indirilir (drift_worker.js drift-2.31.0, sqlite3.wasm sqlite3-2.9.4) ve SHA-256 ile doğrulanır. Paket sürümü değişirse dosya sürümleri ve özetler de güncellenir | Lock ile eşleşen sürüm, depo şişmez | Proje müdürü |
 | 2026-12-06 | Şema dökümleri `drift_schemas/` altında; CI her koşuda kodla karşılaştırır, uyuşmazsa kırmızı | Göçler test edilebilir kalsın (A4) | Proje müdürü |

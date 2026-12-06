@@ -698,8 +698,9 @@ void main() {
     });
   });
 
-  // Açık bulguların beklenen davranışı. Bulgu düzeltilince `skip` kaldırılır.
-  group('Açık bulgular (atlanır)', () {
+  // Bulguların beklenen davranışı. UI-201 ve UI-206 düzeltildi; açık kalan
+  // UI-202 `skip` ile bekler, düzeltilince `skip` kaldırılır.
+  group('Bulgular (UI-201, UI-202, UI-206)', () {
     testWidgets('UI-201: satıra çift dokunuş / çift tıklama formu bir kez açar',
         (tester) async {
       await _ac(tester, pigmentDeposu: BellekPigmentDeposu([_titan]));
@@ -713,7 +714,7 @@ void main() {
         find.byType(PigmentFormuEkrani, skipOffstage: false),
         findsOneWidget,
       );
-    }, skip: true);
+    });
 
     testWidgets('UI-202: yatay iPhone SE (568x320) klavye açıkken form '
         'gövdesinde en az bir alan görünür', (tester) async {
@@ -740,7 +741,8 @@ void main() {
     test('UI-206: formun yazdığı kg fiyatı formda yeniden okunabilir', () {
       for (final fiyat in [0.0000001, 1e21, 245.5, 0.25]) {
         expect(fiyatCoz(fiyatYaz(fiyat)), fiyat, reason: '$fiyat');
+        expect(fiyatYaz(fiyat), isNot(contains('e')), reason: '$fiyat');
       }
-    }, skip: true);
+    });
   });
 }

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_baglanti_satiri.dart';
@@ -33,7 +33,7 @@ class _BazMalzemelerEkraniState extends ConsumerState<BazMalzemelerEkrani> {
   final _mesajci = GlobalKey<ScaffoldMessengerState>();
 
   Future<void> _formuAc(String yol) async {
-    final sonuc = await context.push<BazMalzemeFormSonucu>(yol);
+    final sonuc = await TekGezinme.push<BazMalzemeFormSonucu>(context, yol);
     if (!mounted) return;
     if (sonuc == null) return;
     final geriAlId = sonuc.geriAlId;
@@ -64,7 +64,8 @@ class _BazMalzemelerEkraniState extends ConsumerState<BazMalzemelerEkrani> {
     }
   }
 
-  void _arsiviAc() => context.push(Yollar.bazMalzemeArsiv);
+  void _arsiviAc() =>
+      TekGezinme.push<Object?>(context, Yollar.bazMalzemeArsiv);
 
   void _yenidenDene() => ref.invalidate(tumBazMalzemelerProvider);
 

@@ -112,6 +112,14 @@ class Veritabani extends _$Veritabani {
           await _bazMalzemeleriTohumla();
         },
         onUpgrade: (m, from, to) async {
+          // Sürüm düşürme desteklenmez (B-203): veritabanı uygulamanın daha
+          // yeni bir sürümüyle (ör. web'de başka bir sekmede) yükseltilmiş.
+          if (from > to) {
+            throw StateError(
+              'Veritabanı daha yeni bir uygulama sürümüne ait: '
+              'v$from > v$to. Uygulamayı yenileyin.',
+            );
+          }
           // Adım adım göç: her sürüm artışı ayrı bir adımdır.
           for (var surum = from; surum < to; surum++) {
             await _gocAdimi(m, surum);
@@ -134,19 +142,28 @@ class Veritabani extends _$Veritabani {
     }
   }
 
+  /// Varsayılan baz malzemeleri tek bir işlemde (transaction) ekler (B-204).
+  /// İlk kurulum yarıda kesilmişse var olan kodlar atlanır; açılış kilitlenmez.
   Future<void> _bazMalzemeleriTohumla() async {
     final simdi = DateTime.now().toUtc();
-    for (final (kod, ad, tip) in varsayilanBazMalzemeler) {
-      await into(bazMalzemeTablosu).insert(
-        BazMalzemeTablosuCompanion.insert(
-          id: yeniKimlik(),
-          kod: kod,
-          ad: ad,
-          tip: tip,
-          olusturmaZamani: simdi,
-          guncellemeZamani: simdi,
-        ),
-      );
-    }
+    await transaction(() async {
+      await batch((toplu) {
+        toplu.insertAll(
+          bazMalzemeTablosu,
+          [
+            for (final (kod, ad, tip) in varsayilanBazMalzemeler)
+              BazMalzemeTablosuCompanion.insert(
+                id: yeniKimlik(),
+                kod: kod,
+                ad: ad,
+                tip: tip,
+                olusturmaZamani: simdi,
+                guncellemeZamani: simdi,
+              ),
+          ],
+          mode: InsertMode.insertOrIgnore,
+        );
+      });
+    });
   }
 }

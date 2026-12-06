@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
@@ -44,7 +44,7 @@ class AyarlarButonu extends StatelessWidget {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     return TextButton.icon(
-      onPressed: () => context.push(Yollar.ayarlar),
+      onPressed: () => TekGezinme.push<Object?>(context, Yollar.ayarlar),
       style: TextButton.styleFrom(
         foregroundColor: renkler.onSurface,
         iconColor: renkler.onSurfaceVariant,

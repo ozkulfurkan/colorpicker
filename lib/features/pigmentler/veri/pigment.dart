@@ -1,4 +1,5 @@
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 
@@ -65,27 +66,35 @@ class PigmentGirdisi {
   final int? isiDayanimiC;
   final String? notlar;
 
-  /// Doğrular ve normalleştirir: kod trim + büyük harf (B4), metinler trim,
-  /// boş isteğe bağlı metinler `null`. Geçersizse [GecersizVeriHatasi].
+  /// Doğrular ve normalleştirir: kod trim + Türkçe harfler ASCII + büyük harf
+  /// (B4, B-201), metinler trim, boş isteğe bağlı metinler `null`. Sınırlar
+  /// `GirdiSinirlari`'nda. Geçersizse [GecersizVeriHatasi].
   PigmentGirdisi normallestir() {
     final yeniKod = kodNormallestir(kod);
     final yeniAd = ad.trim();
-    if (yeniKod.isEmpty) throw GecersizVeriHatasi(Metinler.kodBos);
-    if (yeniAd.isEmpty) throw GecersizVeriHatasi(Metinler.adBos);
-    final fiyat = kgFiyati;
-    if (fiyat != null && (fiyat.isNaN || fiyat < 0)) {
-      throw GecersizVeriHatasi(Metinler.kgFiyatiGecersiz);
-    }
+    final yeniTedarikci = _bosIseNull(tedarikci);
+    final yeniNotlar = _bosIseNull(notlar);
+    final hata = kodDenetle(yeniKod) ??
+        adDenetle(yeniAd) ??
+        uzunlukDenetle(
+          yeniTedarikci,
+          Metinler.tedarikci,
+          GirdiSinirlari.tedarikciEnCok,
+        ) ??
+        kgFiyatiDenetle(kgFiyati) ??
+        isiDayanimiDenetle(isiDayanimiC) ??
+        uzunlukDenetle(yeniNotlar, Metinler.notlar, GirdiSinirlari.notlarEnCok);
+    if (hata != null) throw GecersizVeriHatasi(hata);
     return PigmentGirdisi(
       kod: yeniKod,
       ad: yeniAd,
       renkAilesi: renkAilesi,
       tip: tip,
-      tedarikci: _bosIseNull(tedarikci),
-      kgFiyati: fiyat,
+      tedarikci: yeniTedarikci,
+      kgFiyati: kgFiyati,
       stokta: stokta,
       isiDayanimiC: isiDayanimiC,
-      notlar: _bosIseNull(notlar),
+      notlar: yeniNotlar,
     );
   }
 }

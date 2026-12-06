@@ -556,7 +556,7 @@ Hitap: arayüz metinlerinde "siz" dili, kısa cümle, teknik terim yok (phr, L\*
 - Basınca `AlertDialog` (köşe 16, `kLg`):
   - Başlık: "Pigment arşivlensin mi?"
   - İçerik: "“<kod> · <ad>” Pigmentler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz."
-  - Formda kaydedilmemiş değişiklik varsa içeriğe ikinci paragraf: "Kaydedilmemiş değişiklikleriniz kaydedilmeyecek."
+  - Formda kaydedilmemiş değişiklik varsa içeriğe ikinci paragraf: "Kaydedilmemiş değişiklikleriniz kaybolacak."
   - Eylemler (sağa yaslı): `TextButton` "Vazgeç" · `TextButton` "Arşivle". Varsayılan odak "Vazgeç".
 - Onaylanınca: `arsivle(id)` → form kapanır, listeye dönülür, SnackBar "<kod> arşivlendi." + eylem "Geri al" (`arsivdenCikar`).
   Hata olursa form açık kalır, SnackBar "Pigment arşivlenemedi. Lütfen tekrar deneyin."
@@ -643,7 +643,7 @@ Arşivdeki pigment (`arsivlendi == true`) arşiv sayfasından açılınca:
 | `arsivleAciklama` | Arşivlenen pigment listede görünmez ve yeni reçetelerde seçilemez. Eski reçeteler değişmez. |
 | `arsivleOnayBaslik` | Pigment arşivlensin mi? |
 | `arsivleOnayAciklama(kod, ad)` | “<kod> · <ad>” Pigmentler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz. |
-| `kaydedilmemisUyari` | Kaydedilmemiş değişiklikleriniz kaydedilmeyecek. |
+| `kaydedilmemisUyari` | Kaydedilmemiş değişiklikleriniz kaybolacak. |
 | `arsivlendi(kod)` | <kod> arşivlendi. |
 | `geriAl` | Geri al |
 | `pigmentArsivlenemedi` | Pigment arşivlenemedi. Lütfen tekrar deneyin. |
@@ -835,7 +835,7 @@ Beklenmeyen hata → SnackBar "Baz malzeme kaydedilemedi. Lütfen tekrar deneyin
   - Açıklama (`bodySmall`): "Arşivlenen baz malzeme listede görünmez ve yeni reçetelerde seçilemez. Eski reçeteler değişmez."
   - Diyalog başlığı: "Baz malzeme arşivlensin mi?"
   - Diyalog içeriği: "“<kod> · <ad>” Baz malzemeler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz."
-    (+ kaydedilmemiş değişiklik varsa "Kaydedilmemiş değişiklikleriniz kaydedilmeyecek.")
+    (+ kaydedilmemiş değişiklik varsa "Kaydedilmemiş değişiklikleriniz kaybolacak.")
   - Eylemler "Vazgeç" (varsayılan odak) · "Arşivle". Sonra listeye dönülür, SnackBar "<kod> arşivlendi." + "Geri al".
   - Hata: "Baz malzeme arşivlenemedi. Lütfen tekrar deneyin."
   - Son etkin baz malzeme de arşivlenebilir (engel yok); liste 8.4'teki "etkin yok, arşivde var" boş durumunu gösterir.

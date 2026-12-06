@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
@@ -28,7 +28,8 @@ class _BazArsivEkraniState extends ConsumerState<BazArsivEkrani> {
   final _mesajci = GlobalKey<ScaffoldMessengerState>();
 
   Future<void> _formuAc(String id) async {
-    final sonuc = await context.push<BazMalzemeFormSonucu>(
+    final sonuc = await TekGezinme.push<BazMalzemeFormSonucu>(
+      context,
       Yollar.bazMalzemeDuzenle(id),
     );
     if (!mounted) return;

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_baglanti_satiri.dart';
@@ -72,7 +72,7 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
   }
 
   Future<void> _formuAc(String yol) async {
-    final sonuc = await context.push<PigmentFormSonucu>(yol);
+    final sonuc = await TekGezinme.push<PigmentFormSonucu>(context, yol);
     if (!mounted) return;
     if (sonuc == null) return;
     final geriAlId = sonuc.geriAlId;
@@ -103,7 +103,8 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
     }
   }
 
-  void _arsiviAc() => context.push(Yollar.pigmentArsiv);
+  void _arsiviAc() =>
+      TekGezinme.push<Object?>(context, Yollar.pigmentArsiv);
 
   void _yenidenDene() => ref.invalidate(tumPigmentlerProvider);
 

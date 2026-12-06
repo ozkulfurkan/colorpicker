@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
@@ -27,8 +27,10 @@ class _ArsivEkraniState extends ConsumerState<ArsivEkrani> {
   final _mesajci = GlobalKey<ScaffoldMessengerState>();
 
   Future<void> _formuAc(String id) async {
-    final sonuc =
-        await context.push<PigmentFormSonucu>(Yollar.pigmentDuzenle(id));
+    final sonuc = await TekGezinme.push<PigmentFormSonucu>(
+      context,
+      Yollar.pigmentDuzenle(id),
+    );
     if (!mounted) return;
     if (sonuc == null) return;
     bilgiGoster(_mesajci.currentState, context, sonuc.mesaj);

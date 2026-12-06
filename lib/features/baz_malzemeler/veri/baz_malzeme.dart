@@ -1,4 +1,5 @@
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 
@@ -43,18 +44,24 @@ class BazMalzemeGirdisi {
   final BazMalzemeTipi tip;
   final String? notlar;
 
-  /// Doğrular ve normalleştirir: kod trim + büyük harf (B4).
+  /// Doğrular ve normalleştirir: kod trim + Türkçe harfler ASCII + büyük harf
+  /// (B4, B-201), metinler trim, boş not `null`. Sınırlar `GirdiSinirlari`'nda.
+  /// Geçersizse [GecersizVeriHatasi].
   BazMalzemeGirdisi normallestir() {
     final yeniKod = kodNormallestir(kod);
     final yeniAd = ad.trim();
-    if (yeniKod.isEmpty) throw GecersizVeriHatasi(Metinler.kodBos);
-    if (yeniAd.isEmpty) throw GecersizVeriHatasi(Metinler.adBos);
-    final yeniNot = notlar?.trim();
+    final kirpilmisNot = notlar?.trim();
+    final yeniNot =
+        (kirpilmisNot == null || kirpilmisNot.isEmpty) ? null : kirpilmisNot;
+    final hata = kodDenetle(yeniKod) ??
+        adDenetle(yeniAd) ??
+        uzunlukDenetle(yeniNot, Metinler.notlar, GirdiSinirlari.notlarEnCok);
+    if (hata != null) throw GecersizVeriHatasi(hata);
     return BazMalzemeGirdisi(
       kod: yeniKod,
       ad: yeniAd,
       tip: tip,
-      notlar: (yeniNot == null || yeniNot.isEmpty) ? null : yeniNot,
+      notlar: yeniNot,
     );
   }
 }

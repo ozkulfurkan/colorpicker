@@ -228,8 +228,6 @@ void main() {
           // Açılış başarısız olduğu için kapanış hatası önemsiz.
         }
       },
-      skip: 'B-203: onUpgrade(from > to) döngüsü hiç çalışmıyor, '
-          'sürüm düşürme sessizce kabul ediliyor',
     );
 
     test(
@@ -259,19 +257,20 @@ void main() {
         addTearDown(yarim.close);
         expect(await _satirSayisi(yarim, 'baz_malzeme'), 5);
       },
-      skip: 'B-204: tohumlama işlem (transaction) içinde değil ve '
-          'insertOrIgnore kullanmıyor; yarım kurulumda TPR UNIQUE hatası',
     );
   });
 
   group('Kod normalleştirme ve benzersizlik (B4)', () {
-    test('kodNormallestir: boşluk/sekme/NBSP atılır, büyük harf', () {
+    test('kodNormallestir: boşluk/sekme/NBSP atılır, Türkçe harf ASCII, '
+        'büyük harf', () {
       expect(kodNormallestir('  p001\t'), 'P001');
       expect(kodNormallestir(' pvc-mik\n'), 'PVC-MIK');
       // Dart toUpperCase yerelden bağımsız: "i" ve "ı" → "I".
       expect(kodNormallestir('pi01'), 'PI01');
       expect(kodNormallestir('pı01'), 'PI01');
-      expect(kodNormallestir('çş01'), 'ÇŞ01');
+      // B-201: Türkçe harfler ASCII karşılığına çevrilir.
+      expect(kodNormallestir('çş01'), 'CS01');
+      expect(kodNormallestir('Pİ01'), 'PI01');
     });
 
     test(
@@ -283,8 +282,6 @@ void main() {
           throwsA(isA<KodZatenVarHatasi>()),
         );
       },
-      skip: 'B-201: "İ" büyük harfte "İ" kalıyor, "i" ise "I" oluyor; '
-          'görünüşte aynı iki kod ayrı kayıt olarak giriyor',
     );
 
     test('Arşivli varsayılan baz malzemenin kodu yeniden alınamaz', () async {
@@ -320,14 +317,22 @@ void main() {
   });
 
   group('Değer doğrulama ve sınırlar', () {
-    test('kg fiyatı 0 ve çok küçük değerler kabul edilir, aynen okunur',
-        () async {
+    test('kg fiyatı 0, çok küçük değerler ve üst sınır (1.000.000) kabul '
+        'edilir, aynen okunur', () async {
       final sifir = await pigmentler.ekle(_girdi('P001', kgFiyati: 0));
       expect(sifir.kgFiyati, 0);
       final kucuk = await pigmentler.ekle(_girdi('P002', kgFiyati: 0.0001));
       expect(kucuk.kgFiyati, 0.0001);
-      final buyuk = await pigmentler.ekle(_girdi('P003', kgFiyati: 1e9));
-      expect(buyuk.kgFiyati, 1e9);
+      final buyuk = await pigmentler.ekle(_girdi('P003', kgFiyati: 1e6));
+      expect(buyuk.kgFiyati, 1e6);
+    });
+
+    test('kg fiyatı 1.000.000 TL/kg üstünde reddedilir', () async {
+      await expectLater(
+        pigmentler.ekle(_girdi('P001', kgFiyati: 1e9)),
+        throwsA(isA<GecersizVeriHatasi>()),
+      );
+      expect(await _satirSayisi(db, 'pigment'), 0);
     });
 
     test('kg fiyatı NaN reddedilir', () async {
@@ -346,8 +351,6 @@ void main() {
           throwsA(isA<GecersizVeriHatasi>()),
         );
       },
-      skip: 'B-202: normallestir yalnız NaN ve < 0 kontrol ediyor; '
-          'formda 310 haneli sayı da double.infinity olur',
     );
 
     test('Tip ve ad kırpılır; boş isteğe bağlı alanlar null olur (baz)',

@@ -22,6 +22,21 @@ void main() {
         expect(fiyatCoz(metin), isNull, reason: metin);
       }
     });
+
+    test('sonlu olmayan değer null (G-201: 400 haneli sayı)', () {
+      expect(fiyatCoz('9' * 400), isNull);
+      expect(fiyatCoz('1000000'), 1e6);
+    });
+  });
+
+  group('fiyatOndalikSayisi', () {
+    test('ayırıcıdan sonraki hane sayısı', () {
+      expect(fiyatOndalikSayisi('245'), 0);
+      expect(fiyatOndalikSayisi('245,5'), 1);
+      expect(fiyatOndalikSayisi(' 245.50 '), 2);
+      expect(fiyatOndalikSayisi('0,125'), 3);
+      expect(fiyatOndalikSayisi('12,'), 0);
+    });
   });
 
   group('fiyatYaz', () {
@@ -35,6 +50,14 @@ void main() {
       for (final fiyat in [0.0, 1.5, 245.5, 1234.75]) {
         expect(fiyatCoz(fiyatYaz(fiyat)), fiyat);
       }
+    });
+
+    test('bilimsel gösterim yok (UI-206)', () {
+      expect(fiyatYaz(0.0000001), '0,0000001');
+      expect(fiyatYaz(1e6), '1000000');
+      expect(fiyatYaz(1e21), '1000000000000000000000');
+      expect(fiyatYaz(0.1 + 0.2), '0,30000000000000004');
+      expect(fiyatYaz(-0.0), '0');
     });
   });
 

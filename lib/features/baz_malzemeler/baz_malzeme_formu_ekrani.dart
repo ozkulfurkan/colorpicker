@@ -6,6 +6,7 @@ import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
+import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
@@ -17,6 +18,7 @@ import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/kaydet_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/onay_diyalogu.dart';
+import 'package:renk_recetesi/core/widgets/sayacsiz.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_saglayicilari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
@@ -123,6 +125,7 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
   final _kodOdak = FocusNode();
   final _adOdak = FocusNode();
   final _tipOdak = FocusNode();
+  final _notlarOdak = FocusNode();
 
   BazMalzemeTipi? _tip;
 
@@ -172,7 +175,7 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
     for (final denetleyici in _denetleyiciler) {
       denetleyici.dispose();
     }
-    for (final odak in [_kodOdak, _adOdak, _tipOdak]) {
+    for (final odak in [_kodOdak, _adOdak, _tipOdak, _notlarOdak]) {
       odak.dispose();
     }
     super.dispose();
@@ -187,13 +190,17 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
 
   // Doğrulama (TASARIM 8.6).
 
-  String? _kodDogrula(String? deger) {
-    if ((deger ?? '').trim().isEmpty) return Metinler.kodBos;
-    return _kodHatasi;
-  }
+  /// Depodaki kuralın aynısı (B4, B-201): normalleştirilmiş kod denetlenir.
+  String? _kodDogrula(String? deger) =>
+      kodDenetle(kodNormallestir(deger ?? '')) ?? _kodHatasi;
 
-  String? _adDogrula(String? deger) =>
-      (deger ?? '').trim().isEmpty ? Metinler.adBos : null;
+  String? _adDogrula(String? deger) => adDenetle((deger ?? '').trim());
+
+  String? _notlarDogrula(String? deger) => uzunlukDenetle(
+        (deger ?? '').trim(),
+        Metinler.notlar,
+        GirdiSinirlari.notlarEnCok,
+      );
 
   String? _tipDogrula(BazMalzemeTipi? deger) =>
       deger == null ? Metinler.tipSecin : null;
@@ -204,6 +211,7 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
       (_kodDogrula(_kod.text), _kodOdak),
       (_adDogrula(_ad.text), _adOdak),
       (_tipDogrula(_tip), _tipOdak),
+      (_notlarDogrula(_notlar.text), _notlarOdak),
     ];
     for (final (hata, odak) in sira) {
       if (hata != null) {
@@ -272,6 +280,11 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
         _formAnahtari.currentState?.validate();
         _odakla(_kodOdak);
       });
+    } on GecersizVeriHatasi catch (hata) {
+      // Form denetiminden kaçan depo kuralı: mesaj olduğu gibi gösterilir.
+      if (!mounted) return;
+      setState(() => _isleniyor = false);
+      _mesajGoster(hata.mesaj);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isleniyor = false);
@@ -316,6 +329,19 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
   Future<void> _arsivdenCikar() async {
     final bazMalzeme = widget.baslangic;
     if (bazMalzeme == null || _isleniyor) return;
+    // Kaydedilmemiş değişiklik varsa "Arşivle"deki uyarının aynısı (UI-203).
+    if (_degisti) {
+      final onay = await showDialog<bool>(
+        context: context,
+        builder: (context) => const OnayDiyalogu(
+          baslik: Metinler.bazArsivdenCikarOnayBaslik,
+          icerik: [Metinler.kaydedilmemisUyari],
+          onayMetni: Metinler.arsivdenCikar,
+        ),
+      );
+      if (onay != true) return;
+      if (!mounted) return;
+    }
     setState(() => _isleniyor = true);
     try {
       await ref.read(bazMalzemeDeposuProvider).arsivdenCikar(bazMalzeme.id);
@@ -415,6 +441,8 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
         focusNode: _kodOdak,
         enabled: etkin,
         autofocus: !_duzenleme,
+        maxLength: GirdiSinirlari.kodEnCok,
+        buildCounter: sayacGosterme,
         textCapitalization: TextCapitalization.characters,
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
@@ -432,6 +460,8 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
         controller: _ad,
         focusNode: _adOdak,
         enabled: etkin,
+        maxLength: GirdiSinirlari.adEnCok,
+        buildCounter: sayacGosterme,
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
@@ -467,7 +497,10 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
       // 4 Notlar
       TextFormField(
         controller: _notlar,
+        focusNode: _notlarOdak,
         enabled: etkin,
+        maxLength: GirdiSinirlari.notlarEnCok,
+        buildCounter: sayacGosterme,
         minLines: 3,
         maxLines: 6,
         keyboardType: TextInputType.multiline,
@@ -477,6 +510,7 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
           helperText: Metinler.istegeBagli,
           alignLabelWithHint: true,
         ),
+        validator: _notlarDogrula,
       ),
       if (_duzenleme) ...[
         const SizedBox(height: Bosluk.b6),

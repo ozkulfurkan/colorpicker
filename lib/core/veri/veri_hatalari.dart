@@ -29,10 +29,34 @@ class KayitBulunamadiHatasi extends VeriHatasi {
   KayitBulunamadiHatasi() : super(Metinler.kayitBulunamadi);
 }
 
-/// Kodu kaydetmeden önce normalleştirir: baş/son boşluk atılır, büyük harf (B4).
+/// Koddaki Türkçe harflerin ASCII karşılıkları (B-201).
+const Map<String, String> _turkceAscii = {
+  'ı': 'I',
+  'i': 'I',
+  'İ': 'I',
+  'ş': 'S',
+  'Ş': 'S',
+  'ğ': 'G',
+  'Ğ': 'G',
+  'ü': 'U',
+  'Ü': 'U',
+  'ö': 'O',
+  'Ö': 'O',
+  'ç': 'C',
+  'Ç': 'C',
+};
+
+final RegExp _turkceHarf = RegExp('[ıiİşŞğĞüÜöÖçÇ]');
+
+/// Kodu kaydetmeden önce normalleştirir (B4, B-201): baş/son boşluk atılır,
+/// Türkçe harfler ASCII karşılığına çevrilir ("ı", "i", "İ" → "I",
+/// "ş" → "S", "ğ" → "G", "ü" → "U", "ö" → "O", "ç" → "C"), sonra büyük harf.
 ///
-/// Dart'ın `toUpperCase` dönüşümü yerelden bağımsızdır ("i" → "I").
-String kodNormallestir(String kod) => kod.trim().toUpperCase();
+/// İzin verilen karakterler ve uzunluk `kodDenetle` ile denetlenir.
+String kodNormallestir(String kod) => kod
+    .trim()
+    .replaceAllMapped(_turkceHarf, (eslesme) => _turkceAscii[eslesme[0]]!)
+    .toUpperCase();
 
 /// SQLite benzersizlik ihlali mi? (yerel ve web sürücüsü farklı istisna
 /// türleri attığı için metin üzerinden bakılır.)

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
@@ -54,7 +54,8 @@ class AyarlarEkrani extends StatelessWidget {
                 size: Olculer.ikon,
                 color: renkler.onSurfaceVariant,
               ),
-              onTap: () => context.push(Yollar.bazMalzemeler),
+              onTap: () =>
+                  TekGezinme.push<Object?>(context, Yollar.bazMalzemeler),
             ),
             const Divider(indent: Bosluk.b4),
           ],

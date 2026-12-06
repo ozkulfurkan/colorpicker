@@ -41,11 +41,26 @@ abstract final class Metinler {
 
   // Veri hataları
   static String kodZatenVar(String kod) =>
-      '“$kod” kodu zaten kullanılıyor. Lütfen başka bir kod girin.';
+      '“$kod” kodu başka bir kayıtta (arşivdekiler dahil) kullanılıyor. '
+      'Lütfen başka bir kod girin.';
   static const String kayitBulunamadi = 'Kayıt bulunamadı.';
   static const String kodBos = 'Kod boş olamaz.';
   static const String adBos = 'Ad boş olamaz.';
   static const String kgFiyatiGecersiz = 'Kg fiyatı sıfırdan küçük olamaz.';
+
+  // Girdi sınırları (KARARLAR: kod, metin uzunlukları, fiyat, ısı)
+  static const String kodGecersiz =
+      'Kodda yalnız harf, rakam, “-”, “_” ve “.” olabilir; boşluk olamaz.';
+
+  /// Ör. "Ad en çok 80 karakter olabilir."
+  static String enCokKarakter(String alan, int sinir) =>
+      '$alan en çok $sinir karakter olabilir.';
+  static const String kgFiyatiSinirDisi =
+      'Kg fiyatı 0 ile 1.000.000 TL/kg arasında olmalı.';
+  static const String kgFiyatiOndalik =
+      'Kg fiyatında en çok 2 ondalık basamak olabilir.';
+  static const String isiDayanimiSinirDisi =
+      'Isı dayanımı 0 ile 500 °C arasında olmalı.';
 
   // Pigment listesi ve arşiv (docs/TASARIM.md 7.1–7.3)
   static const String yeniPigment = 'Yeni pigment';
@@ -134,7 +149,7 @@ abstract final class Metinler {
       '“$kod · $ad” Pigmentler listesinden kalkacak. İstediğiniz zaman '
       'arşivden çıkarabilirsiniz.';
   static const String kaydedilmemisUyari =
-      'Kaydedilmemiş değişiklikleriniz kaydedilmeyecek.';
+      'Kaydedilmemiş değişiklikleriniz kaybolacak.';
   static String arsivlendi(String kod) => '$kod arşivlendi.';
   static const String geriAl = 'Geri al';
   static const String pigmentArsivlenemedi =
@@ -142,6 +157,10 @@ abstract final class Metinler {
   static const String arsivdePigmentBilgi =
       'Bu pigment arşivde. Yeni reçetelerde seçilemez.';
   static const String arsivdenCikar = 'Arşivden çıkar';
+
+  /// Kaydedilmemiş değişiklik varken "Arşivden çıkar" onayı (UI-203).
+  static const String arsivdenCikarOnayBaslik =
+      'Pigment arşivden çıkarılsın mı?';
   static String arsivdenCikarildi(String kod) => '$kod arşivden çıkarıldı.';
   static const String pigmentArsivdenCikarilamadi =
       'Pigment arşivden çıkarılamadı. Lütfen tekrar deneyin.';
@@ -188,6 +207,8 @@ abstract final class Metinler {
       'Baz malzeme arşivlenemedi. Lütfen tekrar deneyin.';
   static const String arsivdeBazMalzemeBilgi =
       'Bu baz malzeme arşivde. Yeni reçetelerde seçilemez.';
+  static const String bazArsivdenCikarOnayBaslik =
+      'Baz malzeme arşivden çıkarılsın mı?';
   static const String bazMalzemeArsivdenCikarilamadi =
       'Baz malzeme arşivden çıkarılamadı. Lütfen tekrar deneyin.';
   static const String bazMalzemeBulunamadiBaslik = 'Baz malzeme bulunamadı';
