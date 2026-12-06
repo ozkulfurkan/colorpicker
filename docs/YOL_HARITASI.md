@@ -33,7 +33,9 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Reçete listesi + arama + filtreler (baz, renk ailesi, "şu an yapılabilir")
 - [x] Reçete formu: başlık + pigment kalemleri
 - [x] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi
-- [ ] Testler, tester turu
+- [x] Testler, tester turu (üç tester K2 turu; orta bulgular kapatıldı, 516 test yeşil)
+
+- [x] `develop` → `main` birleştirmesi
 
 ## K2½ – Bakım (K2 birleşmesinden sonra)
 
