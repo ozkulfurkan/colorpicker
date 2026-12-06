@@ -48,7 +48,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Numune bölgesi seçimi ve ortalama renk
 - [x] Zemin düzeltmesi (beyaz/gri zemine tek dokunuş; KARARLAR "zemin tek referans")
 - [x] iPhone Display P3 → sRGB dönüşümü (fotoğraf hazırlamada)
-- [ ] Testler, güvenlik turu (dosya yükleme)
+- [x] Testler, güvenlik turu (dosya yükleme) (üç tester K3 turu; orta bulgular kapatıldı, 872 test yeşil, iOS CI derlemesi yeşil)
+- [x] `develop` → `main` birleştirmesi
 
 ## K4 – Renk bul
 
