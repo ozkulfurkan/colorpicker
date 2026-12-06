@@ -18,7 +18,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K1 – Pigmentler ve baz malzemeler
 
-- [ ] K0'dan kalan: `pubspec.lock` commit + `--enforce-lockfile`, action'ları SHA'ya ve Flutter sürümünü (3.50.2) sabitle, Dependabot
+- [x] K0'dan kalan: `pubspec.lock` commit + `--enforce-lockfile`, action'ları SHA'ya ve Flutter sürümünü (3.50.2) sabitle, Dependabot
 - [x] K0'dan kalan UI: UI-02 (Renk bul metni kesilmesi), UI-04 (geniş ekran AppBar/alt menü), UI-05 (hata/yükleniyor bileşenleri), UI-06 (başlık semantiği)
 - [x] Şema kararları: backend raporundaki B1–B11 (renk_ailesi, kimlik tipi, zaman damgaları, phr→gram tanımı vb.) `docs/KARARLAR.md`'ye
 - [ ] Veritabanı şeması: pigment, baz_malzeme (+ göç altyapısı, drift web wasm: sqlite3.wasm + drift_worker.js)

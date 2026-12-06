@@ -5,9 +5,9 @@
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
 - Aktif kilometre taşı: K1 – Pigmentler ve baz malzemeler (K0 tamamlandı, `main`'e birleşti: PR #1)
 - Yarım kalan görev: yok
-- Sıradaki görev: K1 ilk üç madde — K0'dan kalan CI sabitlemeleri, kalan UI bulguları, şema kararları (backend raporu B1–B11)
+- Sıradaki görev: K1 veritabanı şeması (pigment, baz_malzeme, göç altyapısı, drift web wasm). Şema kararları `docs/KARARLAR.md` B1–B13.
 - Tester raporları: `docs/test-raporlari/*-2026-12-05.md`
-- Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2.
+- Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (ortamda Flutter yok, artifact indirme engelli).
 
 ## Furkan'dan beklenenler
 
