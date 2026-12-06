@@ -42,7 +42,7 @@ String? adDenetle(String kirpilmisAd) {
   return uzunlukDenetle(kirpilmisAd, Metinler.ad, GirdiSinirlari.adEnCok);
 }
 
-/// [metin] [sinir] kod noktasından uzunsa "<alan> en çok n karakter
+/// [metin] [sinir] kod noktasından uzunsa "`alan` en çok n karakter
 /// olabilir." döner; `null` metin geçerlidir.
 String? uzunlukDenetle(String? metin, String alan, int sinir) {
   if (metin == null || metin.runes.length <= sinir) return null;
