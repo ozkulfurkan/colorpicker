@@ -626,6 +626,21 @@ abstract final class Metinler {
         KutuBoyutu.buyuk => buyuk,
       };
 
+  // Renk bul (K4, TASARIM 11): elle L*a*b* girişi ve yakınlık bantları.
+  /// "L* değerini girin." (a*, b* aynı kalıp).
+  static String labDegerGirin(String ad) => '$ad değerini girin.';
+  static const String labSayiGecersiz = 'Geçerli bir sayı girin. Örn. 42,5';
+  static const String labLAralik = 'L* 0 ile 100 arasında olmalı.';
+
+  /// "a* −128 ile 127 arasında olmalı." (b* aynı kalıp).
+  static String labAbAralik(String ad) =>
+      '$ad \u2212128 ile 127 arasında olmalı.';
+  static const String labOndalik = 'En çok 2 ondalık basamak girin.';
+  static const String yakinlikCokYakin = 'Çok yakın';
+  static const String yakinlikYakin = 'Yakın';
+  static const String yakinlikFarkEdilir = 'Fark edilir';
+  static const String yakinlikUzak = 'Uzak';
+
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {
         RenkAilesi.beyaz => 'Beyaz',

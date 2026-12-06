@@ -22,6 +22,13 @@ abstract interface class FotografDeposu {
   /// (TASARIM 10.1); ana fotoğraf değiştikçe yeni harita yayar.
   Stream<Map<String, Lab>> anaFotoLablariniIzle();
 
+  /// Ana fotoğrafı olan reçetelerin ana fotoğraf özetleri (reçete kimliği →
+  /// Foto L\*a\*b\* + düzeltme bilgisi; K4 Renk bul). Arşivli reçeteler de
+  /// haritadadır (süzme çağıranın işi). Bozuk düzeltme bilgisi akışı
+  /// düşürmez, [DuzeltmeOkunamadi] olur (B-503). Ana fotoğraf ya da
+  /// fotoğraf değiştikçe yeni harita yayar.
+  Stream<Map<String, AnaFotoOzeti>> anaFotolariIzle();
+
   /// Tek fotoğrafı (arşivli de olabilir) izler; yoksa `null` yayar.
   Stream<Fotograf?> tekIzle(String fotografId);
 
