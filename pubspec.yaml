@@ -13,7 +13,7 @@ dependencies:
     sdk: flutter
   material_ui: ^1.12.0
   flutter_riverpod: ^3.5.0
-  go_router: ^14.6.2
+  go_router: ^18.1.5
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   # G-206: image_picker (K3 fotoğraf), csv (K5 dışa aktarma) ve path_provider
