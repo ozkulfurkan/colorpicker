@@ -16,7 +16,7 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Reçeteler'), findsOneWidget);
     expect(find.text('Henüz reçete yok'), findsOneWidget);
     expect(
-      find.text('Eklediğiniz reçeteler burada listelenecek.'),
+      find.text('İlk reçetenizi eklemek için “Yeni reçete”ye dokunun.'),
       findsOneWidget,
     );
     expect(find.byType(NavigationBar), findsOneWidget);

@@ -642,8 +642,6 @@ void main() {
         expect(gramYaz(gramHesapla(0.5, 201)), '1,01 g');
         expect(gramYaz(gramHesapla(2.5, 107)), '2,68 g'); // 2,675 g
       },
-      skip: 'B-302: (gram * 100).round() ikili kayan nokta hatasıyla aşağı '
-          'yuvarlıyor (1,005 → "1,00 g")',
     );
 
     test(
@@ -653,8 +651,6 @@ void main() {
         expect(gramYaz(-0.5), isNot('0,50 g'));
         expect(() => gramHesapla(1, -100), throwsA(anything));
       },
-      skip: 'B-303: gramHesapla bazGram\'ı denetlemiyor; gramYaz(-0.5) '
-          '"0,50 g" yazıyor (işaret kayboluyor)',
     );
   });
 }

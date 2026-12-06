@@ -5,6 +5,20 @@ abstract final class Yollar {
   static const String pigmentler = '/pigmentler';
   static const String renkBul = '/renk-bul';
 
+  /// Arşivlenen reçeteler (Reçeteler sekmesinin dalında).
+  static const String receteArsiv = '/receteler/arsiv';
+
+  /// Yeni reçete formu (kök gezginde, alt menüsüz).
+  static const String receteYeni = '/receteler/yeni';
+
+  /// Reçete detayı (Reçeteler sekmesinin dalında).
+  static String receteDetay(String id) =>
+      '/receteler/${Uri.encodeComponent(id)}';
+
+  /// Reçete düzenleme formu (kök gezginde, alt menüsüz).
+  static String receteDuzenle(String id) =>
+      '/receteler/${Uri.encodeComponent(id)}/duzenle';
+
   /// Arşivlenen pigmentler (Pigmentler sekmesinin dalında).
   static const String pigmentArsiv = '/pigmentler/arsiv';
 

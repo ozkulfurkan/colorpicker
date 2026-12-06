@@ -16,7 +16,7 @@ abstract final class Metinler {
   // Boş durumlar (iskelet sürümü)
   static const String recetelerBosBaslik = 'Henüz reçete yok';
   static const String recetelerBosAciklama =
-      'Eklediğiniz reçeteler burada listelenecek.';
+      'İlk reçetenizi eklemek için “Yeni reçete”ye dokunun.';
   static const String pigmentlerBosBaslik = 'Henüz pigment yok';
   static const String pigmentlerBosAciklama =
       'İlk pigmentinizi eklemek için “Yeni pigment”e dokunun.';
@@ -151,8 +151,7 @@ abstract final class Metinler {
   static const String renkAilesiSecin = 'Lütfen renk ailesi seçin.';
   static const String tipSecin = 'Lütfen tip seçin.';
   static const String fiyatGecersiz = 'Geçerli bir fiyat girin. Örn. 245,50';
-  static const String sicaklikGecersiz =
-      'Geçerli bir sıcaklık girin. Örn. 220';
+  static const String sicaklikGecersiz = 'Geçerli bir sıcaklık girin. Örn. 220';
   static const String kaydet = 'Kaydet';
   static const String kaydediliyor = 'Kaydediliyor';
   static String eklendi(String kod) => '$kod eklendi.';
@@ -243,6 +242,68 @@ abstract final class Metinler {
 
   /// Baz malzeme bulunamadı sayfasının AppBar başlığı (UI-106).
   static const String bazMalzeme = 'Baz malzeme';
+
+  // Reçete listesi ve arşivi (docs/TASARIM.md 9.2–9.4, 9.8)
+  static const String yeniRecete = 'Yeni reçete';
+  static const String receteyiDuzenle = 'Reçeteyi düzenle';
+
+  /// Yükleniyor / bulunamadı sayfasının AppBar başlığı.
+  static const String recete = 'Reçete';
+  static String aramaSonucYok(String aranan) =>
+      '“$aranan” ile eşleşen reçete bulunamadı.';
+  static const String filtreSonucYok = 'Seçtiğiniz filtrelere uyan reçete yok.';
+  static const String filtreleriTemizle = 'Filtreleri temizle';
+  static const String filtreBaz = 'Baz malzeme';
+  static String filtreBazSecili(String ad) => 'Baz: $ad';
+  static const String filtreRenk = 'Renk ailesi';
+  static String filtreRenkSecili(String ad) => 'Renk: $ad';
+  static const String filtreYapilabilir = 'Şu an yapılabilir';
+  static const String tumu = 'Tümü';
+  static String filtreBazEtiketi(String deger) =>
+      'Baz malzeme filtresi, $deger';
+  static String filtreRenkEtiketi(String deger) =>
+      'Renk ailesi filtresi, $deger';
+  static const String filtreYapilabilirEtiketi = 'Şu an yapılabilir filtresi';
+
+  /// Açılır çiplerin ekran okuyucu ipucu.
+  static const String sec = 'Seç';
+  static const String listedeReceteYokBaslik = 'Listede reçete yok';
+  static const String listedeReceteYokAciklama =
+      'Tüm reçeteleriniz arşivde. Yeni reçete ekleyebilir ya da arşivi '
+      'açabilirsiniz.';
+  static String arsivlenenReceteler(int n) => 'Arşivlenen reçeteler ($n)';
+  static String receteArsivBaglantiEtiketi(int n) =>
+      'Arşivlenen reçeteler, $n reçete';
+  static const String receteArsiviBaslik = 'Reçete arşivi';
+  static const String receteArsivBosAciklama =
+      'Arşivlediğiniz reçeteler burada listelenir.';
+  static String pigmentSayisi(int n) => '$n pigment';
+  static const String pigmentEksik = 'Pigment eksik';
+
+  /// Reçete satırının ekran okuyucu ipucu.
+  static const String ac = 'Aç';
+  static String renkAilesiEtiketi(String ad) => 'Renk ailesi: $ad';
+
+  /// Reçete satırının ekran okuyucu etiketi (TASARIM 9.2, 9.7):
+  /// `<renk adı>, <kod>, <baz>, <n> pigment[, <durum>][, pigment eksik][, arşivde]`.
+  static String receteSatiriEtiketi({
+    required String renkAdi,
+    required String kod,
+    required String baz,
+    required int pigmentSayisi,
+    String? durum,
+    bool pigmentEksik = false,
+    bool arsivde = false,
+  }) =>
+      [
+        renkAdi,
+        kod,
+        baz,
+        Metinler.pigmentSayisi(pigmentSayisi),
+        if (durum != null && durum.isNotEmpty) durum,
+        if (pigmentEksik) 'pigment eksik',
+        if (arsivde) Metinler.arsivde,
+      ].join(', ');
 
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {

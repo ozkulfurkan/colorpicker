@@ -66,15 +66,16 @@ void main() {
       expect(gramHesapla(1000, 25000), 250000);
     });
 
-    test('0,01 g\'a yuvarlanır, virgül ve binlik ayırıcı', () {
+    test('0,01 g\'a yuvarlanır, ondalık virgül, binlik ayırıcı yok (KARARLAR)',
+        () {
       expect(gramYaz(25), '25,00 g');
       expect(gramYaz(0.01), '0,01 g');
       expect(gramYaz(1.234), '1,23 g');
       expect(gramYaz(1.235), '1,24 g');
       expect(gramYaz(0.015), '0,02 g');
-      expect(gramYaz(999.999), '1.000,00 g');
-      expect(gramYaz(1234.5), '1.234,50 g');
-      expect(gramYaz(1234567.891), '1.234.567,89 g');
+      expect(gramYaz(999.999), '1000,00 g');
+      expect(gramYaz(1234.5), '1234,50 g');
+      expect(gramYaz(1234567.891), '1234567,89 g');
     });
 
     test('0,01 g altı "< 0,01 g" yazılır', () {
@@ -86,6 +87,24 @@ void main() {
     test('Sıfır ve sonsuz', () {
       expect(gramYaz(0), '0,00 g');
       expect(gramYaz(double.nan), '– g');
+    });
+
+    test('Yarım kuruş ondalık olarak yukarı yuvarlanır (B-302)', () {
+      expect(gramYaz(gramHesapla(0.5, 201)), '1,01 g'); // 1,005 g
+      expect(gramYaz(1.005), '1,01 g');
+      expect(gramYaz(2.675), '2,68 g');
+      expect(gramYaz(1.0049), '1,00 g');
+      expect(gramYaz(0.0149), '0,01 g');
+      expect(gramYaz(1e7), '10000000,00 g');
+    });
+
+    test('Geçersiz girdi reddedilir, eksi işareti düşmez (B-303)', () {
+      expect(() => gramHesapla(1, -100), throwsArgumentError);
+      expect(() => gramHesapla(1, double.nan), throwsArgumentError);
+      expect(() => gramHesapla(1, double.infinity), throwsArgumentError);
+      expect(() => gramHesapla(-1, 100), throwsArgumentError);
+      expect(gramHesapla(1, 0), 0);
+      expect(gramYaz(-0.5), '-0,50 g');
     });
   });
 

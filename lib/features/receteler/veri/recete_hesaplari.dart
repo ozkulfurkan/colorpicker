@@ -21,22 +21,50 @@ bool yapilabilirMi(Iterable<ReceteKalemi> kalemler) =>
 
 /// Pigment gramı: phr × baz_g / 100 (B7). [bazGram] kullanıcının girdiği
 /// baz malzeme miktarıdır.
-double gramHesapla(double oranPhr, double bazGram) => oranPhr * bazGram / 100;
+///
+/// [oranPhr] ya da [bazGram] negatif, NaN veya sonsuzsa [ArgumentError]
+/// atar (B-303): ekran bu değerleri önceden reddeder; buraya ulaşırsa
+/// yanlış gram gösterilmesin.
+double gramHesapla(double oranPhr, double bazGram) {
+  if (!oranPhr.isFinite || oranPhr < 0) {
+    throw ArgumentError.value(oranPhr, 'oranPhr', 'sonlu ve ≥ 0 olmalı');
+  }
+  if (!bazGram.isFinite || bazGram < 0) {
+    throw ArgumentError.value(bazGram, 'bazGram', 'sonlu ve ≥ 0 olmalı');
+  }
+  return oranPhr * bazGram / 100;
+}
 
-/// Gramı ekranda gösterilecek metne çevirir (B7): 0,01 g'a yuvarlanır,
-/// ondalık ayırıcı virgül, binlik ayırıcı nokta ("1.234,50 g"); 0'dan büyük
-/// ama 0,01 g altı değerler "< 0,01 g" yazılır.
+/// Gramı ekranda gösterilecek metne çevirir (B7, TASARIM 9): 0,01 g'a
+/// yarım yukarı yuvarlanır, ondalık ayırıcı virgül, binlik ayırıcı **yok**
+/// ("1234,50 g"; girişteki "1.000" ile karışmasın); 0'dan büyük ama 0,01 g
+/// altı değerler "< 0,01 g" yazılır. Negatif değer eksi işaretiyle yazılır
+/// (B-303; normalde oluşmaz).
 String gramYaz(double gram) {
   if (!gram.isFinite) return '– g';
+  if (gram < 0) return '-${_kurusYaz(_kurusa(-gram))} g';
   if (gram > 0 && gram < 0.01) return Metinler.gramCokAz;
-  final kurus = (gram * 100).round();
+  return '${_kurusYaz(_kurusa(gram))} g';
+}
+
+/// Pozitif [gram]'ı kuruşa (0,01 g) yarım yukarı yuvarlar (B-302).
+///
+/// `(gram * 100).round()` ikili kayan nokta yüzünden 1,005'i 100,4999…
+/// yapıp aşağı yuvarlar. Bunun yerine sayının en kısa ondalık yazımı
+/// (`toString`, ör. "1.005") üzerinden ondalık olarak yuvarlanır.
+int _kurusa(double gram) {
+  final yazim = gram.toString();
+  if (yazim.contains('e') || gram >= 1e15) return (gram * 100).round();
+  final parcalar = yazim.split('.');
+  final ondalik = (parcalar.length > 1 ? parcalar[1] : '').padRight(3, '0');
+  var kurus =
+      int.parse(parcalar[0]) * 100 + int.parse(ondalik.substring(0, 2));
+  if (ondalik.codeUnitAt(2) >= 0x35) kurus++; // üçüncü basamak ≥ 5
+  return kurus;
+}
+
+String _kurusYaz(int kurus) {
   final tam = kurus ~/ 100;
   final ondalik = (kurus % 100).toString().padLeft(2, '0');
-  final rakamlar = tam.toString();
-  final gruplu = StringBuffer();
-  for (var i = 0; i < rakamlar.length; i++) {
-    if (i > 0 && (rakamlar.length - i) % 3 == 0) gruplu.write('.');
-    gruplu.write(rakamlar[i]);
-  }
-  return '$gruplu,$ondalik g';
+  return '$tam,$ondalik';
 }

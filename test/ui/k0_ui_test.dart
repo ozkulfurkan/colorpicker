@@ -258,7 +258,7 @@ void main() {
       expect(baslik.style?.color, renkler.onSurface);
 
       final aciklama = tester.widget<Text>(
-        find.text('Eklediğiniz reçeteler burada listelenecek.'),
+        find.text('İlk reçetenizi eklemek için “Yeni reçete”ye dokunun.'),
       );
       expect(aciklama.style?.fontSize, 16);
       expect(aciklama.style?.color, renkler.onSurfaceVariant);
