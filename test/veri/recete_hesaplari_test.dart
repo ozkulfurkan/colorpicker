@@ -25,6 +25,18 @@ ReceteKalemi _kalem(
     );
 
 void main() {
+  group('phr yazımı (B-308)', () {
+    test('en çok 3 ondalık, gereksiz sıfır yok, virgül', () {
+      expect(phrYaz(0.1 + 0.2), '0,3');
+      expect(phrYaz(3.75), '3,75');
+      expect(phrYaz(2), '2');
+      expect(phrYaz(1000), '1000');
+      expect(phrYaz(0.0004), '0');
+      expect(phrYaz(1.2346), '1,235');
+      expect(phrYaz(0), '0');
+    });
+  });
+
   group('Toplam phr ve pigment sayısı', () {
     test('Boş reçete: toplam 0, pigment sayısı 0', () {
       expect(toplamPhrHesapla(const []), 0);

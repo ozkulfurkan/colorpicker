@@ -68,3 +68,19 @@ String _kurusYaz(int kurus) {
   final ondalik = (kurus % 100).toString().padLeft(2, '0');
   return '$tam,$ondalik';
 }
+
+/// Oranı (phr) ekranda gösterilecek metne çevirir: en çok 3 ondalık
+/// (formdaki hassasiyet), gereksiz sıfır yok, ondalık ayırıcı virgül,
+/// binlik ayırıcı yok (0,1 + 0,2 → "0,3"; 3,75 → "3,75"; 2 → "2"; B-308).
+String phrYaz(double phr) {
+  if (!phr.isFinite) return '–';
+  var metin = phr.toStringAsFixed(3);
+  if (metin.contains('.')) {
+    while (metin.endsWith('0')) {
+      metin = metin.substring(0, metin.length - 1);
+    }
+    if (metin.endsWith('.')) metin = metin.substring(0, metin.length - 1);
+  }
+  if (metin == '-0') metin = '0';
+  return metin.replaceAll('.', ',');
+}

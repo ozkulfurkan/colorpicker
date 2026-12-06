@@ -15,6 +15,11 @@ final arsivRecetelerProvider = StreamProvider.autoDispose<List<ReceteDetayi>>(
   (ref) => ref.watch(receteDeposuProvider).arsivIzle(),
 );
 
+/// Düzenleme formu için tek reçete ve kalemleri; bulunamazsa `null`.
+final receteProvider = FutureProvider.autoDispose.family<ReceteDetayi?, String>(
+  (ref, id) => ref.watch(receteDeposuProvider).getir(id),
+);
+
 /// Reçete listesinin arama ve süzgeç durumu. Sekme içinde korunur
 /// (`autoDispose` değil), uygulama kapanınca sıfırlanır (TASARIM 9.3).
 final receteSuzgeciProvider =

@@ -38,6 +38,10 @@ class BellekReceteDeposu implements ReceteDeposu {
   /// `true` ise `ekle` / `guncelle` beklenmeyen hata atar.
   bool kayitHatasi = false;
 
+  /// `ekle` ve `guncelle` çağrı sayıları (çift dokunuş testleri).
+  int ekleCagrisi = 0;
+  int guncelleCagrisi = 0;
+
   DateTime _simdi() => milisaniyeyeKirp(_saat());
 
   Future<List<ReceteDetayi>> _liste(bool arsivli) async {
@@ -145,6 +149,7 @@ class BellekReceteDeposu implements ReceteDeposu {
 
   @override
   Future<ReceteDetayi> ekle(ReceteGirdisi girdi) async {
+    ekleCagrisi++;
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final g = girdi.normallestir();
     _kodBosMu(g.kod);
@@ -163,6 +168,7 @@ class BellekReceteDeposu implements ReceteDeposu {
 
   @override
   Future<ReceteDetayi> guncelle(String id, ReceteGirdisi girdi) async {
+    guncelleCagrisi++;
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     // Önce kayıt aranır, sonra girdi doğrulanır (B-301).
     final eski = _receteler[id];
