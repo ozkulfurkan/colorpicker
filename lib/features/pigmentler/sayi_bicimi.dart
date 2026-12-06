@@ -1,4 +1,4 @@
-/// Formdaki sayı alanlarının metin ↔ sayı dönüşümleri (docs/TASARIM.md 7.4).
+// Formdaki sayı alanlarının metin ↔ sayı dönüşümleri (docs/TASARIM.md 7.4).
 
 final RegExp _fiyatDeseni = RegExp(r'^-?(\d+([.,]\d*)?|[.,]\d+)$');
 
