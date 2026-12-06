@@ -1,0 +1,13 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Tarihler ISO-8601 metin olarak saklanır (KARARLAR B11).
+          store_date_time_values_as_text: true
+          # Göç testleri için şema dökümleri (A4):
+          #   dart run drift_dev make-migrations
+          databases:
+            veritabani: lib/core/veri/veritabani.dart
+          schema_dir: drift_schemas/
+          test_dir: test/veri/goc/

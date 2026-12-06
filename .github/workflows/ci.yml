@@ -50,9 +50,20 @@ jobs:
         run: |
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
 
+      - name: Drift şema dökümü (günlüğe; sonra depoya alınacak)
+        if: steps.proje.outputs.var == 'true'
+        run: |
+          mkdir -p drift_schemas
+          dart run drift_dev schema dump lib/core/veri/veritabani.dart drift_schemas/ || true
+          for f in drift_schemas/*.json; do [ -f "$f" ] && { echo "== $f"; cat "$f"; echo; }; done || true
+
       - name: Analiz
         if: steps.proje.outputs.var == 'true'
         run: flutter analyze
+
+      - name: SQLite (Drift testleri için)
+        if: steps.proje.outputs.var == 'true'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
 
       - name: Testler
         if: steps.proje.outputs.var == 'true'
@@ -62,6 +73,16 @@ jobs:
       - name: Web derlemesi
         if: steps.proje.outputs.var == 'true'
         run: flutter build web --release
+
+      - name: Drift web dosyaları (sqlite3.wasm, drift_worker.js)
+        if: steps.proje.outputs.var == 'true'
+        run: |
+          # Sürümler pubspec.lock ile eşleşir: drift 2.31.0, sqlite3 2.9.4.
+          curl -fsSL -o build/web/drift_worker.js \
+            https://github.com/simolus3/drift/releases/download/drift-2.31.0/drift_worker.js
+          curl -fsSL -o build/web/sqlite3.wasm \
+            https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-2.9.4/sqlite3.wasm
+          sha256sum build/web/drift_worker.js build/web/sqlite3.wasm
 
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
