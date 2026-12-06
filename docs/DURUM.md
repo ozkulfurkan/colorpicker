@@ -4,8 +4,8 @@
 
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
 - Aktif kilometre taşı: K3 – Fotoğraf ve Foto L*a*b* (K2½ bakım tamam)
-- Yarım kalan görev: K3 şema v3 (fotograf, fotograf_dosya) + fotoğraf deposu + görüntü işleme (yazılımcıda)
-- Sıradaki görev: K3 fotoğraf sihirbazı ekranları (TASARIM 10), sonra K3 tester turu + iOS CI denemesi (build hook). Renk bilimi modülü tamam (`lib/core/renk/`).
+- Yarım kalan görev: K3 tester tam turu (UI, backend, güvenlik/dosya yükleme) + iOS CI derlemesi
+- Sıradaki görev: K3 bulgularını düzelt, iOS derlemesi yeşil, `develop` → `main`. Sonra K4 (Renk bul).
 - Tester raporları: `docs/test-raporlari/` (son: `*-k2-2026-12-06.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
