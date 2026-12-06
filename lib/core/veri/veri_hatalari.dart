@@ -24,6 +24,15 @@ class GecersizVeriHatasi extends VeriHatasi {
   GecersizVeriHatasi(super.mesaj);
 }
 
+/// Arşivli pigment reçeteye yeni kalem olarak eklenmek istendi (B5).
+/// Form bu hatayı pigment koduyla ayrıca gösterir (TASARIM 9.5.3).
+class ArsivliPigmentHatasi extends GecersizVeriHatasi {
+  ArsivliPigmentHatasi(this.pigmentKod)
+      : super(Metinler.arsivliPigmentEklenemez(pigmentKod));
+
+  final String pigmentKod;
+}
+
 /// İstenen kimlikte kayıt yok.
 class KayitBulunamadiHatasi extends VeriHatasi {
   KayitBulunamadiHatasi() : super(Metinler.kayitBulunamadi);

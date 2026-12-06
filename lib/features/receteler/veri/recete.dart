@@ -198,7 +198,7 @@ void kalemleriDenetle(
       throw GecersizVeriHatasi(Metinler.pigmentBulunamadi);
     }
     if (pigment.arsivlendi && !eskiPigmentIdleri.contains(pigment.id)) {
-      throw GecersizVeriHatasi(Metinler.arsivliPigmentEklenemez(pigment.kod));
+      throw ArsivliPigmentHatasi(pigment.kod);
     }
   }
 }

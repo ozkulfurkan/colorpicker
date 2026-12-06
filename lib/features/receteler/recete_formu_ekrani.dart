@@ -560,6 +560,12 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         _formAnahtari.currentState?.validate();
         _odakla(_kodOdak);
       });
+    } on KalemTekrarHatasi {
+      // Arayüz engellediği için beklenmez (TASARIM 9.5.3).
+      _kayitHatasi(Metinler.kalemTekrarFormu);
+    } on ArsivliPigmentHatasi catch (hata) {
+      // Pigment başka sekmede arşivlendi.
+      _kayitHatasi(Metinler.kalemArsivli(hata.pigmentKod));
     } on VeriHatasi catch (hata) {
       // Form denetiminden kaçan depo kuralı (kalem tekrarı, başka sekmede
       // arşivlenen pigment/baz): mesaj olduğu gibi gösterilir.
@@ -571,6 +577,12 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       setState(() => _isleniyor = false);
       _mesajGoster(Metinler.receteKaydedilemedi);
     }
+  }
+
+  void _kayitHatasi(String mesaj) {
+    if (!mounted) return;
+    setState(() => _isleniyor = false);
+    _mesajGoster(mesaj);
   }
 
   /// Formu kayıt yapmadan kapatır; `onExit` yeniden sormaz.

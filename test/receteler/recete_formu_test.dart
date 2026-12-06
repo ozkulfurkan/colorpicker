@@ -236,6 +236,23 @@ void main() {
       );
     });
 
+    testWidgets('pigment başka sekmede arşivlenince SnackBar (9.5.3)',
+        (tester) async {
+      final d = _depolar();
+      await _ac(tester, d);
+      await _yeniFormuAc(tester);
+      await _basligiDoldur(tester);
+      await _pigmentEkle(tester, 'P001 · Ultramarin Mavi');
+      await _yaz(tester, _oranlar.first, '1');
+      await d.pigmentler.arsivle(_p1.id);
+      await tester.pumpAndSettle();
+      await _kaydet(tester);
+
+      expect(find.byType(ReceteFormuEkrani), findsOneWidget);
+      expect(find.text(Metinler.kalemArsivli('P001')), findsOneWidget);
+      expect(await d.receteler.izle().first, isEmpty);
+    });
+
     testWidgets('kod çakışması Kod alanının altında gösterilir',
         (tester) async {
       final d = _depolar();

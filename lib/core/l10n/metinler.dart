@@ -365,6 +365,11 @@ abstract final class Metinler {
   static const String kalinlikGecersiz = 'Geçerli bir kalınlık girin. Örn. 2,5';
   static const String kalinlikAralik = 'Kalınlık 0 ile 50 mm arasında olmalı.';
   static const String kalinlikOndalik = 'En çok 2 ondalık basamak girin.';
+  /// TASARIM 9.8'deki `kalemTekrar`; o ad depo hatasının metninde kullanılıyor.
+  static const String kalemTekrarFormu =
+      'Aynı pigment reçetede iki kez olamaz. Lütfen tekrarı kaldırın.';
+  static String kalemArsivli(String kod) =>
+      '$kod arşivlendiği için eklenemez. Lütfen kalemi kaldırın.';
   static const String receteKaydedilemedi =
       'Reçete kaydedilemedi. Lütfen tekrar deneyin.';
 
