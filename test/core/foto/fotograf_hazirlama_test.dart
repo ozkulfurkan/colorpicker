@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
 import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
+import 'package:renk_recetesi/core/foto/renk_profili.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+
+import '../../yardimcilar/icc_profili.dart';
 
 final DateTime _simdi = DateTime.utc(2026, 12, 6, 9);
 
@@ -40,6 +43,21 @@ HazirFotograf _hazirla(Uint8List b) => fotografiHazirla(b, simdi: _simdi);
 /// Baytlarda EXIF APP1 bölümü ("Exif\0\0") var mı?
 bool _exifBolumuVar(Uint8List b) {
   const imza = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
+  for (var i = 0; i + imza.length <= b.length; i++) {
+    var esit = true;
+    for (var j = 0; j < imza.length; j++) {
+      if (b[i + j] != imza[j]) {
+        esit = false;
+        break;
+      }
+    }
+    if (esit) return true;
+  }
+  return false;
+}
+
+/// [imza] baytlarda geçiyor mu?
+bool _baytlardaVar(Uint8List b, List<int> imza) {
   for (var i = 0; i + imza.length <= b.length; i++) {
     var esit = true;
     for (var j = 0; j < imza.length; j++) {
@@ -251,5 +269,105 @@ void main() {
     }
     final h = _hazirla(_jpeg(g));
     expect(h.bayt.length, lessThan(FotografSinirlari.kayitBaytEnCok));
+  });
+
+  group('renk profili (Display P3 → sRGB)', () {
+    /// Üç dikey şerit: saf kırmızı, (180,60,60), orta gri.
+    img.Image seritler({Uint8List? icc}) {
+      final g = img.Image(width: 900, height: 600);
+      void doldur(int x1, int x2, int r, int gg, int b) => img.fillRect(g,
+          x1: x1, y1: 0, x2: x2, y2: 599, color: img.ColorRgb8(r, gg, b));
+      doldur(0, 299, 255, 0, 0);
+      doldur(300, 599, 180, 60, 60);
+      doldur(600, 899, 128, 128, 128);
+      if (icc != null) {
+        g.iccProfile =
+            img.IccProfile('ICC_PROFILE', img.IccProfileCompression.none, icc);
+      }
+      return g;
+    }
+
+    final p3 =
+        iccProfiliUret(birinciller: p3Birincilleri, aciklama: 'Display P3');
+
+    void yakin(img.Color c, List<int> beklenen, {int tolerans = 3}) {
+      expect((c.r - beklenen[0]).abs(), lessThanOrEqualTo(tolerans),
+          reason: 'r ${c.r} ≠ ${beklenen[0]}');
+      expect((c.g - beklenen[1]).abs(), lessThanOrEqualTo(tolerans),
+          reason: 'g ${c.g} ≠ ${beklenen[1]}');
+      expect((c.b - beklenen[2]).abs(), lessThanOrEqualTo(tolerans),
+          reason: 'b ${c.b} ≠ ${beklenen[2]}');
+    }
+
+    test('girdi JPEG\'inde ICC profili gerçekten var (test ön koşulu)', () {
+      final girdi = _jpeg(seritler(icc: p3));
+      expect(img.decodeJpg(girdi)!.iccProfile, isNotNull);
+    });
+
+    test('Display P3 JPEG: pikseller sRGB\'ye çevrilir, profil silinir', () {
+      final h = _hazirla(_jpeg(seritler(icc: p3)));
+      expect(h.kaynakProfil,
+          const RenkProfili(RenkProfiliTuru.displayP3, 'Display P3'));
+      expect(h.profilDonusturulmedi, isFalse);
+      // Saf P3 kırmızı sRGB kırmızıya kırpılır.
+      yakin(_piksel(h, 1 / 6, 0.5), [255, 0, 0]);
+      // Gamut içi renk bağımsız hesapla eşleşir (çevrilmeseydi 180,60,60).
+      yakin(_piksel(h, 0.5, 0.5), [196, 47, 54]);
+      // Gri nötr kalır.
+      final gri = _piksel(h, 5 / 6, 0.5);
+      yakin(gri, [128, 128, 128], tolerans: 2);
+      expect(gri.r, gri.g);
+      expect(gri.g, gri.b);
+      // Çıktıda ICC yok.
+      expect(img.decodeJpg(h.bayt)!.iccProfile, isNull);
+      expect(_baytlardaVar(h.bayt, 'ICC_PROFILE'.codeUnits), isFalse);
+    });
+
+    test('Display P3 PNG (iCCP) de çevrilir', () {
+      final h = _hazirla(img.encodePng(seritler(icc: p3)));
+      expect(h.kaynakProfil.tur, RenkProfiliTuru.displayP3);
+      yakin(_piksel(h, 0.5, 0.5), [196, 47, 54]);
+      expect(img.decodeJpg(h.bayt)!.iccProfile, isNull);
+    });
+
+    test('büyük P3 fotoğraf küçültüldükten sonra çevrilir', () {
+      final g = img.copyResize(seritler(icc: p3), width: 2400);
+      final h = _hazirla(_jpeg(g));
+      expect(h.genislik, 1600);
+      yakin(_piksel(h, 0.5, 0.5), [196, 47, 54]);
+    });
+
+    test('sRGB profilli ve profilsiz fotoğraf değişmez', () {
+      final srgb = iccProfiliUret(birinciller: srgbBirincilleri);
+      for (final (icc, tur) in [
+        (srgb, RenkProfiliTuru.srgb),
+        (null, RenkProfiliTuru.yok),
+      ]) {
+        final h = _hazirla(_jpeg(seritler(icc: icc)));
+        expect(h.kaynakProfil.tur, tur);
+        expect(h.profilDonusturulmedi, isFalse);
+        yakin(_piksel(h, 0.5, 0.5), [180, 60, 60]);
+        yakin(_piksel(h, 5 / 6, 0.5), [128, 128, 128], tolerans: 2);
+        expect(img.decodeJpg(h.bayt)!.iccProfile, isNull);
+      }
+    });
+
+    test('Adobe RGB: pikseller değişmez, "dönüştürülmedi" bayrağı ve adı', () {
+      final adobe = iccProfiliUret(
+          birinciller: adobeRgbBirincilleri,
+          aciklama: 'Adobe RGB (1998)',
+          egri: TestEgrisi.gamma22);
+      final h = _hazirla(_jpeg(seritler(icc: adobe)));
+      expect(h.profilDonusturulmedi, isTrue);
+      expect(h.kaynakProfil.ad, 'Adobe RGB (1998)');
+      yakin(_piksel(h, 0.5, 0.5), [180, 60, 60]);
+      expect(img.decodeJpg(h.bayt)!.iccProfile, isNull);
+    });
+
+    test('arka planda hazırlamada profil bilgisi taşınır', () async {
+      final h = await fotografiHazirlaArkaPlanda(_jpeg(seritler(icc: p3)),
+          saat: () => _simdi);
+      expect(h.kaynakProfil.tur, RenkProfiliTuru.displayP3);
+    });
   });
 }

@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
 
+import 'package:renk_recetesi/core/foto/renk_profili.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 
 /// Fotoğraf sınırları (KARARLAR K3 başlangıç değerleri, B13).
@@ -89,6 +90,7 @@ final class HazirFotograf {
     required this.yukseklik,
     required this.cekimTarihi,
     required this.cekimTarihiExiften,
+    this.kaynakProfil = RenkProfili.yok,
   });
 
   final Uint8List bayt;
@@ -100,6 +102,14 @@ final class HazirFotograf {
 
   /// [cekimTarihi] EXIF'ten mi okundu?
   final bool cekimTarihiExiften;
+
+  /// Girdinin renk profili. Display P3 ise pikseller sRGB'ye çevrildi;
+  /// çıktı her zaman profilsiz sRGB'dir.
+  final RenkProfili kaynakProfil;
+
+  /// Tanınmayan profil (ör. Adobe RGB): pikseller çevrilmeden kaydedildi,
+  /// renkler sapabilir (arayüz ileride uyarabilir; ad [kaynakProfil]'de).
+  bool get profilDonusturulmedi => kaynakProfil.donusturulemedi;
 
   String get mime => FotografSinirlari.mime;
 }
@@ -132,9 +142,11 @@ _Tur? _turBul(Uint8List b) {
 /// değilse [FotografHatasi.desteklenmeyenTur]) → başlık (bozuksa
 /// [FotografHatasi.acilamadi]; kısa kenar < 400 → [FotografHatasi.cokKucuk])
 /// → çözme (JPEG'de yön çözülürken uygulanır; büyük JPEG 1/2, 1/4, 1/8
-/// ölçekte çözülür) → çekim tarihi (EXIF silinmeden) → 8 bit RGB (alfa
-/// atılır) → uzun kenar en çok 1600 px (alan ortalaması) → kısa kenar
-/// yeniden denetlenir (çok uzun fotoğraf) → meta verisiz JPEG, kalite 85.
+/// ölçekte çözülür) → çekim tarihi ve renk profili (meta veri silinmeden)
+/// → 8 bit RGB (alfa atılır) → uzun kenar en çok 1600 px (alan ortalaması)
+/// → kısa kenar yeniden denetlenir (çok uzun fotoğraf) → Display P3 ise
+/// pikseller sRGB'ye çevrilir (küçültmeden sonra, hız için) → meta verisiz
+/// JPEG, kalite 85.
 HazirFotograf fotografiHazirla(Uint8List girdi, {required DateTime simdi}) {
   if (girdi.length > FotografSinirlari.girdiBaytEnCok) {
     throw const FotografIslemeHatasi(FotografHatasi.cokBuyuk);
@@ -162,6 +174,7 @@ HazirFotograf fotografiHazirla(Uint8List girdi, {required DateTime simdi}) {
   try {
     // Tarih, EXIF yeni görüntüye taşınmadan (silinmeden) önce okunur.
     final exifTarihi = _exifCekimTarihi(goruntu.exif, simdi);
+    final profil = renkProfiliBul(goruntu);
 
     // JPEG çözücü yönü zaten uyguladı (etiket temizlenir); PNG vb. için.
     goruntu = img.bakeOrientation(goruntu);
@@ -191,10 +204,14 @@ HazirFotograf fotografiHazirla(Uint8List girdi, {required DateTime simdi}) {
 
     // Yalnız pikseller yeni bir görüntüye kopyalanır: EXIF (konum dahil),
     // ICC profili ve PNG metinleri taşınmaz (B13).
+    final pikseller = Uint8List.fromList(goruntu.toUint8List());
+    if (profil.tur == RenkProfiliTuru.displayP3) {
+      p3tenSrgbyeCevir(pikseller);
+    }
     final temiz = img.Image.fromBytes(
       width: goruntu.width,
       height: goruntu.height,
-      bytes: Uint8List.fromList(goruntu.toUint8List()).buffer,
+      bytes: pikseller.buffer,
       numChannels: 3,
     );
     final jpeg = img.encodeJpg(temiz, quality: FotografSinirlari.jpegKalite);
@@ -204,6 +221,7 @@ HazirFotograf fotografiHazirla(Uint8List girdi, {required DateTime simdi}) {
       yukseklik: temiz.height,
       cekimTarihi: exifTarihi ?? _utcMs(simdi),
       cekimTarihiExiften: exifTarihi != null,
+      kaynakProfil: profil,
     );
   } on FotografIslemeHatasi {
     rethrow;

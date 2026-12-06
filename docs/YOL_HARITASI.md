@@ -47,7 +47,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [ ] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
 - [ ] Numune bölgesi seçimi ve ortalama renk
 - [ ] Zemin düzeltmesi (beyaz/gri zemine tek dokunuş; KARARLAR "zemin tek referans")
-- [ ] iPhone Display P3 → sRGB dönüşümü (fotoğraf hazırlamada)
+- [x] iPhone Display P3 → sRGB dönüşümü (fotoğraf hazırlamada)
 - [ ] Testler, güvenlik turu (dosya yükleme)
 
 ## K4 – Renk bul
