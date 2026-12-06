@@ -43,7 +43,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K3 – Fotoğraf ve Foto L\*a\*b\*
 
-- [ ] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
+- [x] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
 - [ ] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
 - [ ] Numune bölgesi seçimi ve ortalama renk
 - [ ] Referans kartı düzeltmesi (beyaz + gri kareye dokunma ile)
