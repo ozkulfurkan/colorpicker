@@ -3,7 +3,7 @@
 Bu dosyanın sahibi grafikerdir. Yazılımcı tema kodunu (`lib/core/theme/`) bu belgeden **birebir** üretir.
 Burada yazmayan bir değer gerekiyorsa uydurma; grafikerden iste, önce bu belgeye eklensin.
 
-Sürüm: 2 (K1 – pigment ekranları eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
+Sürüm: 3 (K2 – reçete ekranları eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
 
 ## İlkeler
 
@@ -223,7 +223,7 @@ Numunenin rengini gösteren tek bileşen. Uygulamadaki tek "renkli" yüzey budur
 - Başlık: `renk_adi` — `titleMedium` (18/600), tek satır, taşarsa `…`.
 - Alt yazı: `<kod> · <baz malzeme adı> · <n> pigment` — `bodySmall` (14), `onSurfaceVariant`, tek satır.
 - Sağ (`trailing`): durum `onaylı` ise boş; `deneme` → "Deneme", `iptal` → "İptal" (`labelMedium`, `onSurfaceVariant`); ardından `chevron_right` ikonu 24 px `onSurfaceVariant`.
-- Stokta olmayan pigment içeriyorsa alt yazının sonuna " · Stok eksik" eklenir (renk değil, metin).
+- Stokta olmayan veya arşivli pigment içeriyorsa alt yazının sonuna " · Pigment eksik" eklenir (renk değil, metin). Ayrıntı ve K2 hâli: 9.2.
 - Dokununca reçete detayına gider. Basılı durumda M3 varsayılan dalga (ink), ek animasyon yok.
 - Satırlar arasında 1 px ayırıcı (`outlineVariant`, indent 76 = 16 + 48 + 12).
 
@@ -330,7 +330,7 @@ Her sekme kendi gezinme yığınını korur (`StatefulShellRoute.indexedStack`).
 
 - Arama kutusu yazıldıkça listeyi süzer; boşsa "×" görünmez.
 - Arama sonucu boşsa: `BosDurum`, ikon `search_off`, başlık "Sonuç yok", açıklama "“<aranan>” ile eşleşen reçete bulunamadı."
-- Filtreler (baz, renk ailesi, yapılabilir) arama kutusunun altına sonraki sürümde gelir; ayrı taslak verilecek.
+- Filtreler (baz, renk ailesi, yapılabilir), arşiv bağlantısı ve boş durumlar: bölüm 9.3.
 
 ### 5.3 Sekmelerin şimdilik boş durumları (iskelet sürümü)
 
@@ -900,10 +900,545 @@ Beklenmeyen hata → SnackBar "Baz malzeme kaydedilemedi. Lütfen tekrar deneyin
 İkonlar (Flutter `Icons`): Ayarlar butonu `settings_outlined`; Baz malzemeler satırı ve boş durum `layers_outlined`; arşiv `inventory_2_outlined`,
 `archive_outlined`, `unarchive_outlined`; ekle `add`; satır sonu `chevron_right`.
 
+## 9. Reçete ekranları (K2)
+
+Bölüm 7'nin kalıbı izlenir; burada yazılmayan her ayrıntı (doğrulama zamanı, kaydetme akışı, PopScope / `onExit`, SnackBar, diyalog,
+1,3× yazı, geniş ekran) bölüm 7'deki karşılığıyla aynıdır. Dart kodu yazılmaz; yazılımcı mevcut ortak bileşenleri kullanır:
+`IcerikAlani`, `EkranBasligi`, `BosDurum`, `HataDurumu`, `Yukleniyor`, `ArsivBaglantiSatiri`, `ArsivBilgiKutusu`, `KaydetCubugu`,
+`OnayDiyalogu`, `UstSayfaGeriButonu`, `bilgiCubugu` / `bilgiGoster`, `TekGezinme.push`.
+
+| Ekran | Yol (go_router) | Gezgin | Ana iş | Ana eylem |
+| --- | --- | --- | --- | --- |
+| Reçete listesi | `/receteler` | Sekme dalı (alt menü görünür) | Reçeteyi bulmak | FAB "Yeni reçete" |
+| Reçete arşivi | `/receteler/arsiv` | Sekme dalı | Arşivdeki reçeteyi bulmak | (yok; satıra dokunulur) |
+| Reçete detay | `/receteler/:id` | Sekme dalı | Reçeteyi okumak ve gramları hesaplamak | (yok; tek giriş alanı "Baz malzeme miktarı") |
+| Reçete formu | `/receteler/yeni`, `/receteler/:id/duzenle` | Kök (alt menü yok) | Reçeteyi eklemek / düzenlemek | `FilledButton` "Kaydet" (`KaydetCubugu`) |
+
+- Yeni `Yollar` sabitleri: `receteArsiv = '/receteler/arsiv'`, `receteYeni = '/receteler/yeni'`, `receteDetay(id)`, `receteDuzenle(id)`
+  (`Uri.encodeComponent`). Sabit yollar (`arsiv`, `yeni`) `:id`'den **önce** tanımlanır.
+- Liste → detay, liste → form, detay → form gezinmeleri `TekGezinme.push` ile (çift dokunuş, UI-201).
+- Doğrudan adres (web) ve yığında önceki sayfa yoksa geri oku (`UstSayfaGeriButonu`): arşiv ve detay → `/receteler`; form (yeni) → `/receteler`; form (düzenle) → `/receteler/:id`.
+
+**Temel kararlar (grafiker, 2026-12-06):**
+
+1. **Filtreler tek satır çip** (`Wrap`), ayrı filtre sayfası/alt sayfa düğmesi yok. "Baz malzeme" ve "Renk ailesi" çipleri tek seçimli küçük bir alt sayfa açar; "Şu an yapılabilir" doğrudan açılıp kapanır.
+2. **Renk kutusu K3'e kadar renk ailesinin temsilî rengidir** (9.1). Gerçek numune rengi olmadığı detayda yazıyla söylenir.
+3. **Kalem sırası = ekleme sırası.** Sürükle-bırak / yukarı-aşağı **yok** (`sira` ekleme sırasıyla yazılır). Sıra değiştirmek isteyen kalemi kaldırıp yeniden ekler.
+4. **Arşivle detay sayfasındadır**, formda değil (reçetede arşivleme okuma bağlamında düşünülür; form yalnız veri girişi).
+5. **Baz malzeme miktarı kaydedilmez:** detayda geçici giriş; sayfadan çıkınca silinir. Varsayılan boş; boşken gram sütunu görünmez.
+6. **Sayılarda binlik ayırıcı yok** ("1037,50 g"): girişte nokta ondalık olarak da kabul edildiği için "1.000" karışıklığı olmasın.
+
+### 9.1 Renk ailesi temsilî renkleri (K3'e kadar)
+
+`RenkKutucugu` (4.1) reçetenin Foto L\*a\*b\* değeri gelene kadar `renk_ailesi`nin aşağıdaki rengini kullanır. Bu renkler **yalnız**
+renk kutucuğunda kullanılır (arayüzün başka hiçbir yerinde değil). K3'te reçetenin ana fotoğrafı varsa kutucuk o rengi gösterir; yoksa bu tablo geçerli kalır.
+
+| `RenkAilesi` | Ad | Dolgu hex | Not |
+| --- | --- | --- | --- |
+| `beyaz` | Beyaz | `#F4F4EF` | Kenarlık (`outlineVariant`) zeminden ayırır |
+| `siyah` | Siyah | `#1E1E1E` | |
+| `gri` | Gri | `#8E8E8E` | |
+| `kirmizi` | Kırmızı | `#C62828` | |
+| `turuncu` | Turuncu | `#EF6C00` | |
+| `sari` | Sarı | `#F5C400` | |
+| `yesil` | Yeşil | `#2E7D32` | |
+| `mavi` | Mavi | `#1E4FA0` | |
+| `mor` | Mor | `#6A1B9A` | |
+| `pembe` | Pembe | `#E57BA6` | |
+| `kahverengi` | Kahverengi | `#6D4C41` | |
+| `bej` | Bej | `#D9C3A0` | |
+| `seffaf` | Şeffaf | `#FFFFFF` | Ortada `Icons.water_drop_outlined` (liste 24 / detay 48 px, `onSurfaceVariant`) |
+| `diger` | Diğer | — | 4.1'deki "renk yok" biçimi: `surfaceContainerHighest` + `format_color_reset` |
+
+- Sabit adı önerisi: `renkAilesiTemsiliRenk(RenkAilesi)` → `Color?` (`diger` için `null`), `lib/core/theme/` altında.
+- Ekran okuyucu: `Semantics(label: 'Renk ailesi: <ad>')` (4.1'deki "Renk numunesi: …" etiketi gerçek numune rengi gelince kullanılır).
+
+### 9.2 Reçete satırı — `ReceteSatiri` (4.2'nin K2 hâli)
+
+```
+┌───────────────────────────────────────────────────────┐
+│ 16 │■■│ 12  Lacivert Mat                     Deneme  > │  ← en az 72 px
+│    │■■│     R014 · TPR · 4 pigment · Pigment eksik     │
+└───────────────────────────────────────────────────────┘
+```
+
+- `leading`: `RenkKutucugu` liste boyu (48 × 48), dolgu 9.1.
+- Başlık: `renk_adi` — `titleMedium`, tek satır, `…`.
+- Alt yazı (`bodySmall`, `onSurfaceVariant`, **en çok 2 satır**, sonra `…`): `<kod> · <baz malzeme adı> · <n> pigment`, ardından:
+  - yapılabilir değilse ve en az bir kalem varsa: ` · Pigment eksik` (stokta olmayan **veya** arşivli pigment, B5);
+  - kalemi yoksa ek yok ("0 pigment" yeterli; boş reçete yapılabilir sayılmaz ama "eksik" de denmez);
+  - yapılabilirse ek yok (olumlu durum "Şu an yapılabilir" filtresiyle ve detayda görünür; satır kalabalıklaşmasın).
+- `trailing`: durum metni (`labelMedium`, `onSurfaceVariant`): `onayli` → boş, `deneme` → "Deneme", `iptal` → "İptal"; sonra `chevron_right` 24 px.
+- Renk kullanılmaz: "Pigment eksik" kırmızı değildir, metindir.
+- Ayırıcı 1 px, indent 76 (4.2). Dokununca `/receteler/:id`.
+- Ekran okuyucu: `Semantics(button: true, label: '<renk adı>, <kod>, <baz>, <n> pigment[, <durum>][, pigment eksik]', onTapHint: 'Aç')`.
+  Arşiv sayfasında sonuna ", arşivde". Renk kutucuğunun kendi etiketi satır etiketiyle birleştirilmez (`excludeSemantics` satır içinde).
+
+### 9.3 Reçete listesi — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ Reçeteler                    [⚙ Ayarlar] │  AppBar (8.1)
+├──────────────────────────────────────────┤
+│ ↕ 8                                       │
+│ [🔍 Reçete ara                        ×]  │  SearchBar, kenar 16, yükseklik 56
+│ ↕ 8                                       │
+│ (Baz malzeme ▾) (Renk ailesi ▾) (Şu an yapılabilir) │  FilterChip'ler, Wrap
+│ ↕ 8                                       │
+│ ┌ ReceteSatiri ──────────────────────────┐ │
+│ ├ ReceteSatiri ──────────────────────────┤ │  ListView (arama ve çipler de aynı kaydırmada)
+│ ├ ...                                    ┤ │
+│ ├────────────────────────────────────────┤ │
+│ │ ▢ Arşivlenen reçeteler (2)           > │ │  ArsivBaglantiSatiri, yalnız arşivde reçete varsa
+│ └────────────────────────────────────────┘ │
+│ ↕ 88                                      │
+│                           [+ Yeni reçete] │  FAB.extended
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- Arama kutusu ve çip satırı listenin **ilk öğeleridir** (liste ile birlikte kayar; sabit üst bölüm yok — küçük ekranda listeye yer kalsın).
+- Sıra: koda göre artan (depo sırası, pigmentle aynı). Sıralama seçeneği **yok**.
+- **Arama:** `SearchBar` (4.7), ipucu "Reçete ara". Kod, renk adı ve müşteri içinde arar; büyük/küçük harf ve Türkçe harf duyarsız
+  (`İ/i`, `I/ı` doğru eşlenir; "lacıvert" ile "Lacivert" eşleşmesi gerekmez, yalnız harf büyüklüğü). Yazdıkça süzer; "×" yalnız metin varken, `tooltip` "Temizle".
+- **Çipler** (`FilterChip`, `Wrap(spacing: 8, runSpacing: 8)`, yatay kenar 16; 1,3× yazıda alt satıra kayar, kesilmez, yatay kaydırma yok):
+
+| Çip | Seçili değilken etiket | Seçiliyken etiket | Davranış |
+| --- | --- | --- | --- |
+| Baz malzeme | "Baz malzeme" | "Baz: <baz adı>" (ör. "Baz: TPR") | Alt sayfa açar (aşağıda), tek seçim |
+| Renk ailesi | "Renk ailesi" | "Renk: <aile adı>" (ör. "Renk: Mavi") | Alt sayfa açar, tek seçim |
+| Şu an yapılabilir | "Şu an yapılabilir" | aynı (onay işaretiyle) | Dokununca açılır/kapanır |
+
+  - Seçili çip M3 varsayılanı: `secondaryContainer` zemin + onay işareti (`showCheckmark: true`). Başka renk yok.
+  - Açılır çiplerin sonunda `Icons.arrow_drop_down` 18 px (`onSurfaceVariant`) — alt sayfa açtığı anlaşılsın. "Şu an yapılabilir"de ok yok.
+  - Çip görünür yüksekliği 32 px (M3), dokunma alanı **48 px** (`materialTapTargetSize.padded`).
+  - Çip seçimleri sekme içinde korunur (sağlayıcıda tutulur), uygulama kapanınca sıfırlanır. Kaydedilmez.
+  - Üç süzgeç ve arama **birlikte** (VE) uygulanır.
+- **Filtre alt sayfası** (Baz malzeme ve Renk ailesi için aynı kalıp): `showModalBottomSheet`, `showDragHandle: true`, üst köşeler 16 (`kLg`),
+  zemin `surface`, en çok ekran yüksekliğinin %60'ı, kaydırılır.
+
+```
+┌──────────────────────────────────────────┐
+│               ───                         │  sürükleme tutamağı
+│ Baz malzeme                               │  titleMedium, kenar 16, Semantics(header)
+│ ↕ 8                                       │
+│ (●) Tümü                                  │  RadioListTile, en az 56 px
+│ ( ) PVC Airblow                           │
+│ ( ) TPR                                   │
+│ ↕ 16 + SafeArea                           │
+└──────────────────────────────────────────┘
+```
+
+  - İlk seçenek "Tümü". Sonra **yalnız etkin reçetelerde kullanılan** değerler: baz malzemeler koda göre (arşivli baz da, kullanılıyorsa), renk aileleri B8 sırasıyla.
+    Böylece hiçbir seçenek boş sonuç vermez.
+  - Bir seçeneğe dokunmak seçer **ve alt sayfayı hemen kapatır** ("Uygula" butonu yok). Filtreyi kaldırmak = "Tümü".
+  - Renk ailesi seçeneklerinde başta 24 × 24 px temsilî renk kutucuğu (9.1, köşe 4) + ad; renk yalnız yardımcıdır, ad hep yazılı.
+- **Arşiv bağlantı satırı:** `ArsivBaglantiSatiri`, "Arşivlenen reçeteler (<n>)", ekran okuyucu "Arşivlenen reçeteler, <n> reçete"; → `/receteler/arsiv`.
+  Arama/filtreden **etkilenmez** (n = tüm arşivli reçeteler); arama ya da filtre doluyken satır **gizlenir** (sonuç listesine karışmasın).
+- **FAB:** `FloatingActionButton.extended`, ikon `add`, metin "Yeni reçete" → `/receteler/yeni`. Geniş ekranda içerik alanına hizalı (7.1).
+- **Yükleniyor / hata:** `Yukleniyor`, `HataDurumu(tekrarDene: …)`.
+
+**Boş durumlar** (arama kutusu ve çipler hangi durumda görünür, sütunda):
+
+| Durum | Arama + çipler | İkon | Başlık | Açıklama | Buton |
+| --- | --- | --- | --- | --- | --- |
+| Hiç reçete yok (arşiv dahil) | Gizli | `receipt_long_outlined` | Henüz reçete yok | İlk reçetenizi eklemek için “Yeni reçete”ye dokunun. | Yok (FAB var) |
+| Etkin yok, arşivde var | Gizli | `receipt_long_outlined` | Listede reçete yok | Tüm reçeteleriniz arşivde. Yeni reçete ekleyebilir ya da arşivi açabilirsiniz. | `TextButton` "Arşivlenen reçeteler (<n>)" (7.1 istisnası) |
+| Arama sonucu yok, filtre yok | Görünür | `search_off` | Sonuç yok | “<aranan>” ile eşleşen reçete bulunamadı. | Yok ("×" ile temizlenir) |
+| Filtre (± arama) sonucu yok | Görünür | `search_off` | Sonuç yok | Seçtiğiniz filtrelere uyan reçete yok. | `TextButton` "Filtreleri temizle" (arama ve üç çipi sıfırlar) |
+
+- Sonuç yok durumunda `BosDurum` arama/çiplerin **altında** gösterilir (ekranın ortasına değil), üstten 32 px; böylece kullanıcı çipe hemen dokunabilir.
+
+### 9.4 Reçete arşivi
+
+- 7.3'ün aynısı: AppBar "Reçete arşivi" + geri; `ReceteSatiri` (arşiv etiketiyle, durum metni ve "Pigment eksik" aynı kurallarla), koda göre.
+  Arama ve çip **yok**, FAB yok. Dokununca `/receteler/:id` (detayın arşiv hâli, 9.6).
+- Boş: `BosDurum`, `Icons.inventory_2_outlined`, "Arşiv boş", "Arşivlediğiniz reçeteler burada listelenir."
+
+### 9.5 Reçete formu — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Yeni reçete"                   │  düzenlemede: "Reçeteyi düzenle"; alt menü yok
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ [ Kod                         ]           │  1
+│ ↕ 16                                      │
+│ [ Renk adı                    ]           │  2
+│ ↕ 16                                      │
+│ [ Renk ailesi              ▾ ]            │  3
+│ ↕ 16                                      │
+│ [ Baz malzeme              ▾ ]            │  4
+│ ↕ 16                                      │
+│ Durum                                     │  5  bodySmall etiket
+│ [ Onaylı | ✓ Deneme | İptal ]             │     SegmentedButton, tam genişlik
+│ ↕ 24                                      │
+│ Pigmentler                                │  titleMedium, Semantics(header)
+│ ↕ 8                                       │
+│ ┌ P003 · Ultramarin Mavi     [× Kaldır] ┐ │  KalemKarti (9.5.2)
+│ │ [ Oran                         phr ]   │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 8                                       │
+│ ┌ P011 · Titan Beyazı        [× Kaldır] ┐ │
+│ │ [ 2,5                          phr ]   │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 12                                      │
+│ [+ Pigment ekle]                          │  OutlinedButton.icon
+│ ↕ 12                                      │
+│ Toplam: 3,75 phr · 2 pigment              │  bodyLarge, canlı
+│ ↕ 24                                      │
+│ Diğer bilgiler                            │  titleMedium, Semantics(header)
+│ ↕ 8                                       │
+│ [ Müşteri                     ]           │  6
+│   İsteğe bağlı                            │
+│ ↕ 16                                      │
+│ [ Tarih       06.12.2026     × ]          │  7
+│   İsteğe bağlı                            │
+│ ↕ 16                                      │
+│ [ Numune kalınlığı           mm ]         │  8
+│   İsteğe bağlı                            │
+│ ↕ 16                                      │
+│ [ Notlar                      ]           │  9
+│   İsteğe bağlı                            │
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤
+│ [              Kaydet                ]    │  KaydetCubugu
+└──────────────────────────────────────────┘
+```
+
+- Gövde, alt çubuk, odak (yeni kayıtta `autofocus` Kod), klavye, "İsteğe bağlı" `helperText`, kaydedilmemiş değişiklik diyaloğu: 7.4 ile aynı.
+- Sıra gerekçesi: zorunlu başlık alanları → ana iş (pigmentler) → isteğe bağlı bilgiler en altta.
+- **Arşivle butonu formda yok** (karar 4; detayda, 9.6).
+- Formdaki "Kaydet" tek `FilledButton`'dır. "Pigment ekle" ikincildir (`OutlinedButton.icon`).
+
+#### 9.5.1 Başlık alanları
+
+| # | Etiket (`labelText`) | Bileşen | Zorunlu | Ayrıntı | Model alanı |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Kod | `TextFormField` | Evet | `hintText` "Örn. R001"; `textCapitalization.characters`; `maxLength` 20 (sayaç gizli, `sayacsiz`); trim + büyük harf + ASCII (B4, girdi sınırları kararı) | `kod` |
+| 2 | Renk adı | `TextFormField` | Evet | `hintText` "Örn. Lacivert Mat"; `textCapitalization.sentences`; `maxLength` 80 | `renkAdi` |
+| 3 | Renk ailesi | `DropdownButtonFormField<RenkAilesi>` | Evet | Yeni kayıtta değer yok, `hintText` "Seçin"; 14 aile B8 sırasıyla; her öğede başta 24 px temsilî kutucuk (9.1) + ad | `renkAilesi` |
+| 4 | Baz malzeme | `DropdownButtonFormField<String>` (baz id) | Evet | Yeni kayıtta değer yok, "Seçin"; öğeler **etkin** baz malzemeler koda göre, metin "<ad>" (ör. "PVC Mikrolayt"). Düzenlemede reçetenin bazı arşivliyse listede o tek öğe "<ad> (arşivde)" olarak durur; başka arşivli baz seçilemez | `bazMalzemeId` |
+| 5 | Durum | `SegmentedButton<ReceteDurumu>` | Evet | Üç bölüm: "Onaylı" · "Deneme" · "İptal"; yeni kayıtta **Deneme** seçili (şema varsayılanı); `showSelectedIcon: true`; yükseklik 48; tam genişlik. Üstünde `bodySmall` `onSurfaceVariant` "Durum" etiketi, 8 px boşluk | `durum` |
+| 6 | Müşteri | `TextFormField` | Hayır | `helperText` "İsteğe bağlı"; `textCapitalization.words`; `maxLength` 80 | `musteri` |
+| 7 | Tarih | Salt okunur `TextFormField` + `showDatePicker` | Hayır | Yeni kayıtta **bugün** dolu gelir. Alana dokununca tarih seçici (Türkçe yerel ayar, `GG.AA.YYYY`). Doluyken sonda "×" (`tooltip` "Tarihi temizle"; arama kutusundaki istisnanın aynısı). `helperText` "İsteğe bağlı". Gün olarak saklanır (UTC gece yarısı, K2 kararı) | `tarih` |
+| 8 | Numune kalınlığı | `TextFormField` | Hayır | `helperText` "İsteğe bağlı"; `suffixText` "mm"; `numberWithOptions(decimal: true)`; virgül/nokta kabul; en çok 2 ondalık; 0 < değer ≤ 50 | `numuneKalinligiMm` |
+| 9 | Notlar | `TextFormField` | Hayır | 7.4 ile aynı (`minLines 3`, `maxLines 6`, `maxLength` 2000) | `notlar` |
+
+- Etkin baz malzeme hiç yoksa alan pasiftir ve `helperText`: "Önce Ayarlar > Baz malzemeler bölümünden baz malzeme ekleyin." (formdan ayrılmaya zorlamaz; buton konmaz).
+
+#### 9.5.2 Pigment kalemleri
+
+**Kalem kartı — `KalemKarti`:** `Card` (`surfaceContainerLow`, köşe 12, iç boşluk 16 yatay / 12 dikey), kartlar arası 8 px.
+
+```
+┌────────────────────────────────────────┐
+│ P003 · Ultramarin Mavi       [× Kaldır] │  titleSmall (16/600), en çok 2 satır │ TextButton.icon
+│ Stokta yok                              │  bodySmall onSurfaceVariant (yalnız gerekirse)
+│ ↕ 8                                     │
+│ [ Oran                          phr ]   │  TextFormField
+└────────────────────────────────────────┘
+```
+
+- Üst satır: `Row` → `Expanded(Text('<kod> · <ad>'))` + `TextButton.icon` (`Icons.close`, "Kaldır", yükseklik 48). Metin uzunsa 2 satıra kayar, sonra `…`; buton hiç küçülmez.
+- Durum notu (renksiz, `bodySmall`): pigment stokta değilse "Stokta yok"; arşivliyse "Arşivde. Kaldırırsanız yeniden eklenemez." Normalde satır yok.
+- Oran alanı: `labelText` "Oran", `suffixText` "phr", `numberWithOptions(decimal: true)`, virgül/nokta ondalık; düzenlemede virgülle gösterilir (`fiyatYaz` gibi en kısa yazım). Tam genişlik.
+- **Kaldır:** onaysız; kart hemen kalkar, SnackBar "<kod> kaldırıldı." + eylem "Geri al" (kalemi aynı yerine, aynı oranla geri koyar). Değişiklik kaydedilmeden önce olduğu için kalıcı değildir.
+- **Sıra:** ekleme sırası (karar 3); `sira` = listedeki konum (0'dan). Sürükleme tutamağı yok.
+- **Boşken:** başlığın altında `bodyLarge` `onSurfaceVariant` "Henüz pigment eklenmedi." (kart yok). Boş reçete kaydedilebilir (K2 kararı).
+- **Toplam satırı:** kalem varsa, butonun altında `bodyLarge`: "Toplam: <toplam> phr · <n> pigment". Geçerli oranlar toplanır; geçersiz/boş oran 0 sayılır. Toplam en çok 3 ondalık, gereksiz sıfırsız ("3,75"). `Semantics(liveRegion: true)` **yok** (her tuşta okunmasın).
+
+**Pigment ekle** → alt sayfa "Pigment seçin":
+
+```
+┌──────────────────────────────────────────┐
+│               ───                         │
+│ Pigment seçin                             │  titleMedium, header
+│ ↕ 8                                       │
+│ [🔍 Pigment ara                       ×]  │  SearchBar, yalnız 8'den çok seçenek varsa
+│ ↕ 8                                       │
+│ P001 · Karbon Siyahı                      │  ListTile, en az 56 px
+│ P003 · Ultramarin Mavi                    │
+│   Stokta yok                              │  subtitle bodySmall
+│ P011 · Titan Beyazı          Reçetede var │  pasif (enabled: false)
+│ ↕ 16 + SafeArea                           │
+└──────────────────────────────────────────┘
+```
+
+- `showModalBottomSheet`, `isScrollControlled: true`, `showDragHandle: true`, en çok ekran yüksekliğinin %85'i, köşe 16. Klavye açılınca sayfa klavyenin üstüne çıkar.
+- Öğeler: **yalnız etkin (arşivsiz) pigmentler**, koda göre. Arşivli pigment hiç listelenmez (B5).
+- Stokta olmayan pigment **seçilebilir** (reçete kaydı stoktan bağımsızdır); alt yazı "Stokta yok".
+- Reçetede zaten olan pigment listede kalır ama pasiftir: `enabled: false`, `trailing` `labelMedium` "Reçetede var". Böylece aynı pigment iki kez eklenemez ve neden seçilemediği görülür.
+- Arama: kod ve ad içinde, Türkçe büyük/küçük harf duyarsız. Arama kutusu yalnız 8'den çok pigment varsa gösterilir; ipucu "Pigment ara".
+- Dokununca alt sayfa kapanır, yeni kart listenin **sonuna** eklenir, oran alanı boş ve **odaklı** (klavye açılır), sayfa karta kaydırılır.
+- Seçilebilecek etkin pigment yoksa alt sayfada `BosDurum` (ikon `palette_outlined`): başlık "Seçilebilecek pigment yok",
+  açıklama "Pigmentler sekmesinden pigment ekleyebilirsiniz." Buton yok (formdan çıkarıp veriyi kaybettirmesin).
+- Arama sonucu boşsa: `bodyLarge` `onSurfaceVariant` "“<aranan>” ile eşleşen pigment yok." (ortalı değil, arama kutusunun altında 16 px).
+
+#### 9.5.3 Doğrulama
+
+Zamanlama 7.4 ile aynı (ilk "Kaydet"ten sonra yazdıkça). Hatalı ilk alana kaydırılır ve odaklanır; kalem hatasında o kartın oran alanına.
+
+| Alan | Koşul | Mesaj | Sabit |
+| --- | --- | --- | --- |
+| Kod | Boş | Kod boş olamaz. | `kodBos` |
+| Kod | Başka reçetede var (arşivliler dahil) | “R014” kodu zaten kullanılıyor. Lütfen başka bir kod girin. | `kodZatenVar` |
+| Renk adı | Boş | Renk adı boş olamaz. | `renkAdiBos` |
+| Renk ailesi | Seçilmedi | Lütfen renk ailesi seçin. | `renkAilesiSecin` |
+| Baz malzeme | Seçilmedi | Lütfen baz malzeme seçin. | `bazMalzemeSecin` |
+| Oran | Boş | Lütfen oranı girin. | `oranBos` |
+| Oran | Sayı değil | Geçerli bir oran girin. Örn. 1,25 | `oranGecersiz` |
+| Oran | ≤ 0 | Oran sıfırdan büyük olmalı. | `oranSifirdanBuyuk` |
+| Oran | 3'ten çok ondalık | En çok 3 ondalık basamak girin. | `oranOndalik` |
+| Oran | > 1000 (öneri; depo sınırı proje müdürünce kesinleşmeli) | Oran en çok 1000 phr olabilir. | `oranCokBuyuk` |
+| Numune kalınlığı | Sayı değil | Geçerli bir kalınlık girin. Örn. 2,5 | `kalinlikGecersiz` |
+| Numune kalınlığı | ≤ 0 veya > 50 | Kalınlık 0 ile 50 mm arasında olmalı. | `kalinlikAralik` |
+
+- Depodan dönen hatalar (form açık kalır, girilenler korunur):
+  - `KodZatenVarHatasi` → Kod alanı hatası (SnackBar değil), odak Kod.
+  - `KalemTekrarHatasi` (arayüz engellediği için beklenmez) → SnackBar "Aynı pigment reçetede iki kez olamaz. Lütfen tekrarı kaldırın." (`kalemTekrar`).
+  - Arşivli pigmentin yeni kalem olarak reddi (ör. başka sekmede arşivlendi) → SnackBar "<kod> arşivlendiği için eklenemez. Lütfen kalemi kaldırın." (`kalemArsivli(kod)`).
+  - Diğer → SnackBar "Reçete kaydedilemedi. Lütfen tekrar deneyin." (`receteKaydedilemedi`).
+
+#### 9.5.4 Kaydetme
+
+- Kayıt sürerken `KaydetCubugu` bekleme hâli; alanlar ve "Kaldır"/"Pigment ekle" pasif.
+- **Yeni reçete** başarılı → form, yeni reçetenin **detayıyla değiştirilir** (`pushReplacement` / `go` + detay; geri basınca listeye döner). SnackBar "<kod> eklendi."
+- **Düzenleme** başarılı → detaya dönülür (`pop`). SnackBar "<kod> kaydedildi."
+- "Kaydedilmemiş değişiklik" kalem ekleme/kaldırma/oran değişikliğini de kapsar.
+
+### 9.6 Reçete detay — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "R014"              [✎ Düzenle] │  başlık = kod; TextButton.icon
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ ┌────────────────────────────────────────┐ │
+│ │          (renk ailesi rengi)           │ │  RenkKutucugu, tam genişlik × 96
+│ └────────────────────────────────────────┘ │
+│ Renk ailesi rengi, gerçek numune rengi değil.│  bodySmall onSurfaceVariant
+│ ↕ 16                                      │
+│ Lacivert Mat                              │  headlineMedium, header
+│ TPR · Deneme                              │  bodyLarge onSurfaceVariant
+│ ↕ 16                                      │
+│ ┌ ✓ Şu an yapılabilir ───────────────────┐ │  Yapılabilirlik kartı
+│ │   Tüm pigmentler stokta.               │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 24                                      │
+│ Pigmentler                                │  titleMedium, header
+│ ↕ 8                                       │
+│ [ Baz malzeme miktarı              g ]    │  tek giriş alanı
+│   Gramları görmek için girin.             │  helperText
+│ ↕ 8                                       │
+│ P003 · Ultramarin Mavi        12,50 g     │  kalem satırı
+│                               1,25 phr    │
+│ ─────────────────────────────────────── │
+│ P011 · Titan Beyazı           25,00 g     │
+│                               2,5 phr     │
+│ ─────────────────────────────────────── │
+│ Toplam pigment (2)            37,50 g     │  titleSmall
+│                               3,75 phr    │
+│ Toplam karışım              1037,50 g     │  yalnız miktar girilince
+│ ↕ 24                                      │
+│ Bilgiler                                  │  titleMedium, header
+│ Renk ailesi        Mavi                   │
+│ Müşteri            Örnek Ayakkabı         │  boş alanlar gösterilmez
+│ Tarih              06.12.2026             │
+│ Numune kalınlığı   2,5 mm                 │
+│ Notlar             …                      │
+│ ↕ 24 · ayırıcı · 24                       │
+│ [▢ Arşivle]                               │  OutlinedButton.icon
+│ Arşivlenen reçete listede görünmez…       │  bodySmall
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- Gövde `SingleChildScrollView` + `IcerikAlani`, yatay kenar 16. FAB yok; `FilledButton` yok (ana iş okumak + tek alana yazmak).
+- **AppBar:** başlık `kod` (kısa, kesilmez); `actions`: `TextButton.icon(Icons.edit_outlined, 'Düzenle')`, 8.1'deki Ayarlar butonunun biçimiyle (ikon `onSurfaceVariant`, metin `onSurface`, ≥ 48 × 48, aynı sağ boşluk) → `/receteler/:id/duzenle`.
+- **Renk kutusu:** `RenkKutucugu` detay biçimi, **yükseklik 96** (gerçek renk değilken büyük yüzey vermiyoruz; K3'te fotoğraf/Foto L\*a\*b\* gelince 4.1'deki 160 px'e döner).
+  Altında 8 px ile `bodySmall` "Renk ailesi rengi, gerçek numune rengi değil." (`renkAilesiRengiNotu`). `diger` ailesinde 4.1'deki "Renk bilgisi yok" biçimi ve bu not gösterilmez.
+- **Başlık bloğu:** `renk_adi` `headlineMedium` (`Semantics(header: true)`), altında `bodyLarge` `onSurfaceVariant` "<baz adı> · <durum adı>" (durum burada "Onaylı" dahil hep yazılır).
+- **Yapılabilirlik kartı** (`Card` `surfaceContainerLow`, köşe 12, iç boşluk 16; solda 24 px ikon `onSurfaceVariant`, 12 px, metinler). Renk kullanılmaz; durum metinle anlatılır.
+
+| Durum | İkon | Başlık (`titleSmall`) | Gövde (`bodyLarge`) |
+| --- | --- | --- | --- |
+| Yapılabilir | `Icons.check_circle_outline` | Şu an yapılabilir | Tüm pigmentler stokta. |
+| Eksik var | `Icons.info_outline` | Şu an yapılamaz | Her eksik pigment ayrı satır: "<kod> · <ad>: stokta yok" ya da "<kod> · <ad>: arşivde" |
+| Kalem yok | `Icons.info_outline` | Pigment eklenmemiş | Yapılabilmesi için en az bir pigment gerekir. |
+
+  `Semantics(container: true)`; okunuş: başlık + gövde satırları sırayla.
+- **Baz malzeme miktarı** (tek giriş alanı): `TextFormField`, `labelText` "Baz malzeme miktarı", `suffixText` "g", `hintText` "Örn. 1000",
+  `helperText` "Gramları görmek için girin.", `numberWithOptions(decimal: true)`, virgül/nokta ondalık, `TextInputAction.done`. Kaydedilmez (karar 5), otomatik odak yok.
+  Yazdıkça hesaplanır (buton yok). Kalem yoksa alan **gösterilmez**.
+  - Hata (`errorText`, yazdıkça): sayı değil → "Geçerli bir miktar girin. Örn. 1000" (`miktarGecersiz`); ≤ 0 → "Miktar sıfırdan büyük olmalı." (`miktarSifirdanBuyuk`);
+    > 1 000 000 → "Miktar en çok 1000000 g olabilir." (`miktarCokBuyuk`). Hatalıyken gram sütunu gizlenir.
+- **Kalem satırları** (sıra = `sira`): her satır en az 56 px, yatay 0 (kenar zaten 16), dikey 8; aralarında 1 px ayırıcı (indent 0).
+  - Sol: `bodyLarge` "<kod> · <ad>" (en çok 2 satır); gerekiyorsa altında `bodySmall` `onSurfaceVariant` "Stokta yok" / "Arşivde".
+  - Sağ (sağa yaslı, `tabularFigures` — rakamlar alt alta hizalı):
+    - miktar girilmemişse: yalnız `bodyLarge` "<phr> phr";
+    - girilmişse: üstte `titleSmall` "<gram> g", altında `bodySmall` `onSurfaceVariant` "<phr> phr".
+  - phr gösterimi: girildiği gibi en kısa ondalık, virgüllü ("1,25", "2,5").
+  - **Gram (B7):** `gram = phr × baz_g / 100`; her zaman 2 ondalık ("12,50 g"); 0 < gram < 0,005 yuvarlanınca 0 olacaksa **"< 0,01 g"**
+    (kural: yuvarlanmış değer 0,00 ise ve gram > 0 → "< 0,01 g"). Binlik ayırıcı yok (karar 6).
+- **Toplam satırı:** üstünde 1 px ayırıcı; sol `titleSmall` "Toplam pigment (<n>)", sağ gram (girildiyse) + "<toplam phr> phr" (3 ondalığa kadar).
+  Toplam gram, yuvarlanmamış gramların toplamı yuvarlanarak bulunur (satırların yuvarlanmış toplamı değil).
+  Miktar girildiyse altında `bodyLarge` satır "Toplam karışım" — "<baz + toplam pigment> g" (2 ondalık): tartımda kabın toplam ağırlığı için.
+- **Kalem yoksa:** "Pigmentler" başlığının altında `bodyLarge` `onSurfaceVariant` "Bu reçetede pigment yok." ve "Pigment eklemek için “Düzenle”ye dokunun." Miktar alanı ve toplam yok.
+- **Bilgiler:** `titleMedium` "Bilgiler"; satırlar iki sütun: sol etiket `bodySmall` `onSurfaceVariant` (genişlik 136; 1,3× yazıda veya 360 px'ten dar ekranda etiket üstte, değer altta),
+  sağ değer `bodyLarge`. Sıra: Renk ailesi, Müşteri, Tarih (`GG.AA.YYYY`), Numune kalınlığı ("2,5 mm"), Notlar (tamamı, kesilmez). **Boş alanlar gösterilmez.**
+  Satırlar arası 8 px, ayırıcı yok. Kod, baz ve durum yukarıda yazdığı için burada tekrar edilmez. Her satır `MergeSemantics` ("Müşteri, Örnek Ayakkabı").
+- **Arşivle:** 7.5'in biçimi (24 · ayırıcı · 24, `OutlinedButton.icon` `archive_outlined` "Arşivle", altında `bodySmall`):
+  - Açıklama: "Arşivlenen reçete listede görünmez. Pigmentleri ve bilgileri değişmez." (`receteArsivleAciklama`)
+  - `OnayDiyalogu`: başlık "Reçete arşivlensin mi?", içerik "“<kod> · <renk adı>” Reçeteler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz.", eylemler "Vazgeç" (varsayılan odak) · "Arşivle".
+  - Onay → `/receteler`'e dönülür (`pop`, yığın yoksa `go`), SnackBar "<kod> arşivlendi." + "Geri al". Hata → SnackBar "Reçete arşivlenemedi. Lütfen tekrar deneyin."
+- **Arşiv hâli** (`arsivlendi == true`): en üstte (renk kutusundan önce) `ArsivBilgiKutusu` "Bu reçete arşivde. Reçeteler listesinde görünmez.";
+  "Arşivle" yerine `OutlinedButton.icon` `unarchive_outlined` "Arşivden çıkar" (onaysız, açıklama yok) → sayfada kalınır (bilgi kutusu kalkar, buton "Arşivle"ye döner), SnackBar "<kod> arşivden çıkarıldı.".
+  Hata: "Reçete arşivden çıkarılamadı. Lütfen tekrar deneyin." Düzenle ve gram hesabı arşivde de çalışır.
+- **Bulunamadı** (`/receteler/<olmayan id>` ve `/receteler/<olmayan id>/duzenle`): AppBar "Reçete"; `BosDurum` `search_off`, "Reçete bulunamadı",
+  "Bu adreste bir reçete yok. Reçeteler listesinden seçebilirsiniz.", `OutlinedButton` "Reçetelere dön" → `go('/receteler')`. Formda `KaydetCubugu` gösterilmez.
+- **Yükleniyor / hata:** `Yukleniyor` / `HataDurumu` gövdede; AppBar başlığı "Reçete", Düzenle butonu veri gelene kadar gizli.
+
+### 9.7 Dokunma alanları ve erişilebilirlik özeti
+
+- Dokunma alanları: reçete satırı ≥ 72; arşiv bağlantı ≥ 56; arama kutusu 56; çip görünür 32 / dokunma ≥ 48; alt sayfa seçenekleri ≥ 56;
+  form alanları ≥ 52; `SegmentedButton` 48; "Kaldır" ve "Düzenle" ≥ 48 × 48; "Pigment ekle" 48; kalem satırı (detay) ≥ 56; FAB 56.
+- Sayılar `FontFeature.tabularFigures()` ile (detay gram/phr sütunu ve toplam satırı).
+- 1,3× yazıda: satır başlığı tek satır + `…`; alt yazı 2 satır; çipler alt satıra kayar; kalem adı 2 satır; "Kaldır" ve "Düzenle" metni kesilmez; Bilgiler satırı alt alta düzene geçer.
+
+| Öğe | Etiket / davranış |
+| --- | --- |
+| Reçete satırı | `button`, "<renk adı>, <kod>, <baz>, <n> pigment[, <durum>][, pigment eksik]", ipucu "Aç"; arşivde sonuna ", arşivde" |
+| Arama kutusu | "Reçete ara", `textField`; "×" → "Temizle" |
+| Açılır çip | `button`, "Baz malzeme filtresi, <Tümü / seçili ad>"; "Renk ailesi filtresi, <…>"; ipucu "Seç" |
+| "Şu an yapılabilir" çipi | `toggled`/`selected`, "Şu an yapılabilir filtresi" |
+| Filtre alt sayfa başlığı | `header` |
+| Renk kutucuğu | "Renk ailesi: <ad>" (9.1); satır içinde satır etiketiyle değiştirilir |
+| Kalem kartı | `Semantics(container: true, label: 'Pigment: <kod> <ad>[, stokta yok / arşivde]')`; oran alanı "Oran, phr" |
+| Kaldır | "<kod> kalemini kaldır" (görünen metin "Kaldır"; etiket bağlamı ekler) |
+| Pigment seç öğesi (pasif) | "<kod> <ad>, reçetede var", `enabled: false` |
+| Tarih alanı | "Tarih, <GG.AA.YYYY / boş>", ipucu "Tarih seç"; "×" → "Tarihi temizle" |
+| Durum | `SegmentedButton` bölümleri `selected` ile okunur; grup etiketi "Durum" |
+| Yapılabilirlik kartı | `container`, başlık + gövde |
+| Kalem satırı (detay) | `MergeSemantics`: "<kod> <ad>, <gram> gram, <phr> phr" ("< 0,01 g" → "0,01 gramdan az") |
+| Toplam satırı | "Toplam pigment, <n> pigment, <gram> gram, <phr> phr" |
+| Düzenle | Görünen metin yeterli |
+| AppBar başlıkları, bölüm başlıkları ("Pigmentler", "Diğer bilgiler", "Bilgiler") | `header: true` |
+
+### 9.8 Yeni metinler (`Metinler`)
+
+**Yeniden kullanılanlar:** `kod`, `renkAilesi`, `notlar`, `istegeBagli`, `secin`, `kodBos`, `kodZatenVar`, `renkAilesiSecin`, `kaydet`, `kaydediliyor`,
+`eklendi`, `kaydedildi`, `kaydetmedenCikBaslik`, `kaydetmedenCikAciklama`, `vazgec`, `cik`, `arsivle`, `kaydedilmemisUyari`, `arsivlendi`,
+`geriAl`, `arsivdenCikar`, `arsivdenCikarildi`, `arsivBosBaslik`, `arsivde`, `bazMalzeme`, `renkAilesiAdi`, `receteler`,
+`recetelerBosBaslik`, `receteAra`, `temizle`, `sonucYok`. (`stokYok` = "Yok" anahtar metnidir; kalem notu için aşağıdaki `stoktaYok` kullanılır.)
+Değeri değişen satırda "(değişir)" yazar.
+
+| Sabit | Metin |
+| --- | --- |
+| `recetelerBosAciklama` (değişir) | İlk reçetenizi eklemek için “Yeni reçete”ye dokunun. |
+| `yeniRecete` | Yeni reçete |
+| `receteyiDuzenle` | Reçeteyi düzenle |
+| `recete` | Reçete (yükleniyor/bulunamadı AppBar başlığı) |
+| `aramaSonucYok(aranan)` | “<aranan>” ile eşleşen reçete bulunamadı. |
+| `filtreSonucYok` | Seçtiğiniz filtrelere uyan reçete yok. |
+| `filtreleriTemizle` | Filtreleri temizle |
+| `filtreBaz` / `filtreBazSecili(ad)` | Baz malzeme / Baz: <ad> |
+| `filtreRenk` / `filtreRenkSecili(ad)` | Renk ailesi / Renk: <ad> |
+| `filtreYapilabilir` | Şu an yapılabilir |
+| `tumu` | Tümü |
+| `filtreBazEtiketi(deger)` / `filtreRenkEtiketi(deger)` / `filtreYapilabilirEtiketi` | Baz malzeme filtresi, <değer> / Renk ailesi filtresi, <değer> / Şu an yapılabilir filtresi |
+| `sec` | Seç (çip ipucu) |
+| `listedeReceteYokBaslik` | Listede reçete yok |
+| `listedeReceteYokAciklama` | Tüm reçeteleriniz arşivde. Yeni reçete ekleyebilir ya da arşivi açabilirsiniz. |
+| `arsivlenenReceteler(n)` | Arşivlenen reçeteler (n) |
+| `receteArsivBaglantiEtiketi(n)` | Arşivlenen reçeteler, n reçete |
+| `receteArsiviBaslik` | Reçete arşivi |
+| `receteArsivBosAciklama` | Arşivlediğiniz reçeteler burada listelenir. |
+| `pigmentSayisi(n)` | n pigment |
+| `pigmentEksik` | Pigment eksik |
+| `durumAdi(durum)` | Onaylı / Deneme / İptal |
+| `ac` | Aç (satır ipucu) |
+| `receteSatiriEtiketi(…)` | <renk adı>, <kod>, <baz>, <n> pigment[, <durum>][, pigment eksik][, arşivde] |
+| `renkAdi` / `bazMalzeme` / `durum` / `musteri` / `tarih` / `numuneKalinligi` | Renk adı / Baz malzeme / Durum / Müşteri / Tarih / Numune kalınlığı |
+| `receteKodOrnek` / `renkAdiOrnek` | Örn. R001 / Örn. Lacivert Mat |
+| `mm` / `phr` / `gram` | mm / phr / g |
+| `bazYokYardim` | Önce Ayarlar > Baz malzemeler bölümünden baz malzeme ekleyin. |
+| `arsivdeEki(ad)` | <ad> (arşivde) |
+| `tarihiTemizle` / `tarihSec` | Tarihi temizle / Tarih seç |
+| `pigmentlerBaslik` | Pigmentler |
+| `digerBilgiler` | Diğer bilgiler |
+| `bilgiler` | Bilgiler |
+| `pigmentEkle` | Pigment ekle |
+| `pigmentSecin` | Pigment seçin |
+| `pigmentAra` | Pigment ara |
+| `recetedeVar` | Reçetede var |
+| `stoktaYok` | Stokta yok |
+| `kalemArsivNotu` | Arşivde. Kaldırırsanız yeniden eklenemez. |
+| `oran` | Oran |
+| `kaldir` | Kaldır |
+| `kalemiKaldirEtiketi(kod)` | <kod> kalemini kaldır |
+| `kaldirildi(kod)` | <kod> kaldırıldı. |
+| `henuzPigmentYok` | Henüz pigment eklenmedi. |
+| `formToplam(phr, n)` | Toplam: <phr> phr · <n> pigment |
+| `secilebilirPigmentYokBaslik` | Seçilebilecek pigment yok |
+| `secilebilirPigmentYokAciklama` | Pigmentler sekmesinden pigment ekleyebilirsiniz. |
+| `pigmentAramaSonucYok(aranan)` | “<aranan>” ile eşleşen pigment yok. |
+| `renkAdiBos` | Renk adı boş olamaz. |
+| `bazMalzemeSecin` | Lütfen baz malzeme seçin. |
+| `oranBos` | Lütfen oranı girin. |
+| `oranGecersiz` | Geçerli bir oran girin. Örn. 1,25 |
+| `oranSifirdanBuyuk` | Oran sıfırdan büyük olmalı. |
+| `oranOndalik` | En çok 3 ondalık basamak girin. |
+| `oranCokBuyuk` | Oran en çok 1000 phr olabilir. |
+| `kalinlikGecersiz` | Geçerli bir kalınlık girin. Örn. 2,5 |
+| `kalinlikAralik` | Kalınlık 0 ile 50 mm arasında olmalı. |
+| `kalemTekrar` | Aynı pigment reçetede iki kez olamaz. Lütfen tekrarı kaldırın. |
+| `kalemArsivli(kod)` | <kod> arşivlendiği için eklenemez. Lütfen kalemi kaldırın. |
+| `receteKaydedilemedi` | Reçete kaydedilemedi. Lütfen tekrar deneyin. |
+| `duzenleButonu` | Düzenle |
+| `renkAilesiRengiNotu` | Renk ailesi rengi, gerçek numune rengi değil. |
+| `renkAilesiEtiketi(ad)` | Renk ailesi: <ad> |
+| `yapilabilirBaslik` / `yapilabilirAciklama` | Şu an yapılabilir / Tüm pigmentler stokta. |
+| `yapilamazBaslik` | Şu an yapılamaz |
+| `eksikStokta(kod, ad)` / `eksikArsivde(kod, ad)` | <kod> · <ad>: stokta yok / <kod> · <ad>: arşivde |
+| `kalemYokBaslik` / `kalemYokAciklama` | Pigment eklenmemiş / Yapılabilmesi için en az bir pigment gerekir. |
+| `bazMiktari` | Baz malzeme miktarı |
+| `bazMiktariOrnek` | Örn. 1000 |
+| `bazMiktariYardim` | Gramları görmek için girin. |
+| `miktarGecersiz` | Geçerli bir miktar girin. Örn. 1000 |
+| `miktarSifirdanBuyuk` | Miktar sıfırdan büyük olmalı. |
+| `miktarCokBuyuk` | Miktar en çok 1000000 g olabilir. |
+| `gramAz` | < 0,01 g |
+| `gramAzEtiketi` | 0,01 gramdan az |
+| `toplamPigment(n)` | Toplam pigment (n) |
+| `toplamKarisim` | Toplam karışım |
+| `detayKalemYok` / `detayKalemYokAciklama` | Bu reçetede pigment yok. / Pigment eklemek için “Düzenle”ye dokunun. |
+| `receteArsivleAciklama` | Arşivlenen reçete listede görünmez. Pigmentleri ve bilgileri değişmez. |
+| `receteArsivleOnayBaslik` | Reçete arşivlensin mi? |
+| `receteArsivleOnayAciklama(kod, renkAdi)` | “<kod> · <renk adı>” Reçeteler listesinden kalkacak. İstediğiniz zaman arşivden çıkarabilirsiniz. |
+| `receteArsivlenemedi` | Reçete arşivlenemedi. Lütfen tekrar deneyin. |
+| `arsivdeReceteBilgi` | Bu reçete arşivde. Reçeteler listesinde görünmez. |
+| `receteArsivdenCikarilamadi` | Reçete arşivden çıkarılamadı. Lütfen tekrar deneyin. |
+| `receteBulunamadiBaslik` | Reçete bulunamadı |
+| `receteBulunamadiAciklama` | Bu adreste bir reçete yok. Reçeteler listesinden seçebilirsiniz. |
+| `recetelereDon` | Reçetelere dön |
+
+İkonlar (Flutter `Icons`): liste/boş `receipt_long_outlined`; sonuç yok / bulunamadı `search_off`; ekle `add`; düzenle `edit_outlined`;
+kaldır `close`; çip oku `arrow_drop_down`; yapılabilir `check_circle_outline`; yapılamaz / kalem yok `info_outline`; şeffaf `water_drop_outlined`;
+arşiv `inventory_2_outlined`, `archive_outlined`, `unarchive_outlined`; satır sonu `chevron_right`; seçilebilir pigment yok `palette_outlined`.
+
+### 9.9 Kapsam dışı (K2'de yapılmaz)
+
+- Fotoğraf, Foto L\*a\*b\*, gerçek numune rengi (K3); "Renk bul" (K4); reçete kopyalama/çoğaltma; sıralama seçeneği; kalem sürükle-bırak;
+  baz miktarının hatırlanması; yazdırma/paylaşma; maliyet hesabı (kg fiyatı K2'de gösterilmez).
+
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği
 - [x] Bileşenler: renk kutucuğu, reçete satırı, pigment satırı, boş durum, hata durumu, yükleniyor durumu
-- [ ] Her ekranın metin tabanlı yerleşim taslağı — ana sayfa + alt menü, sekme boş durumları, pigment ekranları (bölüm 7) ve Ayarlar + baz malzeme ekranları (bölüm 8) yapıldı; reçete detay, reçete formu, fotoğraf ekle, renk bul, içe/dışa aktar (K5) ekran geldikçe eklenecek
+- [ ] Her ekranın metin tabanlı yerleşim taslağı — ana sayfa + alt menü, sekme boş durumları, pigment ekranları (bölüm 7) Ayarlar + baz malzeme ekranları (bölüm 8) ve reçete listesi/formu/detayı (bölüm 9) yapıldı; fotoğraf ekle, renk bul, içe/dışa aktar (K5) ekran geldikçe eklenecek
 - [x] Uygulama simgesi (`assets/ikon/`)
 - [ ] Koyu tema (sonraki sürüm)
