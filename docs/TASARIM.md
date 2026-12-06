@@ -1445,7 +1445,7 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 | --- | --- | --- | --- | --- |
 | Reçete detay (K3 hâli) | `/receteler/:id` | Sekme dalı | Reçeteyi okumak | (yok) · ikincil "Fotoğraf ekle" |
 | Kaynak seçimi | — (alt sayfa, yalnız iOS) | Detayın üstünde | Kamera mı galeri mi | Liste öğesine dokunmak |
-| Fotoğraf ekle (4 adım) | `/receteler/:id/fotograf-ekle` | Kök (alt menü yok) | Fotoğraftan rengi çıkarmak | `FilledButton` "Devam" → son adımda "Kaydet" |
+| Fotoğraf ekle (3 adım) | `/receteler/:id/fotograf-ekle` | Kök (alt menü yok) | Fotoğraftan rengi çıkarmak | `FilledButton` "Devam" → son adımda "Kaydet" |
 | Fotoğraf detay | `/receteler/:id/fotograflar/:fotoId` | Sekme dalı | Fotoğrafı ve ölçülen bölgeyi görmek | (yok) · ikincil "Ana fotoğraf yap" |
 
 - Yeni `Yollar`: `fotografEkle(id)`, `fotografDetay(id, fotoId)` (`Uri.encodeComponent`).
@@ -1454,14 +1454,16 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 
 **Temel kararlar (grafiker, 2026-12-06):**
 
-1. **Sihirbaz, tek sayfa, dört adım:** Numune bölgesi → Beyaz kare → Gri kare → Sonuç ve kaydet. Her adımda tek talimat, tek `FilledButton`.
+1. **Sihirbaz, tek sayfa, üç adım:** Numune bölgesi → Zemin → Sonuç ve kaydet. Her adımda tek talimat, tek `FilledButton`.
+   (2026-12-06 güncellemesi, KARARLAR "Fotoğraf düzeni (Furkan)": eski beyaz kare + gri kare adımları kaldırıldı; iki kareli yöntem kodda kalır, arayüzde yoktur.)
    Adımlar ayrı rota değildir (tek rota, iç durum); AppBar geri oku bir önceki adıma döner.
 2. **Bölge seçimi = sabit oranlı kare kutu.** Kullanıcı kutuyu sürükler ya da fotoğrafa dokunarak kutunun merkezini oraya getirir.
    Boyut üç seçenekli (`SegmentedButton`: Küçük / Orta / Büyük). **Yakınlaştırma (pinch/zoom) yok**, köşe tutamacı yok, serbest dikdörtgen yok.
    Gerekçe: tek parmakla yapılabilir, klavye ve ekran okuyucuyla aynı modele dönüştürülebilir, hatalı (çok ince) bölge oluşmaz.
-3. **Referans kartı atlanabilir.** Eski fotoğraflarda kart yok; atlamak arşivi engellememeli. Atlanırsa sonuç **"Düzeltmesiz"** diye işaretlenir
+3. **Referans = fotoğrafın zemini (tek referans).** Çekim düzeni: beyaz tonlu numuneler **gri**, diğerleri **beyaz** zemin üzerinde çekilir.
+   Kullanıcı zemin türünü seçer ve numuneden uzak boş zemine bir kez dokunur; ayrı referans kartı yoktur.
+   **Atlanabilir:** eski fotoğraflarda bilinen zemin olmayabilir; atlamak arşivi engellememeli. Atlanırsa sonuç **"Düzeltmesiz"** diye işaretlenir
    (`duzeltme_bilgisi` = `{"v":1,"yontem":"yok"}`) ve bu bilgi sonuçta, detayda ve fotoğraf detayında **yazıyla** gösterilir.
-   Beyaz ve gri **ikisi birlikte ya da hiçbiri**: yalnız beyazla düzeltme yok.
 4. **Foto L\*a\*b\* her yerde "Foto L\*a\*b\* (yaklaşık)" etiketiyle** gösterilir. Cihaz L\*a\*b\* K3'te hiçbir ekranda gösterilmez
    (alan boş; Faz 1). İki değer aynı satırda, aynı kutuda, aynı başlık altında asla yer almaz.
 5. **Reçetenin ilk fotoğrafı otomatik ana fotoğraftır** (`recete.ana_fotograf_id`). Sonrakiler için son adımda "Ana fotoğraf yap" anahtarı (varsayılan kapalı).
@@ -1478,7 +1480,7 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 │ └────────────────────────────────────────┘ │
 │ Foto L*a*b* (yaklaşık)                    │  bodySmall onSurfaceVariant
 │ L* 42,1 · a* 3,2 · b* −28,0               │  bodyLarge, tabularFigures
-│ Düzeltmesiz: referans kartı kullanılmadı. │  yalnız düzeltmesizse, bodySmall
+│ Düzeltmesiz                               │  yalnız düzeltmesizse, bodySmall
 │ ↕ 16                                      │
 │ Lacivert Mat / TPR · Deneme / kart …      │  (9.6 ile aynı)
 │ Pigmentler … Toplam …                     │  (9.6 ile aynı)
@@ -1490,8 +1492,9 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 │ └────┘ └────┘ └────┘                      │
 │ ↕ 12                                      │
 │ [📷 Fotoğraf ekle]                         │  OutlinedButton.icon
-│ İpucu: numuneyi referans kartıyla, gün    │  bodySmall onSurfaceVariant
-│ ışığında ve gölgesiz çekin.               │
+│ İpucu: beyaz tonlu numuneyi gri, diğer-   │  bodySmall onSurfaceVariant
+│ lerini beyaz zemin üzerinde çekin. Her    │  (fotografIpucu, 10.5)
+│ çekimde aynı zemin ve aynı ışık; flaş yok.│
 │ ↕ 24                                      │
 │ Bilgiler …                                │  (9.6 ile aynı)
 │ Arşivle …                                 │  (9.6 ile aynı)
@@ -1501,7 +1504,7 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 - **Renk kutusu:** ana fotoğraf varsa ve `foto_l/a/b` doluysa: dolgu = Foto L\*a\*b\* → sRGB (D65; gamut dışı değerler 0–255'e kırpılır), **160 px**,
   `renkAilesiRengiNotu` **gösterilmez**. Altında 8 px ile iki satır: `bodySmall` `onSurfaceVariant` "Foto L\*a\*b\* (yaklaşık)" ve
   `bodyLarge` "L\* 42,1 · a\* 3,2 · b\* −28,0" (1 ondalık, virgül, eksi için "−" U+2212, `tabularFigures`).
-  Ana fotoğraf düzeltmesizse üçüncü satır `bodySmall` "Düzeltmesiz: referans kartı kullanılmadı." Bu satır 4.1'deki "Fotoğraftan (yaklaşık)" etiketinin yerini alır.
+  Ana fotoğraf düzeltmesizse üçüncü satır `bodySmall` "Düzeltmesiz" (`duzeltmesiz`). Zemine göre düzeltilmişse satır yoktur (detay kısa kalsın). Bu satır 4.1'deki "Fotoğraftan (yaklaşık)" etiketinin yerini alır.
 - Ana fotoğraf yoksa 9.6 aynen geçerlidir (96 px, renk ailesi rengi ve notu).
 - **Fotoğraflar bölümü** "Pigmentler" ile "Bilgiler" arasındadır (4.1'deki "renk kutusunun altında tam genişlik fotoğraf" kuralı kaldırıldı: detay kısa kalsın, fotoğraf şeritte).
   - Başlık `titleMedium` "Fotoğraflar (n)", `header: true`. Arşivlenen fotoğraflar sayılmaz ve gösterilmez (öneri 10.6).
@@ -1531,7 +1534,7 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 ┌──────────────────────────────────────────┐
 │ ← AppBar: "Fotoğraf ekle"                 │  kök gezgin, alt menü yok
 ├──────────────────────────────────────────┤
-│ Adım 1 / 4                                │  bodySmall onSurfaceVariant
+│ Adım 1 / 3                                │  bodySmall onSurfaceVariant
 │ Numune bölgesini seçin                    │  titleMedium, header
 │ Kutuyu numunenin düz ve gölgesiz bir      │  bodyLarge onSurfaceVariant
 │ yerine taşıyın.                           │  (en çok 2 satır)
@@ -1554,11 +1557,11 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
   Fotoğraf alanı en az 240 px yüksekliktedir; ekran daha kısaysa (1,3× yazı, yatay telefon) gövde kaydırılır, fotoğraf alanı 240 px'te kalır.
   Kaydırma ile sürükleme çakışmasın diye fotoğraf alanındaki dikey sürükleme kaydırmaya **verilmez**.
 - Üst blok (adım, başlık, talimat) her adımda aynı yerde; yalnız metin değişir. Adım geçişinde animasyon yok.
-- Alt çubuk (`KaydetCubugu` biçimi): sağda `FilledButton` ("Devam" / son adımda "Kaydet"); solunda gerekirse tek `TextButton` (10.5'te "Referans kartı yok").
-  "Devam" koşul sağlanmadıysa pasiftir (Adım 2–3'te nokta seçilmeden).
+- Alt çubuk (`KaydetCubugu` biçimi): sağda `FilledButton` ("Devam" / son adımda "Kaydet"); solunda gerekirse tek `TextButton` (10.5'te "Referans yok").
+  "Devam" koşul sağlanmadıysa pasiftir (Adım 2'de zemin türü seçilip zemine dokunulmadan).
 - **Geri:** AppBar geri oku / sistem geri hareketi önceki adıma döner. Adım 1'de geri → `OnayDiyalogu`
   "Fotoğraf eklenmeden çıkılsın mı?" / "Seçtiğiniz fotoğraf ve bölge kaydedilmeyecek." / "Vazgeç" (varsayılan odak) · "Çık". (Web sekme kapatma: 7'deki `onExit` kalıbı.)
-- **Seçim işaretleri** (kutu ve noktalar) her renkli zeminde görünsün diye çift çizgi: içte 2 px `#FFFFFF`, dışta 1 px `#1C1C1E` (`onSurface`). Başka renk kullanılmaz.
+- **Seçim işaretleri** (kutu ve zemin dairesi) her renkli zeminde görünsün diye çift çizgi: içte 2 px `#FFFFFF`, dışta 1 px `#1C1C1E` (`onSurface`). Başka renk kullanılmaz.
 - Geniş ekran: içerik 640 px'te ortalı; fotoğraf alanı en çok 640 × 640.
 
 ### 10.4 Adım 1 — Numune bölgesi
@@ -1590,41 +1593,56 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
   Uyarı satırı `Semantics(liveRegion: true)`; ikon yok, yalnız metin, `onSurfaceVariant` (hata değil).
 - "Devam" bu adımda hep açıktır (varsayılan kutu zaten bir seçimdir).
 
-### 10.5 Adım 2 ve 3 — Referans kartı (beyaz, sonra gri)
+### 10.5 Adım 2 — Zemin (tek referans)
 
 | Adım | Başlık | Talimat |
 | --- | --- | --- |
-| 2 / 4 | Beyaz kareye dokunun | Fotoğraftaki referans kartının beyaz karesine dokunun. |
-| 3 / 4 | Gri kareye dokunun | Şimdi aynı kartın gri karesine dokunun. |
+| 2 / 3 | Zemine dokunun | Zemin türünü seçin, sonra numuneden uzakta boş zemine dokunun. |
 
 ```
 │ ┌ fotoğraf alanı ───────────────────────┐ │
 │ │      ┌─┐ (numune kutusu, ince, soluk)  │ │  Adım 1'in kutusu: yalnız 1 px dış çizgi
-│ │   (◎) Beyaz                            │ │  dokunulan nokta: 24 px halka + etiket
+│ │                    ( ◯ ) Zemin         │ │  dokunulan yer: örnek dairesi + etiket
 │ └────────────────────────────────────────┘ │
 │ ↕ 12                                      │
-│ ┌──┐ Seçilen nokta                        │  48 px kutucuk + bodyLarge
+│ Zemin türü [Beyaz zemin | Gri zemin]      │  SegmentedButton, 48 px, başta seçili yok
+│ Beyaz tonlu numuneler gri zeminde,        │  bodySmall onSurfaceVariant (zeminIpucu)
+│ diğerleri beyaz zeminde çekilir.          │
+│ ↕ 12                                      │
+│ ┌──┐ Seçilen zemin                        │  48 px kutucuk + bodyLarge
 │ └──┘                                      │
+│ Zemin çok parlak. …                       │  yalnız hata varsa, error, bodySmall
 │ [⌨ Düğmelerle taşı]                        │
 ├──────────────────────────────────────────┤
-│ [Referans kartı yok]          [ Devam ]   │  TextButton · FilledButton
+│ [Referans yok]                [ Devam ]   │  TextButton · FilledButton
 ```
 
-- Dokunma noktayı koyar; yeniden dokunmak taşır (sürükleme de olur). Örnek alanı nokta çevresinde sabit: kısa kenarın %3'ü çapında daire.
-  İşaret: 24 px halka (10.3'teki çift çizgi) ve sağında `labelMedium` "Beyaz" / "Gri" etiketi (yarı saydam `surface` zeminli).
-  Adım 3'te beyaz işaret de soluk (yalnız dış çizgi) görünür kalır.
-- Nokta konulana kadar "Devam" pasif; altında `bodySmall` yoktur, talimat yeterlidir. Önizleme kutusu nokta yokken 4.1'in "renk yok" biçimindedir.
-- **Kontrol (Adım 3'te "Devam"a basınca):** gri noktanın parlaklığı beyazınkinden düşük değilse ya da beyaz nokta çok koyuysa (ör. L\* < 60; eşik renk modülü önerisi)
-  satır içinde `error` renginde `bodySmall`: "Seçtiğiniz noktalar beyaz ve gri karelere benzemiyor. Lütfen yeniden seçin." (`referansUyumsuz`),
-  Adım 2'ye dönülmez, kullanıcı noktaları düzeltir (geri okuyla beyaza dönebilir). Beyaz kare doymuşsa (kanal ≥ 250): "Beyaz kare çok parlak. Işığı azaltıp yeniden çekin ya da referans kartını atlayın." (`beyazCokParlak`).
-- **"Referans kartı yok"** (Adım 2 ve 3'te): `OnayDiyalogu` değil, doğrudan Adım 4'e geçer; varsa konulan beyaz/gri noktalar silinir. Sonuç düzeltmesiz işaretlenir.
-  Adım 4'ten geri gelinirse Adım 3 değil Adım 2 açılır (kartsız yol).
-- Kaydedilen (`duzeltme_bilgisi`, B13): `{"v":1,"yontem":"beyaz_gri","beyaz":{x,y,rgb},"gri":{x,y,rgb}}` ya da `{"v":1,"yontem":"yok"}`.
+- **Zemin türü:** `SegmentedButton` (tek seçim, `emptySelectionAllowed: true`), segmentler yalnız metin: "Beyaz zemin" / "Gri zemin".
+  **Varsayılan yok; kullanıcı her fotoğrafta seçer** (grafiker kararı). Gerekçe: yanlış tür sessizce büyük renk hatası üretir
+  (gri zemin "beyaz" sayılırsa numune koyulaşır, beyaz zemin "gri" sayılırsa açılır ve ikincisini eşikler yakalamaz);
+  "son kullanılan" ise kalıcı bir ayar ve onu açıklayan metin gerektirir, beyaz/gri numuneler sırayla girildiğinde de yanlış seçimi öne çıkarır.
+  Tek dokunuşluk ek iş, hatasız veriden ucuzdur. Altındaki ipucu satırı her zaman görünür.
+- **Zemine dokunma:** dokunma örnek noktasını koyar; yeniden dokunmak taşır (sürükleme de olur). Sıra serbesttir: önce tür ya da önce dokunma.
+  Örnek alanı nokta çevresinde **daire, çapı fotoğrafın kısa kenarının %6'sı** (KARARLAR K3). İşaret bu daire, gerçek boyutunda çizilir
+  (ekranda en az 24 px), 10.3'teki çift çizgiyle; sağında `labelMedium` "Zemin" etiketi (yarı saydam `surface` zeminli).
+  Daire fotoğrafın dışına taşmaz (merkez kenara yapışır).
+- **Önizleme:** 48 × 48 `RenkKutucugu` + `bodyLarge` "Seçilen zemin"; nokta yokken 4.1'in "renk yok" biçimi.
+- **"Devam":** zemin türü seçilip zemine dokunulmadan pasif (ek açıklama yok, talimat yeterli).
+- **Kontrol ("Devam"a basınca, `tekReferansKur`):** hata varsa adım geçmez, satır içinde `error` renginde `bodySmall`, `Semantics(liveRegion: true)`:
+  - `zeminCokParlak` (zemin örneğinde kanal ≥ 250 ya da doymuş piksel > %5): "Zemin çok parlak. Parlamayan bir yere dokunun ya da ışığı azaltıp yeniden çekin."
+  - `zeminCokKoyu` (beyaz zemin L\* < 60, gri zemin L\* < 20 ya da bir kanal neredeyse sıfır): "Zemin, seçtiğiniz türe göre çok koyu. Zemin türünü kontrol edin ya da gölgesiz bir yere dokunun."
+  - Hata satırı kullanıcı noktayı taşıyınca ya da türü değiştirince kaybolur. Hata hâlinde "Referans yok" ile düzeltmesiz devam her zaman mümkündür.
+- **"Referans yok"** (`TextButton`, ≥ 48): `OnayDiyalogu` değil, doğrudan Adım 3'e geçer; seçilen tür ve nokta silinir. Sonuç "Düzeltmesiz" işaretlenir.
+  Adım 3'ten geri gelinirse Adım 2 boş açılır.
+- **Çekim ipucu** (`fotografIpucu`, 10.1'deki "Fotoğraf ekle" altında; sihirbazda tekrar edilmez):
+  "İpucu: beyaz tonlu numuneyi gri, diğerlerini beyaz zemin üzerinde çekin. Her çekimde aynı zemin malzemesini ve aynı ışığı kullanın; flaş kullanmayın."
+- Kaydedilen (`duzeltme_bilgisi`, B13 v1): `{"v":1,"yontem":"beyaz_zemin","zemin":{x,y,rgb}}`, `{"v":1,"yontem":"gri_zemin","zemin":{x,y,rgb}}` ya da `{"v":1,"yontem":"yok"}`.
+  İki kareli `referans` yöntemi arayüzden üretilmez (modülde kalır).
 
-### 10.6 Adım 4 — Sonuç ve kaydet
+### 10.6 Adım 3 — Sonuç ve kaydet
 
 ```
-│ Adım 4 / 4                                │
+│ Adım 3 / 3                                │
 │ Sonucu kontrol edin                       │  titleMedium, header
 │ ↕ 12                                      │
 │ ┌────────────────────────────────────────┐ │
@@ -1636,9 +1654,11 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 │ a*   3,2                                  │  değer sağa yaslı, tabularFigures
 │ b* −28,0                                  │
 │ ↕ 8                                       │
-│ Referans kartıyla düzeltildi.             │  bodySmall onSurfaceVariant
-│ (ya da) Düzeltmesiz: referans kartı       │
-│ kullanılmadı. Renk daha az güvenilir.     │
+│ Beyaz zemine göre düzeltildi              │  bodySmall onSurfaceVariant
+│ (ya da) Gri zemine göre düzeltildi        │
+│ (ya da) Düzeltmesiz                       │
+│         Zemin referansı kullanılmadı;     │  yalnız düzeltmesizse ikinci satır
+│         renk daha az güvenilir.           │
 │ ↕ 16                                      │
 │ [Ana fotoğraf yap              (  ●) ]    │  SwitchListTile ≥ 56, yalnız 2.+ fotoğrafta
 │ ↕ 8                                       │
@@ -1649,6 +1669,8 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 ```
 
 - Fotoğraf bu adımda gösterilmez (kutu ve sayılar ana iş). Kutunun rengi = düzeltilmiş Foto L\*a\*b\* → sRGB.
+- **Düzeltme etiketi** (sonuç, fotoğraf detayı; 10.1'de yalnız düzeltmesizde): `beyaz_zemin` → "Beyaz zemine göre düzeltildi", `gri_zemin` → "Gri zemine göre düzeltildi",
+  `yok` → "Düzeltmesiz". Arayüzün üretmediği `referans` kaydı okunursa "Referans kartıyla düzeltildi". Renk değil yazı; ikon yok.
 - Reçetenin ilk fotoğrafıysa anahtar yerine `bodySmall` "Bu, reçetenin ana fotoğrafı olacak." (`ilkFotografAna`).
 - **Kaydet:** `KaydetCubugu` bekleme hâli → başarılı: sihirbaz kapanır, detaya dönülür (`pop`), SnackBar "Fotoğraf eklendi." (`fotografEklendi`).
   Ana yapıldıysa detaydaki renk kutusu hemen yeni rengi gösterir. Hata: SnackBar "Fotoğraf kaydedilemedi. Lütfen tekrar deneyin." (`fotografKaydedilemedi`), adımda kalınır.
@@ -1662,12 +1684,12 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 ├──────────────────────────────────────────┤
 │ ┌────────────────────────────────────────┐ │
 │ │  [fotoğraf, contain] + numune kutusu   │ │  en çok 640 × 480; kutu ve noktalar
-│ │  + Beyaz / Gri işaretleri              │ │  10.3'teki çizgiyle, salt okunur
+│ │  + zemin dairesi ("Zemin")             │ │  10.3'teki çizgiyle, salt okunur
 │ └────────────────────────────────────────┘ │
 │ ↕ 16                                      │
 │ ┌──┐ Foto L*a*b* (yaklaşık)               │  48 px kutucuk + bodySmall
 │ └──┘ L* 42,1 · a* 3,2 · b* −28,0          │  bodyLarge
-│ Referans kartıyla düzeltildi.             │  bodySmall onSurfaceVariant
+│ Beyaz zemine göre düzeltildi              │  bodySmall onSurfaceVariant (10.6 etiketi)
 │ Çekim tarihi   06.12.2026                 │  9.6 "Bilgiler" satır biçimi
 │ ↕ 24                                      │
 │ Ana fotoğraf                              │  ana ise: bodyLarge + check_circle_outline
@@ -1679,7 +1701,7 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 
 - Ana iş bakmak; `FilledButton` yok. "Ana fotoğraf yap" (`Icons.star_outline`) onaysız → SnackBar "Ana fotoğraf değişti." (`anaFotografDegisti`), buton yerine "Ana fotoğraf" satırı gelir.
   Hata: "Ana fotoğraf değiştirilemedi. Lütfen tekrar deneyin."
-- Bölgeyi/noktaları sonradan değiştirmek **yok** (K3). Yanlış ölçülen fotoğraf yeniden eklenir (gerekirse ana yapılır).
+- Bölgeyi/zemin noktasını sonradan değiştirmek **yok** (K3). Yanlış ölçülen fotoğraf yeniden eklenir (gerekirse ana yapılır).
 - Fotoğraf büyütme (tam ekran, zoom) yok.
 
 ### 10.8 Fotoğrafı kaldırma — PROJE MÜDÜRÜ KARARI GEREKİR
@@ -1715,62 +1737,69 @@ Hata metinlerinde teknik ayrıntı (MIME, istisna) yok. Seçici iptali hata değ
 
 ### 10.10 Erişilebilirlik ve klavye
 
-- **Bölge ve nokta seçiminin sürüklemesiz yolu** (zorunlu, iOS VoiceOver ve web klavyesi için):
+- **Bölge ve zemin noktası seçiminin sürüklemesiz yolu** (zorunlu, iOS VoiceOver ve web klavyesi için):
   - Fotoğraf alanı odaklanabilir (`Focus`, odakta 2 px `primary` çerçeve). Ok tuşları kutuyu/noktayı kısa kenarın **%2**'si, Shift + ok **%10**'u kadar taşır.
-    Adım 2–3'te nokta yokken ilk ok basışı noktayı merkeze koyar. Enter = "Devam".
-  - `Semantics`: Adım 1 etiketi "Numune bölgesi. Yatayda yüzde <x>, dikeyde yüzde <y>. Boyut <Orta>." Adım 2–3: "Beyaz kare noktası, <konulmadı / yatayda yüzde x, dikeyde yüzde y>".
+    Adım 2'de nokta yokken ilk ok basışı noktayı merkeze koyar. Enter = "Devam" (pasifse etkisiz).
+  - `Semantics`: Adım 1 etiketi "Numune bölgesi. Yatayda yüzde <x>, dikeyde yüzde <y>. Boyut <Orta>." Adım 2: "Zemin noktası, <konulmadı / yatayda yüzde x, dikeyde yüzde y>".
     `customSemanticsActions`: "Yukarı taşı", "Aşağı taşı", "Sola taşı", "Sağa taşı" (her biri %2). Değişince yeni konum duyurulur.
   - **"Düğmelerle taşı"** (`TextButton.icon(Icons.keyboard_outlined)`): dokununca altında 2 × 2 düğme ızgarası açılır/kapanır:
     `OutlinedButton.icon` "Yukarı" (`arrow_upward`), "Aşağı" (`arrow_downward`), "Sola" (`arrow_back`), "Sağa" (`arrow_forward`); her biri 48 px, metinli.
     Açıkken düğmenin metni "Düğmeleri gizle". Varsayılan kapalı (sade ekran). Sihirbaz boyunca açık/kapalı durumu korunur.
-- Önizleme kutucuğu: "Seçilen bölgenin rengi" / "Seçilen nokta" (renk adı yok; ekran okuyucuya L\*a\*b\* Adım 4'te okunur).
-- Adım üst bloğu: "Adım 2 / 4" + başlık birlikte okunur (`MergeSemantics`); adım değişince odak başlığa taşınır.
+- Adım 2 sırası (odak/okuma): talimat → fotoğraf alanı → "Zemin türü" `SegmentedButton` (segmentler "Beyaz zemin, seçili/seçili değil") → ipucu satırı → önizleme → hata satırı → "Düğmelerle taşı".
+  Hata satırı `liveRegion` ile kendiliğinden okunur. "Devam" pasifken ekran okuyucu "devre dışı" der; neyin eksik olduğu talimatta yazılıdır.
+- Önizleme kutucuğu: "Seçilen bölgenin rengi" / "Seçilen zemin" (renk adı yok; ekran okuyucuya L\*a\*b\* Adım 3'te okunur).
+- Adım üst bloğu: "Adım 2 / 3" + başlık birlikte okunur (`MergeSemantics`); adım değişince odak başlığa taşınır.
 - Sonuç: "Foto L\*a\*b\* yaklaşık: L yıldız 42,1; a yıldız 3,2; b yıldız eksi 28,0" (eksi işareti "eksi" okunsun diye ayrı etiket).
 - Şerit öğesi: `button`, "Fotoğraf <sıra>, <GG.AA.YYYY>[, ana fotoğraf]", ipucu "Aç".
 - Fotoğraf detayındaki görsel: "Numune fotoğrafı, işaretli bölgeyle"; dekoratif değildir ama değerler metin olarak altında olduğu için ek açıklama gerekmez.
-- Dokunma alanları: şerit öğesi 96; alt sayfa öğeleri ≥ 56; `SegmentedButton` 48; yön düğmeleri 48; "Referans kartı yok" ≥ 48; anahtar satırı ≥ 56.
+- Dokunma alanları: şerit öğesi 96; alt sayfa öğeleri ≥ 56; `SegmentedButton` (kutu boyutu, zemin türü) 48; yön düğmeleri 48; "Referans yok" ≥ 48; anahtar satırı ≥ 56.
 - 1,3× yazı: talimat 2 satırı aşabilir (kesilmez), fotoğraf alanı 240 px'in altına inmez, gövde kaydırılır; L\*a\*b\* satırı detayda iki satıra bölünebilir.
 
 ### 10.11 Yeni metinler (`Metinler`)
 
 **Yeniden kullanılanlar:** `vazgec`, `cik`, `kaydet`, `kaydediliyor`, `geriAl`, `ac`, `tarih`, `recetelereDon` (yerine aşağıdaki `receteyeDon`).
 **Değişen:** 4.1'deki "Fotoğraftan (yaklaşık)" kullanılmaz; yerine `fotoLabBaslik`.
+**Kaldırılan (2026-12-06, zemin tek referans):** `adimBeyaz*`, `adimGri*`, `secilenNokta`, `beyazEtiket`, `griEtiket`, `referansUyumsuz`, `beyazCokParlak`,
+`referansKartiYok`, `noktaEtiketi`, `noktaKonulmadi`, `duzeltildi`.
 
 | Sabit | Metin |
 | --- | --- |
 | `fotograflar(n)` | Fotoğraflar (n) |
 | `fotografYok` | Henüz fotoğraf yok. |
 | `fotografEkle` | Fotoğraf ekle |
-| `fotografIpucu` | İpucu: numuneyi referans kartıyla, gün ışığında ve gölgesiz çekin. |
+| `fotografIpucu` | İpucu: beyaz tonlu numuneyi gri, diğerlerini beyaz zemin üzerinde çekin. Her çekimde aynı zemin malzemesini ve aynı ışığı kullanın; flaş kullanmayın. |
 | `anaRozet` | Ana |
 | `kameraIleCek` / `galeridenSec` | Kamera ile çek / Galeriden seç |
 | `fotografHazirlaniyor` | Fotoğraf hazırlanıyor |
 | `adim(n, toplam)` | Adım n / toplam |
 | `adimBolgeBaslik` / `adimBolgeTalimat` | Numune bölgesini seçin / Kutuyu numunenin düz ve gölgesiz bir yerine taşıyın. |
-| `adimBeyazBaslik` / `adimBeyazTalimat` | Beyaz kareye dokunun / Fotoğraftaki referans kartının beyaz karesine dokunun. |
-| `adimGriBaslik` / `adimGriTalimat` | Gri kareye dokunun / Şimdi aynı kartın gri karesine dokunun. |
+| `adimZeminBaslik` / `adimZeminTalimat` | Zemine dokunun / Zemin türünü seçin, sonra numuneden uzakta boş zemine dokunun. |
+| `zeminTuru` / `beyazZemin` / `griZemin` | Zemin türü / Beyaz zemin / Gri zemin |
+| `zeminIpucu` | Beyaz tonlu numuneler gri zeminde, diğerleri beyaz zeminde çekilir. |
 | `adimSonucBaslik` | Sonucu kontrol edin |
 | `devam` | Devam |
 | `kutuBoyutu` / `kucuk` / `orta` / `buyuk` | Kutu boyutu / Küçük / Orta / Büyük |
 | `secilenBolgeRengi` / `duzeltmedenOnce` | Seçilen bölgenin rengi / (düzeltmeden önce) |
-| `secilenNokta` | Seçilen nokta |
-| `beyazEtiket` / `griEtiket` | Beyaz / Gri |
+| `secilenZemin` | Seçilen zemin |
+| `zeminEtiket` | Zemin (fotoğraftaki işaret) |
 | `bolgeCokParlak` | Bu bölge çok parlak. Parlamayan bir yer seçin ya da yeniden çekin. |
 | `bolgeKarisik` | Bölgede farklı renkler var. Düz bir alan seçin. |
-| `referansUyumsuz` | Seçtiğiniz noktalar beyaz ve gri karelere benzemiyor. Lütfen yeniden seçin. |
-| `beyazCokParlak` | Beyaz kare çok parlak. Işığı azaltıp yeniden çekin ya da referans kartını atlayın. |
-| `referansKartiYok` | Referans kartı yok |
+| `zeminCokParlak` | Zemin çok parlak. Parlamayan bir yere dokunun ya da ışığı azaltıp yeniden çekin. |
+| `zeminCokKoyu` | Zemin, seçtiğiniz türe göre çok koyu. Zemin türünü kontrol edin ya da gölgesiz bir yere dokunun. |
+| `referansYok` | Referans yok |
 | `dugmelerleTasi` / `dugmeleriGizle` | Düğmelerle taşı / Düğmeleri gizle |
 | `yukari` / `asagi` / `sola` / `saga` | Yukarı / Aşağı / Sola / Sağa |
 | `yukariTasi` / `asagiTasi` / `solaTasi` / `sagaTasi` | Yukarı taşı / Aşağı taşı / Sola taşı / Sağa taşı |
 | `bolgeEtiketi(x, y, boyut)` | Numune bölgesi. Yatayda yüzde x, dikeyde yüzde y. Boyut <boyut>. |
-| `noktaEtiketi(ad, x, y)` / `noktaKonulmadi(ad)` | <ad> kare noktası, yatayda yüzde x, dikeyde yüzde y / <ad> kare noktası, konulmadı |
+| `zeminNoktaEtiketi(x, y)` / `zeminNoktaKonulmadi` | Zemin noktası, yatayda yüzde x, dikeyde yüzde y / Zemin noktası, konulmadı |
 | `fotoLabBaslik` | Foto L\*a\*b\* (yaklaşık) |
 | `fotoLabDeger(l, a, b)` | L\* <l> · a\* <a> · b\* <b> |
 | `fotoLabEtiketi(l, a, b)` | Foto L\*a\*b\* yaklaşık: L yıldız <l>; a yıldız <a>; b yıldız <b> ("−" → "eksi") |
-| `duzeltildi` | Referans kartıyla düzeltildi. |
-| `duzeltmesiz` | Düzeltmesiz: referans kartı kullanılmadı. |
-| `duzeltmesizUyari` | Düzeltmesiz: referans kartı kullanılmadı. Renk daha az güvenilir. |
+| `beyazZemineGoreDuzeltildi` | Beyaz zemine göre düzeltildi |
+| `griZemineGoreDuzeltildi` | Gri zemine göre düzeltildi |
+| `referansKartiylaDuzeltildi` | Referans kartıyla düzeltildi (yalnız eski `referans` kaydı okunursa) |
+| `duzeltmesiz` | Düzeltmesiz |
+| `duzeltmesizUyari` | Zemin referansı kullanılmadı; renk daha az güvenilir. |
 | `anaFotografYap` | Ana fotoğraf yap |
 | `anaFotograf` | Ana fotoğraf |
 | `ilkFotografAna` | Bu, reçetenin ana fotoğrafı olacak. |
@@ -1809,11 +1838,12 @@ dosya okunamadı `broken_image_outlined`; bulunamadı `search_off`.
 - Yakınlaştırma/kaydırma (pinch/zoom), serbest dikdörtgen, çokgen/fırça bölge, birden çok bölge ortalaması.
 - Fotoğraf kırpma, döndürme, filtre, parlaklık ayarı; tam ekran fotoğraf görüntüleyici.
 - Kaydedilmiş fotoğrafta bölgeyi/referansı sonradan değiştirme; Foto L\*a\*b\*'i elle düzeltme.
-- Uygulama içi kamera ekranı (vizör, kart hizalama kılavuzu); web'de ayrı kamera akışı.
-- Otomatik referans kartı bulma, otomatik numune bulma.
+- Uygulama içi kamera ekranı (vizör, hizalama kılavuzu); web'de ayrı kamera akışı.
+- Arayüzde iki kareli (beyaz + gri kart) düzeltme; zemin türünü hatırlama/varsayılan; otomatik zemin türü tahmini.
+- Otomatik zemin bulma, otomatik numune bulma.
 - Cihaz L\*a\*b\* girişi veya gösterimi (Faz 1); fotoğraf paylaşma/dışa aktarma (K5 CSV dışında).
 - Arşivlenen fotoğraflar listesi (10.8 kabul edilse bile).
-- "Renk bul"daki fotoğraf akışı (K4; Adım 1–4 orada yeniden kullanılacak, kaydetmeden).
+- "Renk bul"daki fotoğraf akışı (K4; Adım 1–3 orada yeniden kullanılacak, kaydetmeden).
 
 ## Yapılacak (grafiker)
 
