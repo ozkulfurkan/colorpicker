@@ -11,6 +11,8 @@
 
 ## Furkan'dan beklenenler
 
+- [ ] **Spektrofotometre (Faz 1):** Henüz yok, alınması düşünülüyor. Seçerken: bilgisayar/telefon bağlantısı (Bluetooth/USB) ve geliştirici arayüzü (SDK) olan, spektral veri (400–700 nm) verebilen bir model tercih edilmeli. Kalibrasyon merdivenleri için gerekli.
+- [ ] **Arşiv:** En az 200 renk girilecek (K5 CSV içe aktarma + her reçeteye fotoğraf). Öneri motorunun kalitesi aynı bazdaki fotoğraflı reçete sayısına bağlı.
 - [x] **Referans:** Furkan beyaz tonlar için gri, diğer renkler için beyaz arka plan kullanacak (zemin tek referans olarak kullanılır, KARARLAR).
 - [ ] **İzinli alan adları (artık acil değil):** 2026-12-06 (3) oturumunda Flutter SDK ve paketler indirilebildi; izin zaten açık görünüyor, Sorun tekrar ederse: claude.ai → Ayarlar → Capabilities altında `storage.googleapis.com`, `pub.dev`, `pub.dartlang.org` izinli olmalı.
 - [ ] **Bulut senkronizasyon (sonra):** Servis seçimi Furkan'da Supabase seçildi (2026-12-06, ücretsiz planla başlanır: 500 MB veritabanı, 1 GB dosya, 1 hafta kullanılmazsa duraklar, otomatik yedek yok). Fotoğraflar yüklenmeden önce küçültülmeli (K3); hesap bulut senkronizasyon fazında açılacak. Faz 0 yerel veritabanıyla ilerler.
