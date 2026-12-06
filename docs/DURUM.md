@@ -11,7 +11,7 @@
 
 ## Furkan'dan beklenenler
 
-- [ ] **Referans kartı:** Fotoğraflarda kullanılacak beyaz/gri referans kartının marka/modeli (gerçek L*a*b* değerleri için). Yoksa varsayılan (beyaz L*95, gri L*50) ile devam edilir.
+- [x] **Referans:** Furkan beyaz tonlar için gri, diğer renkler için beyaz arka plan kullanacak (zemin tek referans olarak kullanılır, KARARLAR).
 - [ ] **İzinli alan adları (artık acil değil):** 2026-12-06 (3) oturumunda Flutter SDK ve paketler indirilebildi; izin zaten açık görünüyor, Sorun tekrar ederse: claude.ai → Ayarlar → Capabilities altında `storage.googleapis.com`, `pub.dev`, `pub.dartlang.org` izinli olmalı.
 - [ ] **Bulut senkronizasyon (sonra):** Servis seçimi Furkan'da Supabase seçildi (2026-12-06, ücretsiz planla başlanır: 500 MB veritabanı, 1 GB dosya, 1 hafta kullanılmazsa duraklar, otomatik yedek yok). Fotoğraflar yüklenmeden önce küçültülmeli (K3); hesap bulut senkronizasyon fazında açılacak. Faz 0 yerel veritabanıyla ilerler.
 - [x] **Apple hesabı:** Furkan'ın Apple hesabı var (2026-12-06). Uygulama yayınlayabildiğini teyit etti (Apple Developer Program üyeliği var).
