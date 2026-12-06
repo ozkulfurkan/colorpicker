@@ -14,8 +14,8 @@ import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
 /// (`normallestir`, `kalemleriDenetle`, `bazMalzemeyiDenetle`; sözleşme
 /// testi `test/veri/recete_deposu_test.dart`).
 ///
-/// Fark: `izle` yalnız bu deponun değişikliklerinde yeni liste yayar;
-/// pigmentin stok/arşiv değişikliği bir sonraki yayına kadar görünmez.
+/// `izle` / `arsivIzle` pigment ve baz malzeme değişikliklerinde de yeni
+/// liste yayar (B-304).
 class BellekReceteDeposu implements ReceteDeposu {
   BellekReceteDeposu({
     required PigmentDeposu pigmentler,
@@ -48,12 +48,54 @@ class BellekReceteDeposu implements ReceteDeposu {
     return [for (final r in secilen) await _detay(r)];
   }
 
-  Stream<List<ReceteDetayi>> _izle(bool arsivli) async* {
-    if (izleHatasi) throw StateError('test: izle hatası');
-    yield await _liste(arsivli);
-    await for (final _ in _degisti.stream) {
-      yield await _liste(arsivli);
+  /// İlk listeyi, sonra bu depo, pigment deposu ya da baz deposu her
+  /// değiştiğinde yeni listeyi yayar (B-304; Drift deposu gibi). Yayınlar
+  /// sırayla hesaplanır; abonelik bitince kaynak akışlar da kapanır.
+  Stream<List<ReceteDetayi>> _izle(bool arsivli) {
+    late final StreamController<List<ReceteDetayi>> denetci;
+    final abonelikler = <StreamSubscription<Object?>>[];
+    var sira = Future<void>.value();
+
+    void yay() {
+      sira = sira.then((_) async {
+        try {
+          final liste = await _liste(arsivli);
+          if (!denetci.isClosed) denetci.add(liste);
+        } catch (hata, iz) {
+          if (!denetci.isClosed) denetci.addError(hata, iz);
+        }
+      });
     }
+
+    denetci = StreamController<List<ReceteDetayi>>(
+      onListen: () {
+        if (izleHatasi) {
+          denetci
+            ..addError(StateError('test: izle hatası'))
+            ..close();
+          return;
+        }
+        yay();
+        abonelikler
+          ..add(_degisti.stream.listen((_) => yay()))
+          // İlk yayın (mevcut durum) atlanır; yalnız değişiklikler.
+          ..add(
+            _pigmentDeposu
+                .izle(arsivlilerDahil: true)
+                .skip(1)
+                .listen((_) => yay()),
+          )
+          ..add(
+            _bazDeposu.izle(arsivlilerDahil: true).skip(1).listen((_) => yay()),
+          );
+      },
+      onCancel: () async {
+        for (final abonelik in abonelikler) {
+          await abonelik.cancel();
+        }
+      },
+    );
+    return denetci.stream;
   }
 
   @override
@@ -122,9 +164,10 @@ class BellekReceteDeposu implements ReceteDeposu {
   @override
   Future<ReceteDetayi> guncelle(String id, ReceteGirdisi girdi) async {
     if (kayitHatasi) throw StateError('test: kayıt hatası');
-    final g = girdi.normallestir();
+    // Önce kayıt aranır, sonra girdi doğrulanır (B-301).
     final eski = _receteler[id];
     if (eski == null) throw KayitBulunamadiHatasi();
+    final g = girdi.normallestir();
     _kodBosMu(g.kod, haricId: id);
     bazMalzemeyiDenetle(
       await _bazDeposu.getir(g.bazMalzemeId),

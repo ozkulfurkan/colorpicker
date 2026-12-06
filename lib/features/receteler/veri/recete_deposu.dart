@@ -23,7 +23,8 @@ abstract interface class ReceteDeposu {
 
   /// Reçetenin başlığını değiştirir ve kalemlerini [girdi]'dekilerle
   /// değiştirir (listede olmayan kalem kalkar). Önce kayıt aranır: yoksa
-  /// `KayitBulunamadiHatasi`; sonra `ekle` ile aynı kurallar. Reçetede zaten
+  /// (girdi geçersiz olsa bile) `KayitBulunamadiHatasi`; sonra `ekle` ile
+  /// aynı kurallar. Reçetede zaten
   /// olan arşivli pigment ve seçili arşivli baz malzeme kalabilir.
   Future<ReceteDetayi> guncelle(String id, ReceteGirdisi girdi);
 

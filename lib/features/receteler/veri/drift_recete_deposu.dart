@@ -128,6 +128,12 @@ class DriftReceteDeposu implements ReceteDeposu {
 
   @override
   Future<ReceteDetayi> guncelle(String id, ReceteGirdisi girdi) async {
+    // Sözleşme: önce kayıt aranır, sonra girdi doğrulanır (B-301). Silme
+    // olmadığı için işlem dışındaki bu arama yeterlidir; işlem içindeki
+    // arama eski baz ve kalemleri okumak içindir.
+    final kayit = await (_db.select(_r)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (kayit == null) throw KayitBulunamadiHatasi();
     final g = girdi.normallestir();
     final simdi = _simdi();
     await _benzersiz(g.kod, () {

@@ -302,9 +302,46 @@ void main() {
             throwsA(isA<KayitBulunamadiHatasi>()),
           );
         },
-        skip: 'B-301: normallestir() kayıt aramasından önce çalışıyor; '
-            'ReceteDeposu.guncelle belgesiyle çelişiyor',
       );
+
+      test(
+          'B-304: izle ve arsivIzle pigment stoğu, pigment arşivi ve baz adı '
+          'değişince yeniden yayılır', () async {
+        await o.receteler.ekle(
+          _girdi('R001', baz.id, kalemler: [_k(mavi, 1)]),
+        );
+        final arsivdeki = await o.receteler.ekle(
+          _girdi('R002', baz.id, kalemler: [_k(beyaz, 1)]),
+        );
+        await o.receteler.arsivle(arsivdeki.recete.id);
+
+        final etkin = expectLater(
+          o.receteler.izle().map(
+                (l) => '${l.single.bazMalzeme.ad}/'
+                    '${l.single.kalemler.single.pigment.stokta}/'
+                    '${l.single.kalemler.single.pigment.arsivlendi}',
+              ),
+          emitsThrough('Yeni ad/false/true'),
+        );
+        final arsiv = expectLater(
+          o.receteler.arsivIzle().map((l) => l.single.yapilabilir),
+          emitsInOrder([true, emitsThrough(false)]),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await o.pigmentler.stokDegistir(mavi.id, stokta: false);
+        await o.pigmentler.stokDegistir(beyaz.id, stokta: false);
+        await o.pigmentler.arsivle(mavi.id);
+        await o.bazlar.guncelle(
+          baz.id,
+          BazMalzemeGirdisi(
+            kod: 'BZ',
+            ad: 'Yeni ad',
+            tip: BazMalzemeTipi.diger,
+          ),
+        );
+        await etkin;
+        await arsiv;
+      });
     });
   });
 

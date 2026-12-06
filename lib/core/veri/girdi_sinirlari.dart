@@ -30,6 +30,12 @@ abstract final class GirdiSinirlari {
 
   /// phr; 0'dan büyük olmalı.
   static const double oranPhrEnCok = 1000;
+
+  /// Formda oranın (phr) en çok ondalık basamak sayısı.
+  static const int oranPhrOndalikEnCok = 3;
+
+  /// Formda numune kalınlığının (mm) en çok ondalık basamak sayısı.
+  static const int numuneKalinligiOndalikEnCok = 2;
 }
 
 /// Normalleştirilmiş kodda izinli karakterler: `A-Z 0-9 - _ .`
