@@ -23,7 +23,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Şema kararları: backend raporundaki B1–B11 (renk_ailesi, kimlik tipi, zaman damgaları, phr→gram tanımı vb.) `docs/KARARLAR.md`'ye
 - [x] Veritabanı şeması: pigment, baz_malzeme (+ göç altyapısı, drift web wasm: sqlite3.wasm + drift_worker.js)
 - [x] Pigment listesi, stok anahtarı, ekle/düzenle/arşivle formu
-- [ ] Baz malzeme listesi (Ayarlar içinde), varsayılan 5 kayıt
+- [x] Baz malzeme listesi (Ayarlar içinde), varsayılan 5 kayıt
 - [ ] Testler (backend + UI), tester turu
 
 ## K2 – Reçeteler
