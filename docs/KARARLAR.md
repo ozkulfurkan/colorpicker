@@ -4,6 +4,7 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-06 | Dependabot (G-302): açık ana sürüm PR'ları (#4 Riverpod 3, #5 go_router 18, #6 drift_flutter 0.3.1) birleştirilmez; K2 sonrası ayrı "bağımlılık yükseltme" görevi: önce drift ailesi birlikte (worker/wasm SHA'ları ve G-206 temizliği dahil), sonra Riverpod 3, sonra go_router 18. Dependabot PR'ı birleşmeden önce güncel `develop` üstünde CI'dan yeniden geçer. #3 (checkout v7.0.1) yeniden tabanlanıp yeşilse birleştirilebilir | K2 kodu Riverpod 3'te kalkan API'yi kullanıyor; bilinen açık kapatmıyorlar, acil değil | Proje müdürü |
 | 2026-12-06 | "< 0,01 g" sınırı B7'deki gibi 0 < gram < 0,01; TASARIM 9.6 buna uyduruldu | Gerçek değer 0,01'den azsa "0,01 g" yazmak yanıltır | Proje müdürü |
 | 2026-12-06 | Reçete detay notları: depo `tekIzle(id)` ile tek reçeteyi canlı izler (stok/arşiv değişince güncel); pigment hem arşivde hem stokta yoksa "arşivde" yazılır; baz miktarı alanı yalnız rakam, virgül, nokta, eksi kabul eder; arşivleme "Geri al" mesajı ana ScaffoldMessenger'da | Yazılımcı raporu, K2 detay | Proje müdürü |
 | 2026-12-06 | Reçete formu notları: depo arşivli pigment kalemini `ArsivliPigmentHatasi` (GecersizVeriHatasi alt türü) ile reddeder, form 9.5.3 mesajını kodla gösterir; TASARIM 9.8'deki `kalemTekrar` metni `Metinler.kalemTekrarFormu` adını aldı (ad doluydu); sahte reçete deposu akış iptalini beklemez, pigment/baz akış hatalarını yok sayar | Yazılımcı raporu, K2 formu | Proje müdürü |

@@ -35,6 +35,10 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi
 - [ ] Testler, tester turu
 
+## K2½ – Bakım (K2 birleşmesinden sonra)
+
+- [ ] Bağımlılık yükseltme: drift ailesi (+ worker/wasm SHA, G-206), Riverpod 3, go_router 18 (G-302)
+
 ## K3 – Fotoğraf ve Foto L\*a\*b\*
 
 - [ ] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
