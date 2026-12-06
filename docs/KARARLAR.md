@@ -4,6 +4,8 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-06 | "< 0,01 g" sınırı B7'deki gibi 0 < gram < 0,01; TASARIM 9.6 buna uyduruldu | Gerçek değer 0,01'den azsa "0,01 g" yazmak yanıltır | Proje müdürü |
+| 2026-12-06 | Reçete detay notları: depo `tekIzle(id)` ile tek reçeteyi canlı izler (stok/arşiv değişince güncel); pigment hem arşivde hem stokta yoksa "arşivde" yazılır; baz miktarı alanı yalnız rakam, virgül, nokta, eksi kabul eder; arşivleme "Geri al" mesajı ana ScaffoldMessenger'da | Yazılımcı raporu, K2 detay | Proje müdürü |
 | 2026-12-06 | Reçete formu notları: depo arşivli pigment kalemini `ArsivliPigmentHatasi` (GecersizVeriHatasi alt türü) ile reddeder, form 9.5.3 mesajını kodla gösterir; TASARIM 9.8'deki `kalemTekrar` metni `Metinler.kalemTekrarFormu` adını aldı (ad doluydu); sahte reçete deposu akış iptalini beklemez, pigment/baz akış hatalarını yok sayar | Yazılımcı raporu, K2 formu | Proje müdürü |
 | 2026-12-06 | Şema v2 uygulama notları: yabancı anahtarlar ham SQL kısıtı olarak yazılır (bu SDK'da `.references()` üreticide sessizce düşüyor); enum CHECK listeleri sabit metin, enum'a değer eklemek yeni şema sürümü + göç ister (testli); tüm göç adımları tek transaction; göç adımı 1 tabloları güncel tanımdan kurar, v3'te sabit v2 biçimine çevrilmeli; `recete.renk_ailesi` zorunlu; güncellemede kalan kalem kimliğini korur; reçete modelinde `cihaz_*` yok, güncelleme `ana_fotograf_id`'ye dokunmaz | Yazılımcı raporu, şema v2 | Proje müdürü |
 | 2026-12-06 | Gram gösteriminde binlik ayırıcı yok ("1234,50 g"), TASARIM 9 ile aynı; `recete_hesaplari` reçete detay görevinde buna çevrilir | Girdi alanındaki "1.000" ile karışmasın; tek biçim | Proje müdürü |

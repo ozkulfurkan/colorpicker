@@ -1282,8 +1282,8 @@ Zamanlama 7.4 ile aynı (ilk "Kaydet"ten sonra yazdıkça). Hatalı ilk alana ka
     - miktar girilmemişse: yalnız `bodyLarge` "<phr> phr";
     - girilmişse: üstte `titleSmall` "<gram> g", altında `bodySmall` `onSurfaceVariant` "<phr> phr".
   - phr gösterimi: girildiği gibi en kısa ondalık, virgüllü ("1,25", "2,5").
-  - **Gram (B7):** `gram = phr × baz_g / 100`; her zaman 2 ondalık ("12,50 g"); 0 < gram < 0,005 yuvarlanınca 0 olacaksa **"< 0,01 g"**
-    (kural: yuvarlanmış değer 0,00 ise ve gram > 0 → "< 0,01 g"). Binlik ayırıcı yok (karar 6).
+  - **Gram (B7):** `gram = phr × baz_g / 100`; her zaman 2 ondalık ("12,50 g"); 0 < gram < 0,01 ise **"< 0,01 g"**
+    (KARARLAR B7; 0,007 g de "< 0,01 g" yazılır). Binlik ayırıcı yok (karar 6).
 - **Toplam satırı:** üstünde 1 px ayırıcı; sol `titleSmall` "Toplam pigment (<n>)", sağ gram (girildiyse) + "<toplam phr> phr" (3 ondalığa kadar).
   Toplam gram, yuvarlanmamış gramların toplamı yuvarlanarak bulunur (satırların yuvarlanmış toplamı değil).
   Miktar girildiyse altında `bodyLarge` satır "Toplam karışım" — "<baz + toplam pigment> g" (2 ondalık): tartımda kabın toplam ağırlığı için.
