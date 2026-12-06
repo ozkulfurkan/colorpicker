@@ -62,6 +62,30 @@ abstract final class Metinler {
   static const String isiDayanimiSinirDisi =
       'Isı dayanımı 0 ile 500 °C arasında olmalı.';
 
+  // Reçete verisi (K2; KARARLAR v2 şeması)
+  static const String renkAdi = 'Renk adı';
+  static const String musteri = 'Müşteri';
+  static const String renkAdiBos = 'Renk adı boş olamaz.';
+  static const String numuneKalinligiSinirDisi =
+      'Numune kalınlığı 0’dan büyük ve en çok 50 mm olmalı.';
+  static const String oranPhrSinirDisi =
+      'Pigment oranı 0’dan büyük ve en çok 1.000 phr olmalı.';
+  static String kalemTekrar(String pigmentKod) => pigmentKod.isEmpty
+      ? 'Aynı pigment reçetede iki kez var. Lütfen birini kaldırın.'
+      : '“$pigmentKod” pigmenti reçetede iki kez var. '
+          'Lütfen birini kaldırın.';
+  static const String pigmentBulunamadi =
+      'Seçilen pigment bulunamadı. Lütfen listeden yeniden seçin.';
+  static String arsivliPigmentEklenemez(String kod) =>
+      '“$kod” arşivde; yeni reçete kalemi olarak eklenemez.';
+  static const String bazMalzemeBulunamadi =
+      'Seçilen baz malzeme bulunamadı. Lütfen listeden yeniden seçin.';
+  static String arsivliBazMalzemeSecilemez(String kod) =>
+      '“$kod” baz malzemesi arşivde; reçetede seçilemez.';
+
+  /// Gram listesinde 0,01 g altı değerler (B7).
+  static const String gramCokAz = '< 0,01 g';
+
   // Pigment listesi ve arşiv (docs/TASARIM.md 7.1–7.3)
   static const String yeniPigment = 'Yeni pigment';
   static const String pigmentiDuzenle = 'Pigmenti düzenle';
@@ -243,6 +267,12 @@ abstract final class Metinler {
         PigmentTipi.masterbatch => 'Masterbatch',
         PigmentTipi.pasta => 'Pasta',
         PigmentTipi.boya => 'Boya',
+      };
+
+  static String receteDurumuAdi(ReceteDurumu durum) => switch (durum) {
+        ReceteDurumu.onayli => 'Onaylı',
+        ReceteDurumu.deneme => 'Deneme',
+        ReceteDurumu.iptal => 'İptal',
       };
 
   static String bazMalzemeTipiAdi(BazMalzemeTipi tip) => switch (tip) {

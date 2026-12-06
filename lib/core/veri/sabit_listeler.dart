@@ -36,3 +36,10 @@ enum BazMalzemeTipi {
   tpu,
   diger,
 }
+
+/// Reçetenin durumu (B8). Yeni reçete `deneme` ile başlar.
+enum ReceteDurumu {
+  onayli,
+  deneme,
+  iptal,
+}

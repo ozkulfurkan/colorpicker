@@ -29,7 +29,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K2 – Reçeteler
 
-- [ ] Şema: recete, recete_kalem
+- [x] Şema: recete, recete_kalem
 - [ ] Reçete listesi + arama + filtreler (baz, renk ailesi, "şu an yapılabilir")
 - [ ] Reçete formu: başlık + pigment kalemleri
 - [ ] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi

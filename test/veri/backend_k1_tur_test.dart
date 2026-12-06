@@ -52,13 +52,15 @@ Future<Object?> _sonuc(Future<Object?> gelecek) async {
   }
 }
 
-/// Göç altyapısını denemek için şema sürümü 2 olan, göç adımı TANIMLANMAMIŞ
-/// veritabanı.
-class _IkinciSurum extends Veritabani {
-  _IkinciSurum([super.baglanti]);
+/// Göç altyapısını denemek için şema sürümü bir sonraki (göç adımı
+/// TANIMLANMAMIŞ) sürüm olan veritabanı. v1'den açılınca v1 → v2 adımı
+/// çalışır, v2 → v3 adımı hata verir; ikisi tek işlemde olduğu için v1
+/// aynen kalmalı.
+class _SonrakiSurum extends Veritabani {
+  _SonrakiSurum([super.baglanti]);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => super.schemaVersion + 1;
 }
 
 Future<int> _kullaniciSurumu(Veritabani db) async {
@@ -178,12 +180,18 @@ void main() {
       addTearDown(() => klasor.deleteSync(recursive: true));
       final dosya = File('${klasor.path}/goc.sqlite');
 
+      // v1 dosyası: güncel şemadan v2'de gelen reçete tabloları çıkarılır
+      // (v1 = yalnız pigment + baz_malzeme; goc_test SchemaVerifier ile
+      // birebir denetler).
       final v1 = Veritabani(NativeDatabase(dosya));
       await DriftPigmentDeposu(v1).ekle(_girdi('P001'));
+      await v1.customStatement('DROP TABLE recete_kalem');
+      await v1.customStatement('DROP TABLE recete');
+      await v1.customStatement('PRAGMA user_version = 1');
       expect(await _kullaniciSurumu(v1), 1);
       await v1.close();
 
-      final v2 = _IkinciSurum(NativeDatabase(dosya));
+      final v2 = _SonrakiSurum(NativeDatabase(dosya));
       await expectLater(
         v2.select(v2.pigmentTablosu).get(),
         throwsA(
@@ -196,10 +204,29 @@ void main() {
         // Açılış başarısız olduğu için kapanış hatası önemsiz.
       }
 
-      // Başarısız göç sonrası v1 veritabanı aynen açılır, veri kaybolmaz.
+      // Başarısız göç tek işlemde geri alınır: dosya hâlâ v1, reçete
+      // tabloları yarım kalmadı.
+      final ham = Veritabani(
+        NativeDatabase(
+          dosya,
+          setup: (vt) {
+            expect(vt.userVersion, 1);
+            final tablolar = vt
+                .select("SELECT name FROM sqlite_master WHERE type = 'table' "
+                    "AND name LIKE 'recete%'")
+                .map((s) => s['name'])
+                .toList();
+            expect(tablolar, isEmpty);
+          },
+        ),
+      );
+      await ham.customSelect('SELECT 1').get();
+      await ham.close();
+
+      // Güncel kod v1 dosyasını v2'ye göçürür, veri kaybolmaz.
       final yeniden = Veritabani(NativeDatabase(dosya));
       addTearDown(yeniden.close);
-      expect(await _kullaniciSurumu(yeniden), 1);
+      expect(await _kullaniciSurumu(yeniden), yeniden.schemaVersion);
       final liste = await DriftPigmentDeposu(yeniden).listele();
       expect(liste.map((p) => p.kod), ['P001']);
       expect(await _satirSayisi(yeniden, 'baz_malzeme'), 5);
@@ -214,7 +241,9 @@ void main() {
 
         final ilk = Veritabani(NativeDatabase(dosya));
         expect(await _satirSayisi(ilk, 'baz_malzeme'), 5);
-        await ilk.customStatement('PRAGMA user_version = 2');
+        await ilk.customStatement(
+          'PRAGMA user_version = ${ilk.schemaVersion + 1}',
+        );
         await ilk.close();
 
         final eski = Veritabani(NativeDatabase(dosya));
@@ -403,10 +432,13 @@ void main() {
       expect(ham.read<String>('g'), endsWith('Z'));
     });
 
-    test('Mikrosaniye hassasiyeti korunur', () async {
+    test('Zaman milisaniyeye kırpılır (B-207)', () async {
       simdi = DateTime.utc(2026, 12, 6, 9, 0, 0, 123, 456);
       final p = await pigmentler.ekle(_girdi('P001'));
-      expect((await pigmentler.getir(p.id))!.olusturmaZamani, simdi);
+      expect(
+        (await pigmentler.getir(p.id))!.olusturmaZamani,
+        DateTime.utc(2026, 12, 6, 9, 0, 0, 123),
+      );
     });
 
     test('Baz malzeme güncellenince güncelleme zamanı ilerler',
@@ -433,17 +465,25 @@ void main() {
     test(
       'Metin olarak saklanan zamanlar SQL ORDER BY ile kronolojik sıralanır',
       () async {
+        // Kırpılmadan B ".123400Z" A ".123Z"den önce sıralanırdı ('4' < 'Z').
         simdi = DateTime.utc(2026, 12, 6, 9, 0, 0, 123);
         await pigmentler.ekle(_girdi('A'));
         simdi = DateTime.utc(2026, 12, 6, 9, 0, 0, 123, 400);
         await pigmentler.ekle(_girdi('B'));
+        simdi = DateTime.utc(2026, 12, 6, 9, 0, 0, 124, 100);
+        await pigmentler.ekle(_girdi('C'));
         final satirlar = await db
-            .customSelect('SELECT kod FROM pigment ORDER BY olusturma_zamani')
+            .customSelect(
+              'SELECT kod, olusturma_zamani AS z FROM pigment '
+              'ORDER BY olusturma_zamani, kod',
+            )
             .get();
-        expect(satirlar.map((s) => s.read<String>('kod')), ['A', 'B']);
+        expect(satirlar.map((s) => s.read<String>('kod')), ['A', 'B', 'C']);
+        // Kesir hanesi her zaman üç basamak: "…00.123Z".
+        for (final s in satirlar) {
+          expect(s.read<String>('z'), matches(RegExp(r'\.\d{3}Z$')));
+        }
       },
-      skip: 'B-207: ISO metnin kesir hanesi değişken uzunlukta '
-          '(".123Z" / ".123400Z"); metin sıralaması kronolojiyi bozuyor',
     );
   });
 
@@ -517,11 +557,12 @@ void main() {
   group('Hata eşleme', () {
     test('benzersizKodIle: başka hatalar aynen geçer', () async {
       await expectLater(
-        benzersizKodIle('P001', () async => throw StateError('başka')),
+        benzersizKodIle('pigment', 'P001', () async => throw StateError('başka')),
         throwsA(isA<StateError>()),
       );
       await expectLater(
         benzersizKodIle(
+          'pigment',
           'P001',
           () async => throw GecersizVeriHatasi('geçersiz'),
         ),
@@ -567,12 +608,10 @@ void main() {
             );
         await ekle('P001');
         await expectLater(
-          benzersizKodIle('P002', () => ekle('P002')),
+          benzersizKodIle('pigment', 'P002', () => ekle('P002')),
           throwsA(isNot(isA<KodZatenVarHatasi>())),
         );
       },
-      skip: 'B-205: benzersizlikIhlaliMi her "UNIQUE constraint failed" '
-          'hatasını (pigment.id dahil) kod çakışması sayıyor',
     );
   });
 
@@ -739,7 +778,8 @@ void main() {
           throwsA(anything),
         );
       },
-      skip: 'B-206: textEnum sütunlarında CHECK yok; tek bozuk satır '
+      skip: 'B-206 (eski tablolar): pigment/baz_malzeme textEnum sütunlarında '
+          'CHECK yok (recete/recete_kalem v2 ile var); tek bozuk satır '
           '(ileride CSV/senkronizasyon) bütün listeyi düşürür',
     );
   });

@@ -1,0 +1,222 @@
+import 'dart:async';
+
+import 'package:renk_recetesi/core/veri/kimlik.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/core/veri/zaman.dart';
+import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
+import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
+import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
+import 'package:renk_recetesi/features/receteler/veri/recete.dart';
+import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
+
+/// Bellekte çalışan sahte [ReceteDeposu]. Pigment ve baz malzeme bilgisini
+/// verilen depolardan okur; doğrulama kuralları gerçek depoyla aynıdır
+/// (`normallestir`, `kalemleriDenetle`, `bazMalzemeyiDenetle`; sözleşme
+/// testi `test/veri/recete_deposu_test.dart`).
+///
+/// Fark: `izle` yalnız bu deponun değişikliklerinde yeni liste yayar;
+/// pigmentin stok/arşiv değişikliği bir sonraki yayına kadar görünmez.
+class BellekReceteDeposu implements ReceteDeposu {
+  BellekReceteDeposu({
+    required PigmentDeposu pigmentler,
+    required BazMalzemeDeposu bazlar,
+    DateTime Function()? saat,
+  })  : _pigmentDeposu = pigmentler,
+        _bazDeposu = bazlar,
+        _saat = saat ?? DateTime.now;
+
+  final PigmentDeposu _pigmentDeposu;
+  final BazMalzemeDeposu _bazDeposu;
+  final DateTime Function() _saat;
+  final Map<String, Recete> _receteler = {};
+  final Map<String, List<_Kalem>> _kalemler = {};
+  final StreamController<void> _degisti = StreamController<void>.broadcast();
+
+  /// `true` ise `izle` / `arsivIzle` hata ile biter.
+  bool izleHatasi = false;
+
+  /// `true` ise `ekle` / `guncelle` beklenmeyen hata atar.
+  bool kayitHatasi = false;
+
+  DateTime _simdi() => milisaniyeyeKirp(_saat());
+
+  Future<List<ReceteDetayi>> _liste(bool arsivli) async {
+    final secilen = _receteler.values
+        .where((r) => r.arsivlendi == arsivli)
+        .toList()
+      ..sort((a, b) => a.kod.compareTo(b.kod));
+    return [for (final r in secilen) await _detay(r)];
+  }
+
+  Stream<List<ReceteDetayi>> _izle(bool arsivli) async* {
+    if (izleHatasi) throw StateError('test: izle hatası');
+    yield await _liste(arsivli);
+    await for (final _ in _degisti.stream) {
+      yield await _liste(arsivli);
+    }
+  }
+
+  @override
+  Stream<List<ReceteDetayi>> izle() => _izle(false);
+
+  @override
+  Stream<List<ReceteDetayi>> arsivIzle() => _izle(true);
+
+  @override
+  Future<ReceteDetayi?> getir(String id) async {
+    final r = _receteler[id];
+    return r == null ? null : _detay(r);
+  }
+
+  Future<ReceteDetayi> _detay(Recete r) async {
+    final baz = await _bazDeposu.getir(r.bazMalzemeId);
+    final kalemler = <ReceteKalemi>[];
+    for (final k in _kalemler[r.id] ?? const <_Kalem>[]) {
+      kalemler.add(
+        ReceteKalemi(
+          id: k.id,
+          pigment: (await _pigmentDeposu.getir(k.pigmentId))!,
+          oranPhr: k.oranPhr,
+          sira: k.sira,
+        ),
+      );
+    }
+    return ReceteDetayi(recete: r, bazMalzeme: baz!, kalemler: kalemler);
+  }
+
+  Future<Map<String, Pigment>> _pigmentler(
+    List<ReceteKalemGirdisi> kalemler,
+  ) async {
+    final sonuc = <String, Pigment>{};
+    for (final k in kalemler) {
+      final p = await _pigmentDeposu.getir(k.pigmentId);
+      if (p != null) sonuc[p.id] = p;
+    }
+    return sonuc;
+  }
+
+  void _kodBosMu(String kod, {String? haricId}) {
+    for (final r in _receteler.values) {
+      if (r.kod == kod && r.id != haricId) throw KodZatenVarHatasi(kod);
+    }
+  }
+
+  @override
+  Future<ReceteDetayi> ekle(ReceteGirdisi girdi) async {
+    if (kayitHatasi) throw StateError('test: kayıt hatası');
+    final g = girdi.normallestir();
+    _kodBosMu(g.kod);
+    bazMalzemeyiDenetle(await _bazDeposu.getir(g.bazMalzemeId));
+    kalemleriDenetle(g.kalemler, await _pigmentler(g.kalemler));
+    final simdi = _simdi();
+    final id = yeniKimlik();
+    _receteler[id] = _yeni(id, g, simdi, simdi, arsivlendi: false);
+    _kalemler[id] = [
+      for (final (sira, k) in g.kalemler.indexed)
+        _Kalem(yeniKimlik(), k.pigmentId, k.oranPhr, sira),
+    ];
+    _degisti.add(null);
+    return (await getir(id))!;
+  }
+
+  @override
+  Future<ReceteDetayi> guncelle(String id, ReceteGirdisi girdi) async {
+    if (kayitHatasi) throw StateError('test: kayıt hatası');
+    final g = girdi.normallestir();
+    final eski = _receteler[id];
+    if (eski == null) throw KayitBulunamadiHatasi();
+    _kodBosMu(g.kod, haricId: id);
+    bazMalzemeyiDenetle(
+      await _bazDeposu.getir(g.bazMalzemeId),
+      eskiBazId: eski.bazMalzemeId,
+    );
+    final eskiKalemler = _kalemler[id] ?? const <_Kalem>[];
+    kalemleriDenetle(
+      g.kalemler,
+      await _pigmentler(g.kalemler),
+      eskiPigmentIdleri: {for (final k in eskiKalemler) k.pigmentId},
+    );
+    final eskiByPigment = {for (final k in eskiKalemler) k.pigmentId: k};
+    _receteler[id] = _yeni(
+      id,
+      g,
+      eski.olusturmaZamani,
+      _simdi(),
+      arsivlendi: eski.arsivlendi,
+      anaFotografId: eski.anaFotografId,
+    );
+    _kalemler[id] = [
+      for (final (sira, k) in g.kalemler.indexed)
+        _Kalem(
+          eskiByPigment[k.pigmentId]?.id ?? yeniKimlik(),
+          k.pigmentId,
+          k.oranPhr,
+          sira,
+        ),
+    ];
+    _degisti.add(null);
+    return (await getir(id))!;
+  }
+
+  @override
+  Future<void> arsivle(String id) async => _arsivDegistir(id, true);
+
+  @override
+  Future<void> arsivdenCikar(String id) async => _arsivDegistir(id, false);
+
+  void _arsivDegistir(String id, bool arsivlendi) {
+    final r = _receteler[id];
+    if (r == null) throw KayitBulunamadiHatasi();
+    _receteler[id] = Recete(
+      id: r.id,
+      kod: r.kod,
+      renkAdi: r.renkAdi,
+      renkAilesi: r.renkAilesi,
+      bazMalzemeId: r.bazMalzemeId,
+      numuneKalinligiMm: r.numuneKalinligiMm,
+      durum: r.durum,
+      musteri: r.musteri,
+      tarih: r.tarih,
+      notlar: r.notlar,
+      arsivlendi: arsivlendi,
+      anaFotografId: r.anaFotografId,
+      olusturmaZamani: r.olusturmaZamani,
+      guncellemeZamani: _simdi(),
+    );
+    _degisti.add(null);
+  }
+
+  static Recete _yeni(
+    String id,
+    ReceteGirdisi g,
+    DateTime olusturma,
+    DateTime guncelleme, {
+    required bool arsivlendi,
+    String? anaFotografId,
+  }) =>
+      Recete(
+        id: id,
+        kod: g.kod,
+        renkAdi: g.renkAdi,
+        renkAilesi: g.renkAilesi,
+        bazMalzemeId: g.bazMalzemeId,
+        numuneKalinligiMm: g.numuneKalinligiMm,
+        durum: g.durum,
+        musteri: g.musteri,
+        tarih: g.tarih,
+        notlar: g.notlar,
+        arsivlendi: arsivlendi,
+        anaFotografId: anaFotografId,
+        olusturmaZamani: olusturma,
+        guncellemeZamani: guncelleme,
+      );
+}
+
+class _Kalem {
+  _Kalem(this.id, this.pigmentId, this.oranPhr, this.sira);
+
+  final String id;
+  final String pigmentId;
+  final double oranPhr;
+  final int sira;
+}

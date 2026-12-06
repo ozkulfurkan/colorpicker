@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
+import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 
@@ -15,7 +16,8 @@ class DriftPigmentDeposu implements PigmentDeposu {
   final Veritabani _db;
   final DateTime Function() _saat;
 
-  DateTime _simdi() => _saat().toUtc();
+  /// Şu an, UTC ve milisaniyeye kırpılmış (B-207).
+  DateTime _simdi() => milisaniyeyeKirp(_saat());
 
   Selectable<Pigment> _sorgu({required bool arsivlilerDahil}) {
     final sorgu = _db.select(_db.pigmentTablosu);
@@ -23,7 +25,7 @@ class DriftPigmentDeposu implements PigmentDeposu {
       sorgu.where((t) => t.arsivlendi.equals(false));
     }
     sorgu.orderBy([(t) => OrderingTerm.asc(t.kod)]);
-    return sorgu.map(_modele);
+    return sorgu.map(satirdan);
   }
 
   @override
@@ -39,7 +41,7 @@ class DriftPigmentDeposu implements PigmentDeposu {
     final satir = await (_db.select(_db.pigmentTablosu)
           ..where((t) => t.id.equals(id)))
         .getSingleOrNull();
-    return satir == null ? null : _modele(satir);
+    return satir == null ? null : satirdan(satir);
   }
 
   @override
@@ -47,7 +49,7 @@ class DriftPigmentDeposu implements PigmentDeposu {
     final g = girdi.normallestir();
     final id = yeniKimlik();
     final simdi = _simdi();
-    await benzersizKodIle(g.kod, () {
+    await benzersizKodIle('pigment', g.kod, () {
       return _db.transaction(() async {
         await _kodBosMu(g.kod);
         await _db.into(_db.pigmentTablosu).insert(
@@ -74,7 +76,7 @@ class DriftPigmentDeposu implements PigmentDeposu {
   @override
   Future<Pigment> guncelle(String id, PigmentGirdisi girdi) async {
     final g = girdi.normallestir();
-    await benzersizKodIle(g.kod, () {
+    await benzersizKodIle('pigment', g.kod, () {
       return _db.transaction(() async {
         await _kodBosMu(g.kod, haricId: id);
         await _yaz(
@@ -132,7 +134,8 @@ class DriftPigmentDeposu implements PigmentDeposu {
     return pigment;
   }
 
-  static Pigment _modele(PigmentSatiri s) => Pigment(
+  /// Drift satırını modele çevirir (reçete deposu da kullanır).
+  static Pigment satirdan(PigmentSatiri s) => Pigment(
         id: s.id,
         kod: s.kod,
         ad: s.ad,

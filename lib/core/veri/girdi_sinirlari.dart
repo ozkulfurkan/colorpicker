@@ -20,6 +20,16 @@ abstract final class GirdiSinirlari {
   /// °C, tam sayı.
   static const int isiEnAz = 0;
   static const int isiEnCok = 500;
+
+  /// Reçete (K2).
+  static const int renkAdiEnCok = 80;
+  static const int musteriEnCok = 80;
+
+  /// mm; 0'dan büyük olmalı.
+  static const double numuneKalinligiEnCok = 50;
+
+  /// phr; 0'dan büyük olmalı.
+  static const double oranPhrEnCok = 1000;
 }
 
 /// Normalleştirilmiş kodda izinli karakterler: `A-Z 0-9 - _ .`
@@ -65,6 +75,24 @@ String? isiDayanimiDenetle(int? isi) {
   if (isi == null) return null;
   if (isi < GirdiSinirlari.isiEnAz || isi > GirdiSinirlari.isiEnCok) {
     return Metinler.isiDayanimiSinirDisi;
+  }
+  return null;
+}
+
+/// Numune kalınlığı (mm): sonlu, 0 < kalınlık ≤ 50. `null` geçerlidir.
+String? numuneKalinligiDenetle(double? mm) {
+  if (mm == null) return null;
+  // NaN karşılaştırmaları yanlıştır; `!(mm > 0)` NaN'ı da yakalar.
+  if (!(mm > 0) || !mm.isFinite || mm > GirdiSinirlari.numuneKalinligiEnCok) {
+    return Metinler.numuneKalinligiSinirDisi;
+  }
+  return null;
+}
+
+/// Pigment oranı (phr): sonlu, 0 < oran ≤ 1000.
+String? oranPhrDenetle(double oran) {
+  if (!(oran > 0) || !oran.isFinite || oran > GirdiSinirlari.oranPhrEnCok) {
+    return Metinler.oranPhrSinirDisi;
   }
   return null;
 }

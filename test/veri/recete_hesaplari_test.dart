@@ -1,0 +1,119 @@
+// Reçete hesapları (B5, B7, "boş reçete" kararı): toplam phr, pigment
+// sayısı, "yapılabilir", phr → gram ve gram gösterimi.
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/features/receteler/veri/recete.dart';
+import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
+
+import '../yardimcilar/bellek_baz_malzeme_deposu.dart';
+import '../yardimcilar/bellek_pigment_deposu.dart';
+
+ReceteKalemi _kalem(
+  String kod,
+  double phr, {
+  bool stokta = true,
+  bool arsivlendi = false,
+  int sira = 0,
+}) =>
+    ReceteKalemi(
+      id: 'k-$kod',
+      pigment: ornekPigment(kod: kod, stokta: stokta, arsivlendi: arsivlendi),
+      oranPhr: phr,
+      sira: sira,
+    );
+
+void main() {
+  group('Toplam phr ve pigment sayısı', () {
+    test('Boş reçete: toplam 0, pigment sayısı 0', () {
+      expect(toplamPhrHesapla(const []), 0);
+      expect(pigmentSayisiHesapla(const []), 0);
+    });
+
+    test('Kalemler toplanır ve sayılır', () {
+      final kalemler = [_kalem('P1', 2.5), _kalem('P2', 0.25), _kalem('P3', 1)];
+      expect(toplamPhrHesapla(kalemler), 3.75);
+      expect(pigmentSayisiHesapla(kalemler), 3);
+    });
+  });
+
+  group('Yapılabilir (B5)', () {
+    test('Boş reçete yapılamaz', () {
+      expect(yapilabilirMi(const []), isFalse);
+    });
+
+    test('Bütün pigmentler stokta ve arşivsiz → yapılabilir', () {
+      expect(yapilabilirMi([_kalem('P1', 1), _kalem('P2', 1)]), isTrue);
+    });
+
+    test('Bir pigment stokta değil → yapılamaz', () {
+      expect(
+        yapilabilirMi([_kalem('P1', 1), _kalem('P2', 1, stokta: false)]),
+        isFalse,
+      );
+    });
+
+    test('Arşivli ama stokta pigment → yapılamaz', () {
+      expect(yapilabilirMi([_kalem('P1', 1, arsivlendi: true)]), isFalse);
+    });
+  });
+
+  group('Gram (B7)', () {
+    test('gram = phr × baz_g / 100', () {
+      expect(gramHesapla(2.5, 1000), 25);
+      expect(gramHesapla(0.001, 100), closeTo(0.001, 1e-12));
+      expect(gramHesapla(1000, 25000), 250000);
+    });
+
+    test('0,01 g\'a yuvarlanır, virgül ve binlik ayırıcı', () {
+      expect(gramYaz(25), '25,00 g');
+      expect(gramYaz(0.01), '0,01 g');
+      expect(gramYaz(1.234), '1,23 g');
+      expect(gramYaz(1.235), '1,24 g');
+      expect(gramYaz(0.015), '0,02 g');
+      expect(gramYaz(999.999), '1.000,00 g');
+      expect(gramYaz(1234.5), '1.234,50 g');
+      expect(gramYaz(1234567.891), '1.234.567,89 g');
+    });
+
+    test('0,01 g altı "< 0,01 g" yazılır', () {
+      expect(gramYaz(gramHesapla(0.001, 100)), '< 0,01 g');
+      expect(gramYaz(0.0099), '< 0,01 g');
+      expect(gramYaz(0.005), '< 0,01 g');
+    });
+
+    test('Sıfır ve sonsuz', () {
+      expect(gramYaz(0), '0,00 g');
+      expect(gramYaz(double.nan), '– g');
+    });
+  });
+
+  group('ReceteDetayi hesaplanan alanları', () {
+    test('Detay alanları hesap işlevleriyle aynı', () {
+      final detay = ReceteDetayi(
+        recete: Recete(
+          id: 'r1',
+          kod: 'R001',
+          renkAdi: 'Lacivert',
+          renkAilesi: RenkAilesi.mavi,
+          bazMalzemeId: 'id-TPR',
+          numuneKalinligiMm: null,
+          durum: ReceteDurumu.deneme,
+          musteri: null,
+          tarih: null,
+          notlar: null,
+          arsivlendi: false,
+          anaFotografId: null,
+          olusturmaZamani: DateTime.utc(2026, 12, 6),
+          guncellemeZamani: DateTime.utc(2026, 12, 6),
+        ),
+        bazMalzeme: ornekBazMalzeme(kod: 'TPR'),
+        kalemler: [_kalem('P1', 1.5), _kalem('P2', 0.5, stokta: false)],
+      );
+      expect(detay.toplamPhr, 2);
+      expect(detay.pigmentSayisi, 2);
+      expect(detay.yapilabilir, isFalse);
+    });
+  });
+}
