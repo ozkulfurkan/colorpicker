@@ -13,7 +13,8 @@
 
 - [ ] **İzinli alan adları (artık acil değil):** 2026-12-06 (3) oturumunda Flutter SDK ve paketler indirilebildi; izin zaten açık görünüyor, Sorun tekrar ederse: claude.ai → Ayarlar → Capabilities altında `storage.googleapis.com`, `pub.dev`, `pub.dartlang.org` izinli olmalı.
 - [ ] **Bulut senkronizasyon (sonra):** Supabase hesabı açılması. Faz 0 yerel veritabanıyla ilerler.
-- [ ] **iOS dağıtımı (sonra):** Apple Developer hesabı (yıllık ücretli). Faz 0 sonunda TestFlight için gerekir.
+- [x] **Apple hesabı:** Furkan'ın Apple hesabı var (2026-12-06). Ücretli Apple Developer Program üyeliği olup olmadığı teyit edilecek (TestFlight için gerekir).
+- [ ] **iOS dağıtımı (K5'te):** TestFlight için Furkan'ın GitHub → Settings → Secrets kısmına eklemesi gerekenler: Team ID, App Store Connect API anahtarı (Issuer ID, Key ID, .p8 dosyası). Anahtarlar sohbete veya depoya yazılmaz. Ekip K5'te CI'daki iOS işini buna göre hazırlayıp adımları ayrıca listeler.
 
 ## Son oturum
 
