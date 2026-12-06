@@ -24,7 +24,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Veritabanı şeması: pigment, baz_malzeme (+ göç altyapısı, drift web wasm: sqlite3.wasm + drift_worker.js)
 - [x] Pigment listesi, stok anahtarı, ekle/düzenle/arşivle formu
 - [x] Baz malzeme listesi (Ayarlar içinde), varsayılan 5 kayıt
-- [ ] Testler (backend + UI), tester turu
+- [x] Testler (backend + UI), tester turu (üç tester K1 turu; orta bulgular kapatıldı, 261 test yeşil)
+- [x] `develop` → `main` birleştirmesi
 
 ## K2 – Reçeteler
 
