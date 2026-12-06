@@ -337,6 +337,8 @@ void main() {
       await _yaz(tester, alan, '2,555');
       expect(find.text(Metinler.kalinlikOndalik), findsOneWidget);
       await _yaz(tester, alan, '50');
+      // Hata metni yardım metnine geçerken kısa bir geçiş oynar.
+      await tester.pumpAndSettle();
       expect(find.text(Metinler.kalinlikAralik), findsNothing);
       expect(find.text(Metinler.kalinlikOndalik), findsNothing);
       expect(d.receteler.ekleCagrisi, 0);
