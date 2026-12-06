@@ -19,8 +19,8 @@ abstract final class Metinler {
       'Eklediğiniz pigmentler burada listelenecek.';
   static const String renkBulBosBaslik = 'Renk bul';
   static const String renkBulBosAciklama =
-      'Bir fotoğraf ya da L*a*b* değeri girerek arşivdeki en yakın '
-      'reçeteleri bulabileceksiniz.';
+      'Fotoğraf ya da L*a*b* değeriyle en yakın reçeteleri '
+      'bulabileceksiniz.';
 
   // Hata durumu
   static const String hataBaslik = 'Bir sorun oluştu';

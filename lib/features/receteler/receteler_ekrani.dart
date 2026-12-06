@@ -11,7 +11,10 @@ class RecetelerEkrani extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(Metinler.receteler)),
+      appBar: AppBar(
+        title: const Text(Metinler.receteler),
+        titleSpacing: IcerikAlani.baslikBoslugu(context),
+      ),
       body: const IcerikAlani(
         child: BosDurum(
           ikon: Icons.receipt_long_outlined,

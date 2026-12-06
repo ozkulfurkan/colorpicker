@@ -167,6 +167,8 @@ Harf aralığı (`letterSpacing`) hepsinde `0`. Renk: varsayılan `onSurface`; i
 | `b12` | 48 | Ekran üstü/altı büyük boşluk |
 
 Web'de içerik genişliği en çok **640 px**, ortalanır (geniş ekranda satırlar uzamasın).
+Geniş ekranda AppBar başlığı içerik alanının sol kenarından 16 px içeride başlar (`IcerikAlani.baslikBoslugu`).
+Alt menünün zemini ve üst ayırıcısı tam genişliktedir; hedefleri 640 px alanda ortalanır.
 
 ### 3.2 Köşe yarıçapları
 
@@ -257,6 +259,10 @@ Ekranın ortasında, yatay kenar boşluğu 32, dikey olarak ortalı:
         [isteğe bağlı OutlinedButton — ekranda FAB varsa konmaz]
 ```
 
+- Açıklama 320 px genişlikte 1,3× yazıda da 3 satırı geçmeyecek kısalıkta yazılır (~70 karakter).
+  Kesilmez (`maxLines` / `…` yok); daha büyük yazıda satır sayısı artar, alan kaydırılır.
+- Başlık ekran okuyucuya başlık olarak bildirilir (`Semantics(header: true)`).
+
 ### 4.5 Hata durumu — `HataDurumu`
 
 Boş durumla aynı yerleşim; farklar:
@@ -334,7 +340,7 @@ Her sekme kendi gezinme yığınını korur (`StatefulShellRoute.indexedStack`).
 | --- | --- | --- | --- | --- |
 | Reçeteler | Reçeteler | `receipt_long` (`Icons.receipt_long_outlined`) | Henüz reçete yok | Eklediğiniz reçeteler burada listelenecek. |
 | Pigmentler | Pigmentler | `palette` (`Icons.palette_outlined`) | Henüz pigment yok | Eklediğiniz pigmentler burada listelenecek. |
-| Renk bul | Renk bul | `colorize` (`Icons.colorize_outlined`) | Renk bul | Bir fotoğraf ya da L\*a\*b\* değeri girerek arşivdeki en yakın reçeteleri bulabileceksiniz. |
+| Renk bul | Renk bul | `colorize` (`Icons.colorize_outlined`) | Renk bul | Fotoğraf ya da L\*a\*b\* değeriyle en yakın reçeteleri bulabileceksiniz. |
 
 Özellik gelince Reçeteler boş durumu: açıklama "İlk reçetenizi eklemek için “Yeni reçete”ye dokunun." olur; Pigmentler için "İlk pigmentinizi eklemek için “Yeni pigment”e dokunun." (FAB metni "Yeni pigment", ikon `add`).
 

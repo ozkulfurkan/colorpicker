@@ -9,12 +9,16 @@ class BosDurum extends StatelessWidget {
     required this.ikon,
     required this.baslik,
     required this.aciklama,
+    this.ikonRengi,
     this.buton,
   });
 
   final IconData ikon;
   final String baslik;
   final String aciklama;
+
+  /// İkon rengi; verilmezse `onSurfaceVariant` (hata durumunda `error`).
+  final Color? ikonRengi;
 
   /// İsteğe bağlı `OutlinedButton`; ekranda FAB varsa verilmez.
   final Widget? buton;
@@ -36,22 +40,26 @@ class BosDurum extends StatelessWidget {
             Icon(
               ikon,
               size: Olculer.buyukIkon,
-              color: renkler.onSurfaceVariant,
+              color: ikonRengi ?? renkler.onSurfaceVariant,
             ),
             const SizedBox(height: Bosluk.b4),
-            Text(
-              baslik,
-              textAlign: TextAlign.center,
-              style: tema.textTheme.headlineSmall?.copyWith(
-                color: renkler.onSurface,
+            // Ekran okuyucunun başlık gezintisinde bulunsun.
+            Semantics(
+              header: true,
+              container: true,
+              child: Text(
+                baslik,
+                textAlign: TextAlign.center,
+                style: tema.textTheme.headlineSmall?.copyWith(
+                  color: renkler.onSurface,
+                ),
               ),
             ),
             const SizedBox(height: Bosluk.b2),
             Text(
               aciklama,
+              // Kesilmez: büyük yazıda satır sayısı artar, alan kaydırılır.
               textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
               style: tema.textTheme.bodyLarge?.copyWith(
                 color: renkler.onSurfaceVariant,
               ),

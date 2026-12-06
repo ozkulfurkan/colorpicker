@@ -11,7 +11,10 @@ class RenkBulEkrani extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(Metinler.renkBul)),
+      appBar: AppBar(
+        title: const Text(Metinler.renkBul),
+        titleSpacing: IcerikAlani.baslikBoslugu(context),
+      ),
       body: const IcerikAlani(
         child: BosDurum(
           ikon: Icons.colorize_outlined,

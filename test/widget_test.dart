@@ -51,8 +51,8 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Renk bul'), findsOneWidget);
     expect(
       find.text(
-        'Bir fotoğraf ya da L*a*b* değeri girerek arşivdeki en yakın '
-        'reçeteleri bulabileceksiniz.',
+        'Fotoğraf ya da L*a*b* değeriyle en yakın reçeteleri '
+        'bulabileceksiniz.',
       ),
       findsOneWidget,
     );

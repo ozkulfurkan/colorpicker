@@ -11,7 +11,10 @@ class PigmentlerEkrani extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(Metinler.pigmentler)),
+      appBar: AppBar(
+        title: const Text(Metinler.pigmentler),
+        titleSpacing: IcerikAlani.baslikBoslugu(context),
+      ),
       body: const IcerikAlani(
         child: BosDurum(
           ikon: Icons.palette_outlined,
