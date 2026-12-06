@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/zaman.dart';
@@ -80,12 +81,22 @@ class BellekFotografDeposu implements FotografDeposu {
     return denetci.stream;
   }
 
+  /// Testler için anlık liste (akışsız; widget testlerinde FakeAsync).
+  List<Fotograf> receteFotograflari(String receteId) => [
+        for (final f in _fotograflar.values)
+          if (f.receteId == receteId && !f.arsivlendi) _guncel(f),
+      ]..sort(fotografSirasi);
+
   @override
   Stream<List<Fotograf>> receteFotograflariniIzle(String receteId) =>
-      _izle(() => [
-            for (final f in _fotograflar.values)
-              if (f.receteId == receteId && !f.arsivlendi) _guncel(f),
-          ]..sort(fotografSirasi));
+      _izle(() => receteFotograflari(receteId));
+
+  @override
+  Stream<Map<String, Lab>> anaFotoLablariniIzle() => _izle(() => {
+        for (final MapEntry(key: receteId, value: fotoId) in _ana.entries)
+          if (_fotograflar[fotoId] case final f? when !f.arsivlendi)
+            receteId: f.fotoLab,
+      });
 
   @override
   Stream<Fotograf?> tekIzle(String fotografId) => _izle(() {

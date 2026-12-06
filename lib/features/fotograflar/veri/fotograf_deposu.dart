@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 
 /// Reçete fotoğraflarına erişim arayüzü. Bugün Drift (yerel), ileride
@@ -15,6 +16,11 @@ abstract interface class FotografDeposu {
   /// sırasıyla: ana ilk, sonra çekim tarihi yeniden eskiye. Fotoğraf ya da
   /// ana fotoğraf değiştikçe yeni liste yayar. Reçete yoksa boş liste.
   Stream<List<Fotograf>> receteFotograflariniIzle(String receteId);
+
+  /// Ana fotoğrafı olan reçetelerin ana fotoğraf Foto L\*a\*b\* değerleri
+  /// (reçete kimliği → değer). Reçete listesindeki renk kutusu için
+  /// (TASARIM 10.1); ana fotoğraf değiştikçe yeni harita yayar.
+  Stream<Map<String, Lab>> anaFotoLablariniIzle();
 
   /// Tek fotoğrafı (arşivli de olabilir) izler; yoksa `null` yayar.
   Stream<Fotograf?> tekIzle(String fotografId);

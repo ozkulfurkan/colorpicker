@@ -174,6 +174,24 @@ void main() {
         }
       });
 
+      test(
+          'anaFotoLablariniIzle: reçete → ana fotoğrafın Foto L*a*b*; '
+          'ana değişince güncellenir', () async {
+        expect(await depo.anaFotoLablariniIzle().first, isEmpty);
+        await depo.ekle(_girdi(r1, lab: const Lab(40, 1, -20)));
+        final f2 = await depo.ekle(_girdi(r1, lab: const Lab(60, -5, 10)));
+        await depo.ekle(_girdi(r2, lab: const Lab(30, 2, 3)));
+        expect(await depo.anaFotoLablariniIzle().first, {
+          r1: const Lab(40, 1, -20),
+          r2: const Lab(30, 2, 3),
+        });
+        await depo.anaYap(f2.id);
+        expect(
+          (await depo.anaFotoLablariniIzle().first)[r1],
+          const Lab(60, -5, 10),
+        );
+      });
+
       test('ikinci fotoğraf ana olmaz; anaYap ile ana olur', () async {
         final f1 = await depo.ekle(_girdi(r1));
         final f2 = await depo.ekle(_girdi(r1));

@@ -18,8 +18,12 @@ dependencies:
   drift_flutter: ^0.3.1
   # K3: fotoğraf işleme (EXIF yönü, küçültme, JPEG), saf Dart, web + iOS.
   image: ^4.13.1
-  # G-206: image_picker (K3 fotoğraf), csv (K5 dışa aktarma) ve path_provider
-  # kullanılmadığı için çıkarıldı; ilgili görevde yeniden eklenecek.
+  # K3: kamera/galeri (iOS) ve dosya seçici (web); yayıncı flutter.dev.
+  image_picker: ^1.2.4
+  # K3: iOS kamera izni reddedilince "Ayarları aç" (app-settings:); flutter.dev.
+  url_launcher: ^6.3.3
+  # G-206: csv (K5 dışa aktarma) ve path_provider kullanılmadığı için
+  # çıkarıldı; ilgili görevde yeniden eklenecek.
 
 dev_dependencies:
   flutter_test:

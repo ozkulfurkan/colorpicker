@@ -85,14 +85,28 @@ final class FotografPikselleri {
     return bolgeyiAnalizEt(bayt, kanalSayisi: 3);
   }
 
-  /// Referans noktası örneği: merkezi ([x], [y]) (0–1) olan, çapı kısa
-  /// kenarın %3'ü olan dairedeki pikseller (TASARIM 10.5). Merkez pikseli
-  /// her zaman dahildir; fotoğraf dışına taşan kısım atılır.
-  BolgeSonucu referansOrnegi({required double x, required double y}) {
+  /// İki kareli referans kartı noktası örneği: merkezi ([x], [y]) (0–1)
+  /// olan, çapı kısa kenarın %3'ü olan dairedeki pikseller.
+  BolgeSonucu referansOrnegi({required double x, required double y}) =>
+      daireOrnegi(x: x, y: y, capOrani: referansDaireCapOrani);
+
+  /// Zemin (tek referans) örneği: merkezi ([x], [y]) olan, çapı kısa
+  /// kenarın %6'sı olan dairedeki pikseller (TASARIM 10.5).
+  BolgeSonucu zeminOrnegi({required double x, required double y}) =>
+      daireOrnegi(x: x, y: y, capOrani: zeminDaireCapOrani);
+
+  /// Merkezi ([x], [y]) (0–1) olan, çapı kısa kenarın [capOrani] kadarı
+  /// olan dairedeki pikseller. Merkez pikseli her zaman dahildir; fotoğraf
+  /// dışına taşan kısım atılır.
+  BolgeSonucu daireOrnegi({
+    required double x,
+    required double y,
+    required double capOrani,
+  }) {
     if (!oranMi(x) || !oranMi(y)) {
       throw ArgumentError('Nokta 0–1 arasında olmalı');
     }
-    final r = kisaKenar * referansDaireCapOrani / 2;
+    final r = kisaKenar * capOrani / 2;
     final mx = x * genislik;
     final my = y * yukseklik;
     final x0 = math.max(0, (mx - r).floor());

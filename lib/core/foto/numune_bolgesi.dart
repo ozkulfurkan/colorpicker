@@ -17,9 +17,13 @@ enum KutuBoyutu {
   final double kisaKenarOrani;
 }
 
-/// Referans örnek dairesinin çapı, kısa kenarın oranı olarak (TASARIM 10.5:
-/// "kısa kenarın %3'ü çapında daire").
+/// İki kareli referans kartı örnek dairesinin çapı, kısa kenarın oranı
+/// olarak (%3; yöntem modülde kalır, arayüzde yok).
 const double referansDaireCapOrani = 0.03;
+
+/// Zemin (tek referans) örnek dairesinin çapı, kısa kenarın oranı olarak
+/// (TASARIM 10.5, KARARLAR K3: %6).
+const double zeminDaireCapOrani = 0.06;
 
 /// Kayan nokta toleransı (ör. `x + gen` 1'i yuvarlama kadar aşabilir).
 const double _tolerans = 1e-9;

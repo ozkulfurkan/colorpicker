@@ -1,8 +1,14 @@
-// Referans kartı (beyaz + gri) ile renk düzeltmesi (TASARIM 10.5).
+// Fotoğraf rengi düzeltmesi (TASARIM 10.5; KARARLAR "zemin tek referans").
 //
 // Saf Dart; Flutter içe aktarmaz.
 //
-// Model: doğrusal RGB'de kanal başına doğrusal eşleme
+// Arayüzdeki yol TEK REFERANSTIR: kullanıcı zemin türünü (beyaz/gri) seçer
+// ve zemine bir kez dokunur; [ReferansDuzeltmesi.tekReferansKur] doğrusal
+// RGB'de kanal başına kazançla ölçülen zemini nötr hedefe (beyaz L* 95,
+// gri L* 50) getirir.
+//
+// İki kareli referans kartı ([ReferansDuzeltmesi.kur]) modülde kalır,
+// arayüzde kullanılmaz. Modeli: doğrusal RGB'de kanal başına doğrusal eşleme
 //   düzeltilmiş = kazanç × ölçülen + kayma,
 // ölçülen gri → hedef gri ve ölçülen beyaz → hedef beyaz olacak şekilde.
 // Kazanç ışık şiddetini ve renk sıcaklığını (beyaz dengesi), kayma ise
