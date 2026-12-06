@@ -44,11 +44,11 @@ void main() {
     return db;
   }
 
-  test('v1 → v2 sonrası user_version 2, yabancı anahtarlar açık ve sağlam',
+  test('v1 → güncel sürüm sonrası user_version güncel, yabancı anahtarlar açık ve sağlam',
       () async {
     final db = await v1denAc();
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.single, 2);
+    expect(surum.data.values.single, db.schemaVersion);
     final fk = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(fk.data.values.single, 1);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);

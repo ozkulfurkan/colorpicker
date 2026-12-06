@@ -33,6 +33,17 @@ class ArsivliPigmentHatasi extends GecersizVeriHatasi {
   final String pigmentKod;
 }
 
+/// Arşivli fotoğraf ana fotoğraf yapılmak istendi (TASARIM 10.8).
+class ArsivliFotografHatasi extends GecersizVeriHatasi {
+  ArsivliFotografHatasi() : super(Metinler.arsivliFotografAnaOlamaz);
+}
+
+/// Reçetenin ana fotoğrafı arşivlenmek istendi (TASARIM 10.8): önce başka
+/// bir fotoğraf ana yapılmalı.
+class AnaFotografArsivlenemezHatasi extends VeriHatasi {
+  AnaFotografArsivlenemezHatasi() : super(Metinler.anaArsivlenemez);
+}
+
 /// İstenen kimlikte kayıt yok.
 class KayitBulunamadiHatasi extends VeriHatasi {
   KayitBulunamadiHatasi() : super(Metinler.kayitBulunamadi);

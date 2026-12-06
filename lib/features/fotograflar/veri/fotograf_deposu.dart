@@ -1,0 +1,42 @@
+import 'dart:typed_data';
+
+import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
+
+/// Reçete fotoğraflarına erişim arayüzü. Bugün Drift (yerel), ileride
+/// Supabase (baytlar Storage'a; B13).
+///
+/// Silme yoktur; yalnız arşivleme vardır (B5). `recete.ana_fotograf_id`'yi
+/// YALNIZ bu depo yazar ve şu kuralları korur (yabancı anahtar yok, KARARLAR
+/// K3 şema v3): ana fotoğraf aynı reçeteye aittir ve arşivli değildir;
+/// reçetenin ilk fotoğrafı kendiliğinden ana olur; ana fotoğraf arşivlenemez.
+/// `cihaz_*` alanlarına yazılmaz (B2). Hatalar `VeriHatasi` alt sınıflarıdır.
+abstract interface class FotografDeposu {
+  /// Reçetenin arşivlenmemiş fotoğrafları (baytsız), [fotografSirasi]
+  /// sırasıyla: ana ilk, sonra çekim tarihi yeniden eskiye. Fotoğraf ya da
+  /// ana fotoğraf değiştikçe yeni liste yayar. Reçete yoksa boş liste.
+  Stream<List<Fotograf>> receteFotograflariniIzle(String receteId);
+
+  /// Tek fotoğrafı (arşivli de olabilir) izler; yoksa `null` yayar.
+  Stream<Fotograf?> tekIzle(String fotografId);
+
+  /// Fotoğrafın JPEG baytları; fotoğraf yoksa `null`.
+  Future<Uint8List?> baytGetir(String fotografId);
+
+  /// Fotoğrafı ve baytlarını tek işlemde ekler. Reçetenin henüz ana
+  /// fotoğrafı yoksa ya da [FotografGirdisi.anaYap] ise ana yapılır.
+  /// Reçete yoksa `KayitBulunamadiHatasi`; girdi geçersizse
+  /// `GecersizVeriHatasi`. Arşivli reçeteye de eklenebilir (TASARIM 10.1).
+  Future<Fotograf> ekle(FotografGirdisi girdi);
+
+  /// Fotoğrafı reçetesinin ana fotoğrafı yapar (zaten ana ise değişiklik
+  /// yok). Yoksa `KayitBulunamadiHatasi`; arşivliyse
+  /// `ArsivliFotografHatasi`.
+  Future<void> anaYap(String fotografId);
+
+  /// Fotoğrafı arşivler. Ana fotoğraf ise `AnaFotografArsivlenemezHatasi`;
+  /// yoksa `KayitBulunamadiHatasi`.
+  Future<void> arsivle(String fotografId);
+
+  /// Arşivden çıkarır ("Geri al"). Yoksa `KayitBulunamadiHatasi`.
+  Future<void> arsivdenCikar(String fotografId);
+}

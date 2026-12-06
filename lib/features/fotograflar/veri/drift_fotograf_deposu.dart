@@ -1,0 +1,193 @@
+import 'package:drift/drift.dart';
+
+import 'package:renk_recetesi/core/renk/renk.dart';
+import 'package:renk_recetesi/core/veri/kimlik.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/core/veri/veritabani.dart';
+import 'package:renk_recetesi/core/veri/zaman.dart';
+import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
+import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
+
+/// [FotografDeposu]'nun yerel (Drift) uygulaması.
+///
+/// Liste sorguları yalnız `fotograf` tablosunu okur; baytlar
+/// `fotograf_dosya`'dan yalnız [baytGetir] ile gelir (B13).
+class DriftFotografDeposu implements FotografDeposu {
+  /// [saat] testlerde zamanı denetlemek için verilir; varsayılan şu an.
+  DriftFotografDeposu(this._db, {DateTime Function()? saat})
+      : _saat = saat ?? DateTime.now;
+
+  final Veritabani _db;
+  final DateTime Function() _saat;
+
+  /// Şu an, UTC ve milisaniyeye kırpılmış (B-207).
+  DateTime _simdi() => milisaniyeyeKirp(_saat());
+
+  $FotografTablosuTable get _f => _db.fotografTablosu;
+  $FotografDosyaTablosuTable get _d => _db.fotografDosyaTablosu;
+  $ReceteTablosuTable get _r => _db.receteTablosu;
+
+  /// Fotoğraf + reçetenin ana fotoğraf kimliği (reçete satırının geri kalanı
+  /// okunmaz).
+  JoinedSelectStatement<HasResultSet, dynamic> _sorgu({
+    String? receteId,
+    String? fotografId,
+  }) {
+    final sorgu = _db.select(_f).join([
+      innerJoin(_r, _r.id.equalsExp(_f.receteId), useColumns: false),
+    ])
+      ..addColumns([_r.anaFotografId]);
+    if (receteId != null) {
+      sorgu.where(_f.receteId.equals(receteId) & _f.arsivlendi.equals(false));
+    }
+    if (fotografId != null) sorgu.where(_f.id.equals(fotografId));
+    return sorgu;
+  }
+
+  Fotograf _modele(TypedResult satir) {
+    final s = satir.readTable(_f);
+    return Fotograf(
+      id: s.id,
+      receteId: s.receteId,
+      cekimTarihi: s.cekimTarihi.toUtc(),
+      bolge: NumuneBolgesi(
+        x: s.bolgeX,
+        y: s.bolgeY,
+        gen: s.bolgeGen,
+        yuk: s.bolgeYuk,
+      ),
+      duzeltme: DuzeltmeBilgisi.coz(s.duzeltmeBilgisi),
+      hamOrtalama: Srgb(s.hamR, s.hamG, s.hamB),
+      fotoLab: Lab(s.fotoL, s.fotoA, s.fotoB),
+      ana: satir.read(_r.anaFotografId) == s.id,
+      arsivlendi: s.arsivlendi,
+      olusturmaZamani: s.olusturmaZamani.toUtc(),
+      guncellemeZamani: s.guncellemeZamani.toUtc(),
+    );
+  }
+
+  @override
+  Stream<List<Fotograf>> receteFotograflariniIzle(String receteId) =>
+      _sorgu(receteId: receteId).watch().map(
+            (satirlar) => satirlar.map(_modele).toList()..sort(fotografSirasi),
+          );
+
+  @override
+  Stream<Fotograf?> tekIzle(String fotografId) =>
+      _sorgu(fotografId: fotografId).watch().map(
+            (satirlar) => satirlar.isEmpty ? null : _modele(satirlar.single),
+          );
+
+  @override
+  Future<Uint8List?> baytGetir(String fotografId) async {
+    final satir = await (_db.selectOnly(_d)
+          ..addColumns([_d.bayt])
+          ..where(_d.fotografId.equals(fotografId)))
+        .getSingleOrNull();
+    return satir?.read(_d.bayt);
+  }
+
+  @override
+  Future<Fotograf> ekle(FotografGirdisi girdi) async {
+    final simdi = _simdi();
+    final cekim = fotografGirdisiniDenetle(girdi, simdi: simdi);
+    final id = yeniKimlik();
+    await _db.transaction(() async {
+      final recete = await (_db.select(_r)
+            ..where((t) => t.id.equals(girdi.receteId)))
+          .getSingleOrNull();
+      if (recete == null) throw KayitBulunamadiHatasi();
+      final b = girdi.bolge;
+      final h = girdi.hamOrtalama;
+      final lab = girdi.fotoLab;
+      await _db.into(_f).insert(
+            FotografTablosuCompanion.insert(
+              id: id,
+              receteId: girdi.receteId,
+              cekimTarihi: cekim,
+              bolgeX: b.x,
+              bolgeY: b.y,
+              bolgeGen: b.gen,
+              bolgeYuk: b.yuk,
+              duzeltmeBilgisi: girdi.duzeltme.kodla(),
+              hamR: h.r,
+              hamG: h.g,
+              hamB: h.b,
+              fotoL: lab.l,
+              fotoA: lab.a,
+              fotoB: lab.b,
+              olusturmaZamani: simdi,
+              guncellemeZamani: simdi,
+            ),
+          );
+      final d = girdi.dosya;
+      await _db.into(_d).insert(
+            FotografDosyaTablosuCompanion.insert(
+              id: yeniKimlik(),
+              fotografId: id,
+              bayt: d.bayt,
+              genislik: d.genislik,
+              yukseklik: d.yukseklik,
+              mime: d.mime,
+              olusturmaZamani: simdi,
+              guncellemeZamani: simdi,
+            ),
+          );
+      if (recete.anaFotografId == null || girdi.anaYap) {
+        await _anaYaz(girdi.receteId, id, simdi);
+      }
+    });
+    return _modele(await _sorgu(fotografId: id).getSingle());
+  }
+
+  @override
+  Future<void> anaYap(String fotografId) {
+    return _db.transaction(() async {
+      final (foto, anaId) = await _fotografVeAna(fotografId);
+      if (anaId == foto.id) return;
+      if (foto.arsivlendi) throw ArsivliFotografHatasi();
+      await _anaYaz(foto.receteId, foto.id, _simdi());
+    });
+  }
+
+  @override
+  Future<void> arsivle(String fotografId) {
+    return _db.transaction(() async {
+      final (foto, anaId) = await _fotografVeAna(fotografId);
+      if (anaId == foto.id) throw AnaFotografArsivlenemezHatasi();
+      await _arsivYaz(fotografId, true);
+    });
+  }
+
+  @override
+  Future<void> arsivdenCikar(String fotografId) {
+    return _db.transaction(() async {
+      await _fotografVeAna(fotografId);
+      await _arsivYaz(fotografId, false);
+    });
+  }
+
+  Future<void> _arsivYaz(String fotografId, bool arsivli) =>
+      (_db.update(_f)..where((t) => t.id.equals(fotografId))).write(
+        FotografTablosuCompanion(
+          arsivlendi: Value(arsivli),
+          guncellemeZamani: Value(_simdi()),
+        ),
+      );
+
+  /// Fotoğraf satırı ve reçetesinin ana fotoğraf kimliği; fotoğraf yoksa
+  /// `KayitBulunamadiHatasi`.
+  Future<(FotografSatiri, String?)> _fotografVeAna(String fotografId) async {
+    final satir = await _sorgu(fotografId: fotografId).getSingleOrNull();
+    if (satir == null) throw KayitBulunamadiHatasi();
+    return (satir.readTable(_f), satir.read(_r.anaFotografId));
+  }
+
+  Future<void> _anaYaz(String receteId, String fotografId, DateTime simdi) =>
+      (_db.update(_r)..where((t) => t.id.equals(receteId))).write(
+        ReceteTablosuCompanion(
+          anaFotografId: Value(fotografId),
+          guncellemeZamani: Value(simdi),
+        ),
+      );
+}
