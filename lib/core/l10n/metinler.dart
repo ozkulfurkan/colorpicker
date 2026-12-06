@@ -48,6 +48,26 @@ abstract final class Metinler {
   static const String adBos = 'Ad boş olamaz.';
   static const String kgFiyatiGecersiz = 'Kg fiyatı sıfırdan küçük olamaz.';
 
+  // Fotoğraf hazırlama hataları (TASARIM 10.9)
+  static const String dosyaCokBuyuk =
+      "Dosya çok büyük. En çok 30 MB'lık bir fotoğraf seçin.";
+  static const String dosyaTuruDesteklenmiyor =
+      'Bu dosya türü desteklenmiyor. JPEG ya da PNG seçin.';
+  static const String fotografAcilamadi =
+      'Fotoğraf açılamadı. Başka bir fotoğraf seçin.';
+  static const String fotografCokKucuk =
+      'Fotoğraf çok küçük. Daha yüksek çözünürlüklü bir fotoğraf seçin.';
+  static const String fotografHazirlanamadi =
+      'Fotoğraf hazırlanamadı. Lütfen tekrar deneyin.';
+
+  // Fotoğraf veri hataları (TASARIM 10.8; depo katmanı)
+  static const String anaArsivlenemez =
+      'Ana fotoğraf arşivlenemez. Önce başka bir fotoğrafı ana yapın.';
+  static const String arsivliFotografAnaOlamaz =
+      'Arşivlenen fotoğraf ana fotoğraf yapılamaz.';
+  static const String fotografVerisiGecersiz =
+      'Fotoğraf bilgileri geçersiz. Lütfen fotoğrafı yeniden ekleyin.';
+
   // Girdi sınırları (KARARLAR: kod, metin uzunlukları, fiyat, ısı)
   static const String kodGecersiz =
       'Kodda yalnız harf, rakam, “-”, “_” ve “.” olabilir; boşluk olamaz.';

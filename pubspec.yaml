@@ -16,6 +16,8 @@ dependencies:
   go_router: ^18.1.5
   drift: ^2.35.4
   drift_flutter: ^0.3.1
+  # K3: fotoğraf işleme (EXIF yönü, küçültme, JPEG), saf Dart, web + iOS.
+  image: ^4.13.1
   # G-206: image_picker (K3 fotoğraf), csv (K5 dışa aktarma) ve path_provider
   # kullanılmadığı için çıkarıldı; ilgili görevde yeniden eklenecek.
 
