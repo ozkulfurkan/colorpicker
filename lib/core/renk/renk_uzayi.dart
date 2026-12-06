@@ -211,9 +211,11 @@ abstract final class RenkSabitleri {
   static const double kappa = 24389 / 27;
 
   /// Doğrusal sRGB → XYZ (satır sırasıyla). IEC 61966-2-1'in birincil
-  /// renkleri ve D65 (x 0,3127, y 0,3290) kromatikliğinden 7 basamakla
-  /// türetilmiş matris; standardın 4 basamaklı yuvarlanmış tablosu
-  /// yaygın referans değerlerinden ~0,02 sapar.
+  /// renkleri ve Lindbloom'un D65 beyazından (X 0,95047; Y 1; Z 1,08883,
+  /// yaklaşık x 0,31273, y 0,32902) 7 basamakla türetilmiş yaygın matris.
+  /// Tam x 0,3127, y 0,3290'dan türetilen matris (0,4123908…) bundan
+  /// ≤ 7e-5 farklıdır (ΔE ≪ 0,01, B-504). Standardın 4 basamaklı
+  /// yuvarlanmış tablosu yaygın referans değerlerinden ~0,02 sapar.
   static const List<double> srgbdenXyz = [
     0.4124564, 0.3575761, 0.1804375, //
     0.2126729, 0.7151522, 0.0721750, //

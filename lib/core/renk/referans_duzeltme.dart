@@ -46,12 +46,14 @@ abstract final class ReferansEsikleri {
 ///
 /// Tek referans (zemin) için: `zeminCokParlak` (zemin örneği doymuş),
 /// `zeminCokKoyu` (zemin, seçilen türe göre çok koyu; ör. beyaz zemin
-/// L* < 60).
+/// L* < 60), `zeminUyumsuz` (dokunulan yer seçilen zemine benzemiyor:
+/// renkli ya da gri zemin için fazla açık).
 enum ReferansHatasi {
   beyazCokParlak,
   referansUyumsuz,
   zeminCokParlak,
   zeminCokKoyu,
+  zeminUyumsuz,
 }
 
 /// Fotoğraf zemininin türü (KARARLAR: beyaz tonlu numuneler gri, diğerleri
@@ -88,6 +90,15 @@ abstract final class ZeminEsikleri {
   /// Her kanalın doğrusal değeri en az bu kadar olmalı; yoksa kazanç
   /// patlar ("çok koyu" sayılır).
   static const double kanalEnAz = 0.01;
+
+  /// Zeminin kroması (C*ab) bundan büyükse zemin nötr değildir: büyük
+  /// olasılıkla numuneye ya da renkli bir yere dokunulmuştur (B-501).
+  /// Başlangıç değeri; gerçek fotoğraflarla ayarlanır.
+  static const double kromaEnCok = 12;
+
+  /// Gri zeminin L*'ı bundan büyükse uyumsuz: büyük olasılıkla beyaz zemin
+  /// üzerinde çekilmiştir (B-502). Başlangıç değeri.
+  static const double griLEnCok = 75;
 
   static double lEnAz(ZeminTuru tur) => switch (tur) {
         ZeminTuru.beyaz => beyazLEnAz,
@@ -177,7 +188,8 @@ final class ReferansDuzeltmesi {
   ///
   /// Sıra: önce zemin çok parlak mı (kanal ≥ 250 ya da doymuş oran > %5),
   /// sonra türüne göre çok koyu mu (beyaz L* < 60, gri L* < 20, ya da bir
-  /// kanal neredeyse sıfır).
+  /// kanal neredeyse sıfır), sonra seçilen zemine benziyor mu (kroma
+  /// C*ab ≤ 12; gri zeminde L* ≤ 75), değilse `zeminUyumsuz`.
   static ReferansSonucu tekReferansKur({
     required Srgb zemin,
     required ZeminTuru tur,
@@ -192,12 +204,17 @@ final class ReferansDuzeltmesi {
       return const ReferansHatali(ReferansHatasi.zeminCokParlak);
     }
     final m = zemin.dogrusal;
+    final lab = zemin.lab;
     const enAz = ZeminEsikleri.kanalEnAz;
-    if (zemin.lab.l < ZeminEsikleri.lEnAz(tur) ||
+    if (lab.l < ZeminEsikleri.lEnAz(tur) ||
         m.r < enAz ||
         m.g < enAz ||
         m.b < enAz) {
       return const ReferansHatali(ReferansHatasi.zeminCokKoyu);
+    }
+    if (lab.kroma > ZeminEsikleri.kromaEnCok ||
+        (tur == ZeminTuru.gri && lab.l > ZeminEsikleri.griLEnCok)) {
+      return const ReferansHatali(ReferansHatasi.zeminUyumsuz);
     }
     final h = (hedef ?? ZeminHedefleri.hedef(tur)).xyz.dogrusal;
     return ReferansGecerli(ReferansDuzeltmesi._(

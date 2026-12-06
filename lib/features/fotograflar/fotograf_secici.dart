@@ -15,6 +15,13 @@ final class KameraIzniHatasi implements Exception {
   const KameraIzniHatasi();
 }
 
+/// Fotoğraflar arşivi izni reddedildi (iOS, `photo_access_denied`). Galeri
+/// izinsiz PHPicker ile açıldığı için olağan durumda oluşmaz; oluşursa
+/// arayüz "Fotoğraf izni gerekli" diyaloğunu gösterir (TASARIM 10.9, G-404).
+final class GaleriIzniHatasi implements Exception {
+  const GaleriIzniHatasi();
+}
+
 /// Fotoğraf seçici arayüzü: ekranlar `image_picker`'ı doğrudan görmez;
 /// testler platform kanalı olmadan sahte seçici verir.
 abstract interface class FotografSecici {
@@ -26,7 +33,7 @@ abstract interface class FotografSecici {
   bool get kameraVar;
 
   /// Fotoğrafı seçer; iptal edilirse `null`. Kamera izni yoksa
-  /// [KameraIzniHatasi].
+  /// [KameraIzniHatasi], fotoğraflar izni yoksa [GaleriIzniHatasi].
   Future<XFile?> sec(FotografKaynagi kaynak);
 
   /// Uygulamanın sistem ayarlarını açar (iOS kamera izni için).
@@ -63,11 +70,15 @@ class ImagePickerFotografSecici implements FotografSecici {
           FotografKaynagi.kamera => ImageSource.camera,
           FotografKaynagi.galeri => ImageSource.gallery,
         },
-        // Kamera fotoğrafının çekim tarihi EXIF'ten okunur (TASARIM 10.6).
-        requestFullMetadata: true,
+        // G-404: `true` iOS'ta galeri için bütün Fotoğraflar arşivine izin
+        // ister. `false` ile izinsiz PHPicker kullanılır; çekim tarihi
+        // dosyanın EXIF'inde çoğunlukla yine vardır, yoksa hazırlama zamanı
+        // kullanılır (`cekimTarihiExiften` false; TASARIM 10.6).
+        requestFullMetadata: false,
       );
     } on PlatformException catch (h) {
       if (h.code == 'camera_access_denied') throw const KameraIzniHatasi();
+      if (h.code == 'photo_access_denied') throw const GaleriIzniHatasi();
       rethrow;
     }
   }

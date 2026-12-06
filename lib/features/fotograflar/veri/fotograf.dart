@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
+import 'package:renk_recetesi/core/foto/jpeg_boyutu.dart';
 import 'package:renk_recetesi/core/foto/numune_bolgesi.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
@@ -107,6 +107,17 @@ sealed class DuzeltmeBilgisi {
     }
   }
 
+  /// [coz] gibi, ama bozuk ya da bilinmeyen (ör. ileri sürüm) metinde
+  /// hata atmak yerine [DuzeltmeOkunamadi] döner; tek bozuk satır bütün
+  /// fotoğraf listesini düşürmesin (B-503).
+  static DuzeltmeBilgisi cozVeyaOkunamadi(String metin) {
+    try {
+      return coz(metin);
+    } on Object {
+      return DuzeltmeOkunamadi(metin);
+    }
+  }
+
   bool get gecerliMi;
 
   Map<String, Object> toJson();
@@ -132,6 +143,33 @@ final class Duzeltmesiz extends DuzeltmeBilgisi {
 
   @override
   int get hashCode => yontemAdi.hashCode;
+}
+
+/// Kayıtlı düzeltme bilgisi çözülemedi (bozuk JSON, bilinmeyen sürüm ya da
+/// yöntem). Yalnız okuma yolunda oluşur; kaydedilemez ([gecerliMi] false).
+/// Kayıtlı Foto L\*a\*b\* yine gösterilir, etiket "okunamadı" olur.
+final class DuzeltmeOkunamadi extends DuzeltmeBilgisi {
+  const DuzeltmeOkunamadi(this.ham);
+
+  /// Veritabanındaki metin, olduğu gibi.
+  final String ham;
+
+  @override
+  bool get gecerliMi => false;
+
+  @override
+  Map<String, Object> toJson() =>
+      throw StateError('Okunamayan düzeltme bilgisi yeniden yazılamaz.');
+
+  @override
+  String kodla() => ham;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DuzeltmeOkunamadi && other.ham == ham;
+
+  @override
+  int get hashCode => ham.hashCode;
 }
 
 /// Tek referans: zemin türü ve dokunulan zemin noktası.
@@ -261,10 +299,6 @@ final class FotografGirdisi {
   final bool anaYap;
 }
 
-/// Bayt dizisi JPEG ile mi başlıyor?
-bool _jpegMi(Uint8List b) =>
-    b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
-
 bool _labGecerliMi(Lab lab) =>
     lab.l.isFinite &&
     lab.a.isFinite &&
@@ -293,12 +327,13 @@ DateTime fotografGirdisiniDenetle(FotografGirdisi g,
       _labGecerliMi(g.fotoLab) &&
       d.bayt.isNotEmpty &&
       d.bayt.length <= FotografSinirlari.kayitBaytEnCok &&
-      _jpegMi(d.bayt) &&
       d.mime == FotografSinirlari.mime &&
       d.genislik > 0 &&
       d.yukseklik > 0 &&
       d.genislik <= FotografSinirlari.uzunKenarEnCok &&
       d.yukseklik <= FotografSinirlari.uzunKenarEnCok &&
+      // Meta verisiz, tek kareli, boyutu bildirilenle aynı JPEG (G-402).
+      jpegTemizMi(d.bayt, genislik: d.genislik, yukseklik: d.yukseklik) &&
       cekim.year >= FotografSinirlari.cekimTarihiIlkYil &&
       !cekim.isAfter(simdi.toUtc().add(const Duration(days: 1)));
   if (!gecerli) throw GecersizVeriHatasi(Metinler.fotografVerisiGecersiz);

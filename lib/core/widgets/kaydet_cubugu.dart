@@ -81,15 +81,40 @@ class KaydetCubugu extends StatelessWidget {
     );
   }
 
+  /// İki buton yan yana; dar alanda ya da büyük yazıda (≥ 1,5×) alt alta,
+  /// ana buton üstte (UI-404).
   Widget _satir(Widget buton) {
     final sol = ikincil;
     if (sol == null) return buton;
-    return Row(
-      children: [
-        sol,
-        const SizedBox(width: Bosluk.b4),
-        Expanded(child: buton),
-      ],
+    return Builder(
+      builder: (context) {
+        final buyukYazi = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+        return LayoutBuilder(
+          builder: (context, sinir) {
+            if (buyukYazi || sinir.maxWidth < _yanYanaEnAz) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  buton,
+                  const SizedBox(height: Bosluk.b2),
+                  sol,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                sol,
+                const SizedBox(width: Bosluk.b4),
+                Expanded(child: buton),
+              ],
+            );
+          },
+        );
+      },
     );
   }
+
+  /// İki buton yan yana için en az genişlik (2 × 140 + aralık).
+  static const double _yanYanaEnAz = 2 * 140 + Bosluk.b4;
 }

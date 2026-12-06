@@ -104,4 +104,55 @@ void main() {
     );
     expect(fotografDikdortgeni(Size.zero, 1, 1), Rect.zero);
   });
+
+  group('JPEG/PNG başlık denetimleri (G-401, G-402)', () {
+    final temiz = img.encodeJpg(img.Image(width: 20, height: 10));
+    Uint8List ekle(List<int> segment) => Uint8List.fromList(
+        [...temiz.sublist(0, 2), ...segment, ...temiz.sublist(2)]);
+
+    test('jpegTemizMi: üretilen JPEG temiz, boyut eşleşmeli', () {
+      expect(jpegTemizMi(temiz, genislik: 20, yukseklik: 10), isTrue);
+      expect(jpegTemizMi(temiz, genislik: 10, yukseklik: 20), isFalse);
+    });
+
+    test('jpegTemizMi: APP1, COM, kesik dosya ve sondaki ek veri reddedilir',
+        () {
+      expect(
+          jpegTemizMi(ekle([0xFF, 0xE1, 0, 6, 0x45, 0x78, 0x69, 0x66]),
+              genislik: 20, yukseklik: 10),
+          isFalse);
+      expect(
+          jpegTemizMi(ekle([0xFF, 0xFE, 0, 4, 0x61, 0x62]),
+              genislik: 20, yukseklik: 10),
+          isFalse);
+      expect(
+          jpegTemizMi(Uint8List.fromList(temiz.sublist(0, temiz.length - 10)),
+              genislik: 20, yukseklik: 10),
+          isFalse);
+      expect(
+          jpegTemizMi(Uint8List.fromList([...temiz, 1, 2, 3]),
+              genislik: 20, yukseklik: 10),
+          isFalse);
+      expect(
+          jpegTemizMi(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]),
+              genislik: 20, yukseklik: 10),
+          isFalse);
+    });
+
+    test('jpegBasligiOku: taban ve ilerlemeli SOF ayırt edilir', () {
+      final b = jpegBasligiOku(temiz)!;
+      expect((b.genislik, b.yukseklik), (20, 10));
+      expect(jpegIlerlemeliMi(b.sof), isFalse);
+      expect(jpegIlerlemeliMi(0xC2), isTrue);
+    });
+
+    test('pngBasligiOku: IHDR boyut, bit ve renk türü', () {
+      final png =
+          img.encodePng(img.Image(width: 30, height: 7, numChannels: 4));
+      final b = pngBasligiOku(png)!;
+      expect((b.genislik, b.yukseklik, b.bit, b.renkTuru), (30, 7, 8, 6));
+      expect(pngKanalSayisi(b.renkTuru), 4);
+      expect(pngBasligiOku(Uint8List(10)), isNull);
+    });
+  });
 }

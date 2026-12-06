@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
 
+import 'package:renk_recetesi/core/foto/jpeg_boyutu.dart';
 import 'package:renk_recetesi/core/foto/renk_profili.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 
@@ -32,8 +33,18 @@ abstract final class FotografSinirlari {
   /// büyük JPEG küçültülerek çözülür).
   static const int jpegPikselEnCok = 120 * 1000 * 1000;
 
+  /// İlerlemeli JPEG'de `image` paketi küçültmeli çözmede de bütün DCT
+  /// katsayılarını tutar (piksel × bileşen × 2 bayt); bellek için daha
+  /// düşük sınır (G-401). iPhone 48 MP fotoğrafları taban JPEG'dir.
+  static const int ilerlemeliJpegPikselEnCok = 50 * 1000 * 1000;
+
   /// PNG küçültülerek çözülemez; bellek için daha düşük sınır.
   static const int pngPikselEnCok = 40 * 1000 * 1000;
+
+  /// PNG'nin çözülmüş piksel belleği (genişlik × yükseklik × kanal ×
+  /// bit/8) en çok bu kadar bayt (G-401; 16 bit RGBA'da ~20 MP, 8 bit
+  /// RGB'de 40 MP sınırı aynen kalır).
+  static const int pngBellekEnCok = 160 * 1000 * 1000;
 
   /// Depoya yazılacak hazır dosyanın üst sınırı (1600 px JPEG için bol).
   static const int kayitBaytEnCok = 5 * 1024 * 1024;
@@ -159,6 +170,10 @@ HazirFotograf fotografiHazirla(Uint8List girdi, {required DateTime simdi}) {
     throw const FotografIslemeHatasi(FotografHatasi.desteklenmeyenTur);
   }
 
+  // Kendi başlık okuyucumuzla bellek bütçesi: `image` paketi bellek
+  // ayırmadan önce (G-401, G-405).
+  _bellekButcesiDenetle(girdi, tur);
+
   img.Image goruntu;
   try {
     goruntu = switch (tur) {
@@ -269,12 +284,42 @@ img.Image _pngCoz(Uint8List girdi) {
   return goruntu;
 }
 
+/// Başlık okunabiliyorsa: kısa kenar < 400 → [FotografHatasi.cokKucuk];
+/// bellek bütçesi aşılırsa → [FotografHatasi.cokBuyuk]. Taban JPEG ≤ 120 MP,
+/// ilerlemeli JPEG ≤ 50 MP, PNG çözülmüş bellek ≤ 160 MB ve ≤ 40 MP.
+/// Başlık okunamazsa karar çözücüye kalır ("açılamadı").
+void _bellekButcesiDenetle(Uint8List girdi, _Tur tur) {
+  switch (tur) {
+    case _Tur.jpeg:
+      final b = jpegBasligiOku(girdi);
+      if (b == null || b.genislik <= 0 || b.yukseklik <= 0) return;
+      _baslikDenetle(
+        b.genislik,
+        b.yukseklik,
+        jpegIlerlemeliMi(b.sof)
+            ? FotografSinirlari.ilerlemeliJpegPikselEnCok
+            : FotografSinirlari.jpegPikselEnCok,
+      );
+    case _Tur.png:
+      final b = pngBasligiOku(girdi);
+      if (b == null || b.genislik <= 0 || b.yukseklik <= 0) return;
+      _baslikDenetle(b.genislik, b.yukseklik, FotografSinirlari.pngPikselEnCok);
+      final bit = b.bit < 8 ? 8 : b.bit;
+      final bellek =
+          b.genislik * b.yukseklik * pngKanalSayisi(b.renkTuru) * bit / 8;
+      if (bellek > FotografSinirlari.pngBellekEnCok) {
+        throw const FotografIslemeHatasi(FotografHatasi.cokBuyuk);
+      }
+  }
+}
+
 void _baslikDenetle(int genislik, int yukseklik, int pikselEnCok) {
   final kisa = genislik < yukseklik ? genislik : yukseklik;
   if (kisa < FotografSinirlari.kisaKenarEnAz) {
     throw const FotografIslemeHatasi(FotografHatasi.cokKucuk);
   }
-  if (genislik * yukseklik > pikselEnCok) {
+  // double: web'de (2⁵³ üstü) taşma olmasın.
+  if (genislik.toDouble() * yukseklik > pikselEnCok) {
     throw const FotografIslemeHatasi(FotografHatasi.cokBuyuk);
   }
 }

@@ -22,6 +22,7 @@ import 'package:image/image.dart' as img;
 import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
 import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
 import 'package:renk_recetesi/core/foto/renk_profili.dart';
+import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
@@ -222,7 +223,18 @@ void main() {
         tur: ZeminTuru.beyaz,
       );
       expect(sonuc, isA<ReferansHatali>());
-    }, skip: 'B-501: zeminde kroma denetimi yok');
+      expect((sonuc as ReferansHatali).hata, ReferansHatasi.zeminUyumsuz);
+      // Kroma sınırı (C*ab 12) çevresi: açık krem zemin kabul, belirgin
+      // sarımsı zemin ret.
+      expect(
+          ReferansDuzeltmesi.tekReferansKur(
+              zemin: Srgb.sekizBit(232, 226, 208), tur: ZeminTuru.beyaz),
+          isA<ReferansGecerli>());
+      expect(
+          ReferansDuzeltmesi.tekReferansKur(
+              zemin: Srgb.sekizBit(235, 225, 180), tur: ZeminTuru.beyaz),
+          isA<ReferansHatali>());
+    });
 
     test('B-502: "Gri zemin" seçilip beyaz zemine dokunulursa reddedilir', () {
       // Beyaz zemin (242) gri hedefe (L*50) çekilir; (180,60,40) numune
@@ -232,7 +244,13 @@ void main() {
         tur: ZeminTuru.gri,
       );
       expect(sonuc, isA<ReferansHatali>());
-    }, skip: 'B-502: gri zeminde üst L* sınırı yok');
+      expect((sonuc as ReferansHatali).hata, ReferansHatasi.zeminUyumsuz);
+      // L* ≈ 74 gri kabul (sınır 75).
+      expect(
+          ReferansDuzeltmesi.tekReferansKur(
+              zemin: Srgb.sekizBit(181, 181, 181), tur: ZeminTuru.gri),
+          isA<ReferansGecerli>());
+    });
 
     test('mevcut alt sınırlar: beyaz L*<60, gri L*<20, doymuş zemin', () {
       ReferansHatasi? hata(ReferansSonucu s) =>
@@ -375,9 +393,10 @@ void main() {
       iyiId = (await depo.ekle(FotografGirdisi(
         receteId: receteId,
         dosya: HazirFotograf(
-          bayt: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]),
-          genislik: 1600,
-          yukseklik: 1200,
+          // Gerçek küçük JPEG (depo SOF boyutunu denetler, G-402).
+          bayt: img.encodeJpg(img.Image(width: 16, height: 12)),
+          genislik: 16,
+          yukseklik: 12,
           cekimTarihi: DateTime.utc(2026, 12, 1),
           cekimTarihiExiften: true,
         ),
@@ -405,9 +424,12 @@ void main() {
         () async {
       final liste = await depo.receteFotograflariniIzle(receteId).first;
       expect(liste.map((f) => f.id), contains(iyiId));
-    },
-        skip:
-            'B-503: DuzeltmeBilgisi.coz FormatException akışı hatayla bitirir');
+      final bozuk = liste.singleWhere((f) => f.id == 'bozuk');
+      expect(bozuk.duzeltme, const DuzeltmeOkunamadi('{"v":2}'));
+      expect(bozuk.duzeltme.gecerliMi, isFalse);
+      expect(duzeltmeEtiketi(bozuk.duzeltme), Metinler.duzeltmeOkunamadi);
+      expect(bozuk.fotoLab, const Lab(50, 0, 0));
+    });
 
     test('bozuk satır yalnız ana fotoğraf haritasını etkilemez', () async {
       // anaFotoLablariniIzle JSON okumaz: harita yine gelir.

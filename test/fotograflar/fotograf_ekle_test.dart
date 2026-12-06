@@ -2,6 +2,8 @@
 // hazırlama hataları, üç adımlı sihirbaz (bölge → zemin → sonuç), geri ve
 // çıkış koruması, klavye ve ekran okuyucu ile taşıma, kaydetme.
 
+import 'dart:io';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -109,6 +111,30 @@ void main() {
       expect(d.secici.ayarlarAcildi, 1);
       expect(_sihirbaz, findsNothing);
     });
+  });
+
+  testWidgets('G-404: galeri izni yok: "Fotoğraf izni gerekli", "Ayarları aç"',
+      (tester) async {
+    final d = Depolar()..secici.galeriIzniYok = true;
+    final id = await d.recete();
+    await detayiAc(tester, d, id);
+    await metneDokun(tester, Metinler.fotografEkle);
+    await tester.tap(find.text(Metinler.galeridenSec));
+    await tester.pumpAndSettle();
+    expect(find.text(Metinler.galeriIzniBaslik), findsOneWidget);
+    expect(find.text(Metinler.galeriIzniAciklama), findsOneWidget);
+    await tester.tap(find.text(Metinler.ayarlariAc));
+    await tester.pumpAndSettle();
+    expect(d.secici.ayarlarAcildi, 1);
+    expect(_sihirbaz, findsNothing);
+  });
+
+  test('G-404: seçici tam meta veri (Fotoğraflar arşivi izni) istemez', () {
+    final kaynak = File('lib/features/fotograflar/fotograf_secici.dart')
+        .readAsStringSync();
+    expect(kaynak, contains('requestFullMetadata: false'));
+    expect(kaynak, isNot(contains('requestFullMetadata: true')));
+    expect(kaynak, contains("'photo_access_denied'"));
   });
 
   group('hazırlama hataları (10.9)', () {

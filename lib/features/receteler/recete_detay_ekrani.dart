@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -107,7 +108,11 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final ikincil = tema.textTheme.bodySmall?.copyWith(
       color: renkler.onSurfaceVariant,
     );
-    final fotograflar = ref.watch(receteFotograflariProvider(recete.id)).value;
+    final fotoDurumu = ref.watch(receteFotograflariProvider(recete.id));
+    // Yeniden denemede (önceki hata korunurken) yükleniyor sayılır.
+    final fotoYukleniyor = fotoDurumu.isLoading && !fotoDurumu.hasValue;
+    final fotoHatasi = !fotoYukleniyor && fotoDurumu.hasError;
+    final fotograflar = fotoYukleniyor || fotoHatasi ? null : fotoDurumu.value;
     final anaFoto = fotograflar?.where((f) => f.ana).firstOrNull;
 
     return Padding(
@@ -124,7 +129,12 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
             const ArsivBilgiKutusu(Metinler.arsivdeReceteBilgi),
             const SizedBox(height: Bosluk.b4),
           ],
-          ..._renkKutusu(recete, anaFoto, ikincil),
+          // UI-405: ana fotoğrafı olan reçetede liste gelene kadar 160 px
+          // yer tutulur (96 → 160 zıplaması yok).
+          if (fotoYukleniyor && recete.anaFotografId != null)
+            const _RenkKutusuYeri()
+          else
+            ..._renkKutusu(recete, anaFoto, ikincil),
           const SizedBox(height: Bosluk.b4),
           Semantics(
             header: true,
@@ -144,7 +154,11 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           const SizedBox(height: Bosluk.b2),
           ..._pigmentler(detay),
           const SizedBox(height: Bosluk.b6),
-          FotograflarBolumu(receteId: recete.id, fotograflar: fotograflar),
+          FotograflarBolumu(
+            receteId: recete.id,
+            fotograflar: fotograflar,
+            yuklenemedi: fotoHatasi,
+          ),
           const SizedBox(height: Bosluk.b6),
           ..._bilgiler(recete),
           const SizedBox(height: Bosluk.b6),
@@ -726,6 +740,47 @@ class _BilgiSatiri extends StatelessWidget {
                 Expanded(child: degerMetni),
               ],
             ),
+    );
+  }
+}
+
+/// Fotoğraflar yüklenirken renk kutusunun yeri (UI-405): 160 px nötr kutu
+/// ve altında değer satırlarıyla aynı yükseklikte görünmez metin (yazı
+/// büyüklüğüne göre doğru yer tutulsun).
+class _RenkKutusuYeri extends StatelessWidget {
+  const _RenkKutusuYeri();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final ikincil = tema.textTheme.bodySmall;
+    return ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 160,
+            decoration: BoxDecoration(
+              color: tema.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(Kose.kMd),
+            ),
+          ),
+          const SizedBox(height: Bosluk.b2),
+          Opacity(
+            opacity: 0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(Metinler.fotoLabBaslik, style: ikincil),
+                Text(
+                  fotoLabYaz(const Lab(0, 0, 0)),
+                  style: tema.textTheme.bodyLarge,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

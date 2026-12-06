@@ -33,6 +33,10 @@ class BellekFotografDeposu implements FotografDeposu {
   /// `true` ise izleme akışları hata ile biter.
   bool izleHatasi = false;
 
+  /// Verilirse izleme akışlarının ilk değeri bu tamamlanana kadar gelmez
+  /// (yükleniyor durumunu test etmek için).
+  Completer<void>? izleKapisi;
+
   /// `true` ise `ekle` beklenmeyen hata atar.
   bool kayitHatasi = false;
 
@@ -71,10 +75,20 @@ class BellekFotografDeposu implements FotografDeposu {
             ..close();
           return;
         }
-        denetci.add(hesapla());
-        abonelik = _degisti.stream.listen((_) {
-          if (!denetci.isClosed) denetci.add(hesapla());
-        });
+        void basla() {
+          if (denetci.isClosed) return;
+          denetci.add(hesapla());
+          abonelik = _degisti.stream.listen((_) {
+            if (!denetci.isClosed) denetci.add(hesapla());
+          });
+        }
+
+        final kapi = izleKapisi;
+        if (kapi == null) {
+          basla();
+        } else {
+          kapi.future.then((_) => basla());
+        }
       },
       onCancel: () => abonelik?.cancel(),
     );

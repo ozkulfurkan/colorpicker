@@ -1631,6 +1631,7 @@ Ortak bileşenler yeniden kullanılır: `IcerikAlani`, `RenkKutucugu`, `BosDurum
 - **Kontrol ("Devam"a basınca, `tekReferansKur`):** hata varsa adım geçmez, satır içinde `error` renginde `bodySmall`, `Semantics(liveRegion: true)`:
   - `zeminCokParlak` (zemin örneğinde kanal ≥ 250 ya da doymuş piksel > %5): "Zemin çok parlak. Parlamayan bir yere dokunun ya da ışığı azaltıp yeniden çekin."
   - `zeminCokKoyu` (beyaz zemin L\* < 60, gri zemin L\* < 20 ya da bir kanal neredeyse sıfır): "Zemin, seçtiğiniz türe göre çok koyu. Zemin türünü kontrol edin ya da gölgesiz bir yere dokunun."
+  - `zeminUyumsuz` (zemin kroması C\*ab > 12 ya da gri zemin L\* > 75; K3 kapanışı, B-501/B-502): "Dokunduğunuz yer seçtiğiniz zemine benzemiyor. Boş zemine dokunun ya da zemin türünü kontrol edin."
   - Hata satırı kullanıcı noktayı taşıyınca ya da türü değiştirince kaybolur. Hata hâlinde "Referans yok" ile düzeltmesiz devam her zaman mümkündür.
 - **"Referans yok"** (`TextButton`, ≥ 48): `OnayDiyalogu` değil, doğrudan Adım 3'e geçer; seçilen tür ve nokta silinir. Sonuç "Düzeltmesiz" işaretlenir.
   Adım 3'ten geri gelinirse Adım 2 boş açılır.
@@ -1721,7 +1722,9 @@ Kural: silme yok, arşiv var (B5). Grafiker önerisi (en basit, geri alınabilir
 | Durum | Gösterim | Metin |
 | --- | --- | --- |
 | Kamera izni reddedilmiş (iOS) | `OnayDiyalogu`: "Vazgeç" · "Ayarları aç" (uygulama ayarları) | Başlık "Kamera izni gerekli" · "Fotoğraf çekmek için Ayarlar'dan Renk Reçetesi'ne kamera izni verin. İsterseniz galeriden de seçebilirsiniz." |
-| Galeri | İzin istenmez (iOS sistem seçicisi izinsiz çalışır); izin diyaloğu tasarlanmaz | — |
+| Galeri | İzin istenmez (iOS sistem seçicisi izinsiz çalışır, `requestFullMetadata: false`, G-404) | — |
+| Fotoğraflar izni reddedilmiş (iOS `photo_access_denied`; olağan durumda oluşmaz) | Kameradaki gibi `OnayDiyalogu`: "Vazgeç" · "Ayarları aç" | Başlık "Fotoğraf izni gerekli" · "Galeriden seçmek için Ayarlar'dan Renk Reçetesi'ne fotoğraflara erişim izni verin." |
+| Dev başlık / bellek bütçesi aşımı (ilerlemeli JPEG > 50 MP, taban JPEG > 120 MP, PNG çözülmüş > 160 MB) | Çok büyük dosya ile aynı | Dosya çok büyük. En çok 30 MB'lık bir fotoğraf seçin. |
 | Dosya çok büyük (> 30 MB, işlemeden önce) | SnackBar, detayda kalınır | Dosya çok büyük. En çok 30 MB'lık bir fotoğraf seçin. |
 | Desteklenmeyen tür (JPEG/PNG dışı; iOS'ta HEIC seçici tarafından JPEG'e çevrilir) | SnackBar | Bu dosya türü desteklenmiyor. JPEG ya da PNG seçin. |
 | Çözülemeyen / bozuk dosya | SnackBar | Fotoğraf açılamadı. Başka bir fotoğraf seçin. |
@@ -1732,6 +1735,10 @@ Kural: silme yok, arşiv var (B5). Grafiker önerisi (en basit, geri alınabilir
 | Fotoğraf detayı bulunamadı | `BosDurum` `search_off` + `OutlinedButton` "Reçeteye dön" | "Fotoğraf bulunamadı" · "Bu adreste bir fotoğraf yok." |
 | Fotoğraf dosyası okunamadı (detay/şerit) | Görsel yerine `surfaceContainerHighest` + `broken_image_outlined` 24/48 px; değerler yine gösterilir | Fotoğraf gösterilemiyor. (yalnız detayda, `bodySmall`) |
 | Fotoğrafsız reçete | 10.1 "Henüz fotoğraf yok." | — |
+| Fotoğraf listesi yüklenemedi (reçete detayı) | Başlık sayısız "Fotoğraflar"; şerit yerine `error` renginde satır + `TextButton` "Tekrar dene"; renk kutusu aile rengine düşer (UI-401) | Fotoğraflar yüklenemedi. |
+| Fotoğraflar yükleniyor (reçete detayı) | Başlık sayısız "Fotoğraflar"; şerit yeri boş; ana fotoğrafı olan reçetede renk kutusu yeri 160 px korunur (UI-405) | — |
+| Arşivli fotoğraf adresi | Üstte `ArsivBilgiKutusu`; "Ana fotoğraf yap" ve arşivle butonu yok (UI-402) | Bu fotoğraf arşivde. Reçetede görünmez ve ana fotoğraf yapılamaz. |
+| Kayıtlı düzeltme bilgisi çözülemedi (bozuk/ileri sürüm satır) | Düzeltme etiketi yerine; değerler yine gösterilir (B-503) | Düzeltme bilgisi okunamadı |
 
 Hata metinlerinde teknik ayrıntı (MIME, istisna) yok. Seçici iptali hata değildir.
 
@@ -1765,6 +1772,7 @@ Hata metinlerinde teknik ayrıntı (MIME, istisna) yok. Seçici iptali hata değ
 | Sabit | Metin |
 | --- | --- |
 | `fotograflar(n)` | Fotoğraflar (n) |
+| `fotograflarBaslik` / `fotograflarYuklenemedi` | Fotoğraflar (yüklenirken/hatada, sayısız) / Fotoğraflar yüklenemedi. |
 | `fotografYok` | Henüz fotoğraf yok. |
 | `fotografEkle` | Fotoğraf ekle |
 | `fotografIpucu` | İpucu: beyaz tonlu numuneyi gri, diğerlerini beyaz zemin üzerinde çekin. Her çekimde aynı zemin malzemesini ve aynı ışığı kullanın; flaş kullanmayın. |
@@ -1786,6 +1794,7 @@ Hata metinlerinde teknik ayrıntı (MIME, istisna) yok. Seçici iptali hata değ
 | `bolgeKarisik` | Bölgede farklı renkler var. Düz bir alan seçin. |
 | `zeminCokParlak` | Zemin çok parlak. Parlamayan bir yere dokunun ya da ışığı azaltıp yeniden çekin. |
 | `zeminCokKoyu` | Zemin, seçtiğiniz türe göre çok koyu. Zemin türünü kontrol edin ya da gölgesiz bir yere dokunun. |
+| `zeminUyumsuz` | Dokunduğunuz yer seçtiğiniz zemine benzemiyor. Boş zemine dokunun ya da zemin türünü kontrol edin. |
 | `referansYok` | Referans yok |
 | `dugmelerleTasi` / `dugmeleriGizle` | Düğmelerle taşı / Düğmeleri gizle |
 | `yukari` / `asagi` / `sola` / `saga` | Yukarı / Aşağı / Sola / Sağa |
@@ -1799,6 +1808,7 @@ Hata metinlerinde teknik ayrıntı (MIME, istisna) yok. Seçici iptali hata değ
 | `griZemineGoreDuzeltildi` | Gri zemine göre düzeltildi |
 | `referansKartiylaDuzeltildi` | Referans kartıyla düzeltildi (yalnız eski `referans` kaydı okunursa) |
 | `duzeltmesiz` | Düzeltmesiz |
+| `duzeltmeOkunamadi` | Düzeltme bilgisi okunamadı |
 | `duzeltmesizUyari` | Zemin referansı kullanılmadı; renk daha az güvenilir. |
 | `anaFotografYap` | Ana fotoğraf yap |
 | `anaFotograf` | Ana fotoğraf |
@@ -1817,6 +1827,8 @@ Hata metinlerinde teknik ayrıntı (MIME, istisna) yok. Seçici iptali hata değ
 | `anaArsivlenemez` (öneri) | Ana fotoğraf arşivlenemez. Önce başka bir fotoğrafı ana yapın. |
 | `kameraIzniBaslik` | Kamera izni gerekli |
 | `kameraIzniAciklama` | Fotoğraf çekmek için Ayarlar'dan Renk Reçetesi'ne kamera izni verin. İsterseniz galeriden de seçebilirsiniz. |
+| `galeriIzniBaslik` / `galeriIzniAciklama` | Fotoğraf izni gerekli / Galeriden seçmek için Ayarlar'dan Renk Reçetesi'ne fotoğraflara erişim izni verin. |
+| `fotografArsivdeBilgi` | Bu fotoğraf arşivde. Reçetede görünmez ve ana fotoğraf yapılamaz. |
 | `ayarlariAc` | Ayarları aç |
 | `dosyaCokBuyuk` | Dosya çok büyük. En çok 30 MB'lık bir fotoğraf seçin. |
 | `dosyaTuruDesteklenmiyor` | Bu dosya türü desteklenmiyor. JPEG ya da PNG seçin. |

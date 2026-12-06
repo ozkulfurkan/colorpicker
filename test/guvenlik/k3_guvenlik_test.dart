@@ -8,8 +8,7 @@
 // verir; ICC okuyucu taşan konum/uzunlukta istisna atmaz; uygulama yalnız
 // `app-settings:` adresini açar.
 //
-// `skip` ile işaretli testler açık bulguların (G-4xx) beklenen
-// davranışıdır; düzeltme gelince `skip` kaldırılır. Bütün örnek dosyalar
+// G-401..G-403 testleri düzeltmelerle birlikte açıldı. Bütün örnek dosyalar
 // testin içinde üretilir (depoda ikili dosya yok).
 import 'dart:io';
 import 'dart:math';
@@ -289,11 +288,11 @@ void main() {
   });
 
   group('boyut ve sıkıştırma bombaları', () {
-    // Not: image paketi kendi sınırını (startDecode) aşan başlıkta null
-    // döndüğü için bugün mesaj "açılamadı"; ikisi de çözmeden reddeder.
+    // G-405: uygulamanın kendi başlık okuyucusu image paketinden önce
+    // çalışır; dev başlıkta mesaj "çok büyük".
     test('JPEG başlığında 65535×65535: çözülmeden reddedilir', () {
       final sw = Stopwatch()..start();
-      final buyuk = anyOf(FotografHatasi.cokBuyuk, FotografHatasi.acilamadi);
+      const buyuk = FotografHatasi.cokBuyuk;
       expect(_hata(_jpegBasligi(65535, 65535)), buyuk);
       expect(_hata(_sofBoyutu(img.encodeJpg(_goruntu()), 65535, 65535)), buyuk);
       expect(_hata(_ilerlemeliJpeg(65535, 65535)), buyuk);
@@ -302,7 +301,7 @@ void main() {
 
     test('PNG başlığında 100000×100000 ve 2³¹ genişlik: çözülmeden reddedilir',
         () {
-      final buyuk = anyOf(FotografHatasi.cokBuyuk, FotografHatasi.acilamadi);
+      const buyuk = FotografHatasi.cokBuyuk;
       expect(_hata(_pngBasligi(100000, 100000)), buyuk);
       expect(_hata(_pngBasligi(0x7FFFFFFF, 400)), buyuk);
     });
@@ -462,7 +461,7 @@ void main() {
     expect(cagrilar, ["Uri.parse('app-settings:')"]);
   });
 
-  group('açık bulgular', () {
+  group('K3 kapanışında düzeltilenler (G-401..G-403)', () {
     test(
         'G-401: 50 MP üstü ilerlemeli JPEG ve 16 bit/alfalı büyük PNG bellek '
         'bütçesini aşar, çözülmeden reddedilir', () {
@@ -473,7 +472,17 @@ void main() {
           FotografHatasi.cokBuyuk);
       // iPhone 48 MP (8064×6048) taban JPEG kabul edilmeye devam etmeli:
       // bu sınır yalnız ilerlemeli JPEG ve piksel başına çok baytlı PNG için.
-    }, skip: 'G-401 açık');
+      // (Yalnız başlık: bütçeden geçer, veri olmadığı için "açılamadı".)
+      expect(_hata(_jpegBasligi(8064, 6048)), FotografHatasi.acilamadi);
+      // 8 bit RGB PNG 36 MP (108 MB) bütçede.
+      expect(_hata(_pngBasligi(6000, 6000)), FotografHatasi.acilamadi);
+      // 16 bit RGB 20 MP = 120 MB bütçede; 16 bit RGBA 21 MP = 168 MB değil.
+      expect(_hata(_pngBasligi(5000, 4000, bit: 16)), FotografHatasi.acilamadi);
+      expect(_hata(_pngBasligi(5000, 4200, bit: 16, renkTuru: 6)),
+          FotografHatasi.cokBuyuk);
+      // 524 baytlık yamalı ilerlemeli JPEG, 50 MP'nin hemen üstü.
+      expect(_hata(_ilerlemeliJpeg(7072, 7072)), FotografHatasi.cokBuyuk);
+    });
 
     test(
         'G-402: depo, meta veri içeren ya da çözülemeyen JPEG baytlarını '
@@ -508,7 +517,7 @@ void main() {
               girdi(_b([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])),
               simdi: _simdi),
           throwsA(isA<GecersizVeriHatasi>()));
-    }, skip: 'G-402 açık');
+    });
 
     test(
         'G-403: kayıtlı fotoğraf çözülürken yalnız JPEG kabul edilir '
@@ -516,6 +525,6 @@ void main() {
       final bmp = img.encodeBmp(_goruntu());
       expect(() => FotografPikselleri.coz(bmp),
           throwsA(isA<FotografIslemeHatasi>()));
-    }, skip: 'G-403 açık');
+    });
   });
 }

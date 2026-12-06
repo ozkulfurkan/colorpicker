@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
@@ -31,8 +32,18 @@ import '../yardimcilar/bellek_recete_deposu.dart';
 
 final DateTime _simdi = DateTime.utc(2026, 12, 6, 9);
 
-/// Küçük ama geçerli JPEG başlıklı bayt dizisi (depo içeriği çözmez).
-final Uint8List _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+/// Gerçek (üretilmiş) JPEG'ler: depo meta verisiz, SOF boyutu bildirilenle
+/// aynı JPEG ister (G-402). Boyut geçersizse 16 × 16 JPEG verilir (ret
+/// nedeni boyut denetimi olur).
+final Map<(int, int), Uint8List> _jpegler = {};
+Uint8List _gercekJpeg(int w, int h) {
+  final gecerli = w > 0 && h > 0 && w <= 1600 && h <= 1600;
+  final (gw, gh) = gecerli ? (w, h) : (16, 16);
+  return _jpegler.putIfAbsent(
+      (gw, gh), () => img.encodeJpg(img.Image(width: gw, height: gh)));
+}
+
+final Uint8List _jpeg = _gercekJpeg(1600, 1200);
 
 HazirFotograf _dosya({
   Uint8List? bayt,
@@ -41,7 +52,7 @@ HazirFotograf _dosya({
   DateTime? cekim,
 }) =>
     HazirFotograf(
-      bayt: bayt ?? _jpeg,
+      bayt: bayt ?? _gercekJpeg(genislik, yukseklik),
       genislik: genislik,
       yukseklik: yukseklik,
       cekimTarihi: cekim ?? DateTime.utc(2026, 12, 1, 10),

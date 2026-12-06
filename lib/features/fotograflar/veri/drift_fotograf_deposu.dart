@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:drift/drift.dart';
 
 import 'package:renk_recetesi/core/renk/renk.dart';
@@ -44,6 +46,17 @@ class DriftFotografDeposu implements FotografDeposu {
     return sorgu;
   }
 
+  /// Bozuk satır akışı düşürmez (B-503): "okunamadı" olarak gösterilir ve
+  /// günlüğe yazılır (içerik yazılmaz, yalnız kimlik).
+  DuzeltmeBilgisi _duzeltmeCoz(String id, String metin) {
+    final d = DuzeltmeBilgisi.cozVeyaOkunamadi(metin);
+    if (d is DuzeltmeOkunamadi) {
+      developer.log('Fotoğraf $id: düzeltme bilgisi okunamadı',
+          name: 'renk_recetesi.fotograf');
+    }
+    return d;
+  }
+
   Fotograf _modele(TypedResult satir) {
     final s = satir.readTable(_f);
     return Fotograf(
@@ -56,7 +69,7 @@ class DriftFotografDeposu implements FotografDeposu {
         gen: s.bolgeGen,
         yuk: s.bolgeYuk,
       ),
-      duzeltme: DuzeltmeBilgisi.coz(s.duzeltmeBilgisi),
+      duzeltme: _duzeltmeCoz(s.id, s.duzeltmeBilgisi),
       hamOrtalama: Srgb(s.hamR, s.hamG, s.hamB),
       fotoLab: Lab(s.fotoL, s.fotoA, s.fotoB),
       ana: satir.read(_r.anaFotografId) == s.id,

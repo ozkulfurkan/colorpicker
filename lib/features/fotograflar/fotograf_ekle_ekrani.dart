@@ -458,8 +458,9 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
                           ...switch (_adim) {
                             0 => _bolgeSatirlari(),
                             1 => _zeminSatirlari(),
+                            // UI-405: liste gelmeden "ilk" seçilmez.
                             _ => _sonucSatirlari(
-                                ilk: fotograflar != null && fotograflar.isEmpty,
+                                ilk: fotograflar?.isEmpty,
                               ),
                           },
                         ],
@@ -712,6 +713,7 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
     final hata = switch (_zeminHatasi) {
       ReferansHatasi.zeminCokParlak => Metinler.zeminCokParlak,
       ReferansHatasi.zeminCokKoyu => Metinler.zeminCokKoyu,
+      ReferansHatasi.zeminUyumsuz => Metinler.zeminUyumsuz,
       // İki kareli yöntemin hataları bu adımda oluşmaz.
       ReferansHatasi.beyazCokParlak => Metinler.zeminCokParlak,
       ReferansHatasi.referansUyumsuz => Metinler.zeminCokKoyu,
@@ -817,7 +819,10 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
     ];
   }
 
-  List<Widget> _sonucSatirlari({required bool ilk}) {
+  /// [ilk]: reçetenin ilk fotoğrafı mı; liste henüz yüklenmediyse ya da
+  /// yüklenemediyse `null` (ne metin ne anahtar gösterilir; depo yine ilk
+  /// fotoğrafı ana yapar).
+  List<Widget> _sonucSatirlari({required bool? ilk}) {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     final ikincil = tema.textTheme.bodySmall?.copyWith(
@@ -872,9 +877,9 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
       Text(duzeltmeEtiketi(_duzeltmeBilgisi), style: ikincil),
       if (duzeltmesiz) Text(Metinler.duzeltmesizUyari, style: ikincil),
       const SizedBox(height: Bosluk.b4),
-      if (ilk)
+      if (ilk == true)
         Text(Metinler.ilkFotografAna, style: ikincil)
-      else
+      else if (ilk == false)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text(Metinler.anaFotografYap),

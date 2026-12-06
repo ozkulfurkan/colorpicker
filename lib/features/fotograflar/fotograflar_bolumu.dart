@@ -23,30 +23,65 @@ class FotograflarBolumu extends ConsumerWidget {
     super.key,
     required this.receteId,
     required this.fotograflar,
+    this.yuklenemedi = false,
   });
 
   final String receteId;
 
-  /// Arşivlenmemiş fotoğraflar (ana ilk); yükleniyorsa `null`.
+  /// Arşivlenmemiş fotoğraflar (ana ilk); yükleniyorsa ya da
+  /// yüklenemediyse `null`.
   final List<Fotograf>? fotograflar;
+
+  /// Fotoğraf akışı hata verdi (UI-401): hata satırı ve "Tekrar dene".
+  final bool yuklenemedi;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
-    final liste = fotograflar ?? const <Fotograf>[];
+    final liste = fotograflar;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           header: true,
           child: Text(
-            Metinler.fotograflar(liste.length),
+            // Sayı yalnız liste gelince (UI-405: yüklenirken "(0)" yok).
+            liste == null
+                ? Metinler.fotograflarBaslik
+                : Metinler.fotograflar(liste.length),
             style: tema.textTheme.titleMedium,
           ),
         ),
         const SizedBox(height: Bosluk.b2),
-        if (fotograflar == null)
+        if (yuklenemedi)
+          Semantics(
+            liveRegion: true,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Bosluk.b2,
+              children: [
+                Text(
+                  Metinler.fotograflarYuklenemedi,
+                  style: tema.textTheme.bodyLarge?.copyWith(
+                    color: renkler.error,
+                  ),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(
+                      Olculer.butonYuksekligi,
+                      Olculer.butonYuksekligi,
+                    ),
+                  ),
+                  onPressed: () =>
+                      ref.invalidate(receteFotograflariProvider(receteId)),
+                  child: const Text(Metinler.tekrarDene),
+                ),
+              ],
+            ),
+          )
+        else if (liste == null)
           const SizedBox(height: _ogeBoyutu)
         else if (liste.isEmpty)
           Text(
@@ -232,44 +267,50 @@ class _FotografEkleButonuState extends ConsumerState<FotografEkleButonu> {
       context: context,
       showDragHandle: true,
       useRootNavigator: true,
+      // UI-403: küçük ekran + büyük yazıda yükseklik 9/16 sınırına takılmasın;
+      // içerik sığmazsa kaydırılır.
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(Kose.kLg)),
       ),
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Bosluk.b4,
-                0,
-                Bosluk.b4,
-                Bosluk.b2,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  Metinler.fotografEkle,
-                  style: Theme.of(context).textTheme.titleMedium,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Bosluk.b4,
+                  0,
+                  Bosluk.b4,
+                  Bosluk.b2,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    Metinler.fotografEkle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
               ),
-            ),
-            if (kameraVar)
+              if (kameraVar)
+                ListTile(
+                  minTileHeight: 56,
+                  leading: const Icon(Icons.photo_camera_outlined),
+                  title: const Text(Metinler.kameraIleCek),
+                  onTap: () =>
+                      Navigator.of(context).pop(FotografKaynagi.kamera),
+                ),
               ListTile(
                 minTileHeight: 56,
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text(Metinler.kameraIleCek),
-                onTap: () => Navigator.of(context).pop(FotografKaynagi.kamera),
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text(Metinler.galeridenSec),
+                onTap: () => Navigator.of(context).pop(FotografKaynagi.galeri),
               ),
-            ListTile(
-              minTileHeight: 56,
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text(Metinler.galeridenSec),
-              onTap: () => Navigator.of(context).pop(FotografKaynagi.galeri),
-            ),
-            const SizedBox(height: Bosluk.b2),
-          ],
+              const SizedBox(height: Bosluk.b2),
+            ],
+          ),
         ),
       ),
     );
@@ -293,7 +334,16 @@ class _FotografEkleButonuState extends ConsumerState<FotografEkleButonu> {
     try {
       dosya = await secici.sec(kaynak);
     } on KameraIzniHatasi {
-      if (mounted) await _kameraIzni(secici);
+      if (mounted) {
+        await _izinSor(
+            secici, Metinler.kameraIzniBaslik, Metinler.kameraIzniAciklama);
+      }
+      return;
+    } on GaleriIzniHatasi {
+      if (mounted) {
+        await _izinSor(
+            secici, Metinler.galeriIzniBaslik, Metinler.galeriIzniAciklama);
+      }
       return;
     } catch (_) {
       if (mounted) bilgiGoster(mesajci, context, Metinler.fotografAcilamadi);
@@ -343,12 +393,13 @@ class _FotografEkleButonuState extends ConsumerState<FotografEkleButonu> {
     }
   }
 
-  Future<void> _kameraIzni(FotografSecici secici) async {
+  Future<void> _izinSor(
+      FotografSecici secici, String baslik, String aciklama) async {
     final ayarlar = await showDialog<bool>(
       context: context,
-      builder: (context) => const OnayDiyalogu(
-        baslik: Metinler.kameraIzniBaslik,
-        icerik: [Metinler.kameraIzniAciklama],
+      builder: (context) => OnayDiyalogu(
+        baslik: baslik,
+        icerik: [aciklama],
         onayMetni: Metinler.ayarlariAc,
       ),
     );

@@ -8,6 +8,7 @@ import 'package:renk_recetesi/core/foto/jpeg_boyutu.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
+import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
@@ -105,6 +106,11 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // UI-402: arşivli fotoğraf adresi salt okunur; nedeni yazılır.
+          if (foto.arsivlendi) ...[
+            const ArsivBilgiKutusu(Metinler.fotografArsivdeBilgi),
+            const SizedBox(height: Bosluk.b4),
+          ],
           _gorsel(foto),
           const SizedBox(height: Bosluk.b4),
           Semantics(
@@ -152,8 +158,10 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
               ],
             ),
           ),
-          const SizedBox(height: Bosluk.b6),
-          if (foto.ana)
+          if (!foto.arsivlendi) const SizedBox(height: Bosluk.b6),
+          if (foto.arsivlendi)
+            const SizedBox.shrink()
+          else if (foto.ana)
             MergeSemantics(
               child: Row(
                 children: [
@@ -171,15 +179,16 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
-                onPressed:
-                    _isleniyor || foto.arsivlendi ? null : () => _anaYap(foto),
+                onPressed: _isleniyor ? null : () => _anaYap(foto),
                 icon: const Icon(Icons.star_outline),
                 label: const Text(Metinler.anaFotografYap),
               ),
             ),
-          const SizedBox(height: Bosluk.b6),
-          const Divider(),
-          const SizedBox(height: Bosluk.b6),
+          if (!foto.arsivlendi) ...[
+            const SizedBox(height: Bosluk.b6),
+            const Divider(),
+            const SizedBox(height: Bosluk.b6),
+          ],
           if (foto.ana)
             Text(Metinler.anaArsivlenemez, style: ikincil)
           else if (!foto.arsivlendi) ...[

@@ -30,12 +30,17 @@ final class FotografPikselleri {
     }
   }
 
-  /// JPEG ya da PNG baytlarını çözer (hazır fotoğraf için). Çözülemezse
+  /// Hazır (kaydedilmiş) fotoğrafın JPEG baytlarını çözer. Yalnız JPEG
+  /// kabul edilir ve en çok 1600 × 1600 piksel (G-403: biçim tahmini yok,
+  /// geniş çözücü yüzeyi ve büyük bellek yok). Çözülemezse
   /// [FotografIslemeHatasi] ([FotografHatasi.acilamadi]).
   factory FotografPikselleri.coz(Uint8List bayt) {
     img.Image? goruntu;
     try {
-      goruntu = img.decodeImage(bayt);
+      goruntu = img.JpegDecoder(
+        maxPixels:
+            FotografSinirlari.uzunKenarEnCok * FotografSinirlari.uzunKenarEnCok,
+      ).decode(bayt);
     } catch (_) {
       goruntu = null;
     }

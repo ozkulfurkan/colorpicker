@@ -104,6 +104,7 @@ String duzeltmeEtiketi(DuzeltmeBilgisi d) => switch (d) {
         Metinler.beyazZemineGoreDuzeltildi,
       ZeminDuzeltmesi(tur: ZeminTuru.gri) => Metinler.griZemineGoreDuzeltildi,
       ReferansliDuzeltme() => Metinler.referansKartiylaDuzeltildi,
+      DuzeltmeOkunamadi() => Metinler.duzeltmeOkunamadi,
     };
 
 /// GG.AA.YYYY (yerel saat).

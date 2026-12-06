@@ -480,6 +480,10 @@ abstract final class Metinler {
 
   // Fotoğraf ve Foto L*a*b* (TASARIM 10.11)
   static String fotograflar(int n) => 'Fotoğraflar ($n)';
+
+  /// Liste gelmeden (yüklenirken ya da hatada) sayısız başlık.
+  static const String fotograflarBaslik = 'Fotoğraflar';
+  static const String fotograflarYuklenemedi = 'Fotoğraflar yüklenemedi.';
   static const String fotografYok = 'Henüz fotoğraf yok.';
   static const String fotografEkle = 'Fotoğraf ekle';
   static const String fotografIpucu =
@@ -524,6 +528,9 @@ abstract final class Metinler {
   static const String zeminCokKoyu =
       'Zemin, seçtiğiniz türe göre çok koyu. Zemin türünü kontrol edin ya da '
       'gölgesiz bir yere dokunun.';
+  static const String zeminUyumsuz =
+      'Dokunduğunuz yer seçtiğiniz zemine benzemiyor. Boş zemine dokunun ya '
+      'da zemin türünü kontrol edin.';
   static const String referansYok = 'Referans yok';
   static const String dugmelerleTasi = 'Düğmelerle taşı';
   static const String dugmeleriGizle = 'Düğmeleri gizle';
@@ -559,6 +566,9 @@ abstract final class Metinler {
   static const String referansKartiylaDuzeltildi =
       'Referans kartıyla düzeltildi';
   static const String duzeltmesiz = 'Düzeltmesiz';
+
+  /// Kayıtlı düzeltme bilgisi çözülemedi (B-503).
+  static const String duzeltmeOkunamadi = 'Düzeltme bilgisi okunamadı';
   static const String duzeltmesizUyari =
       'Zemin referansı kullanılmadı; renk daha az güvenilir.';
   static const String anaFotografYap = 'Ana fotoğraf yap';
@@ -581,6 +591,10 @@ abstract final class Metinler {
   static const String fotografArsivleAciklama =
       'Arşivlenen fotoğraf reçetede görünmez. Rengi ve dosyası silinmez.';
   static const String fotografArsivlendi = 'Fotoğraf arşivlendi.';
+
+  /// Arşivli fotoğraf adresi açılınca (UI-402).
+  static const String fotografArsivdeBilgi =
+      'Bu fotoğraf arşivde. Reçetede görünmez ve ana fotoğraf yapılamaz.';
   static const String fotografArsivlenemedi =
       'Fotoğraf arşivlenemedi. Lütfen tekrar deneyin.';
   static const String fotografArsivdenCikarilamadi =
@@ -589,6 +603,12 @@ abstract final class Metinler {
   static const String kameraIzniAciklama =
       "Fotoğraf çekmek için Ayarlar'dan Renk Reçetesi'ne kamera izni verin. "
       'İsterseniz galeriden de seçebilirsiniz.';
+
+  /// Fotoğraflar izni reddedildi (iOS, G-404; olağan durumda oluşmaz).
+  static const String galeriIzniBaslik = 'Fotoğraf izni gerekli';
+  static const String galeriIzniAciklama =
+      "Galeriden seçmek için Ayarlar'dan Renk Reçetesi'ne fotoğraflara erişim "
+      'izni verin.';
   static const String ayarlariAc = 'Ayarları aç';
   static const String fotografGosterilemiyor = 'Fotoğraf gösterilemiyor.';
   static const String fotografBulunamadiBaslik = 'Fotoğraf bulunamadı';

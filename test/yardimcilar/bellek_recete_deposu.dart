@@ -227,6 +227,30 @@ class BellekReceteDeposu implements ReceteDeposu {
   @override
   Future<void> arsivdenCikar(String id) async => _arsivDegistir(id, false);
 
+  /// Yalnız testler için: Drift'te `FotografDeposu`'nun yazdığı
+  /// `recete.ana_fotograf_id`'yi taklit eder (bellek fotoğraf deposu bunu
+  /// yazmaz).
+  void anaFotografIdYaz(String id, String? fotografId) {
+    final r = _receteler[id]!;
+    _receteler[id] = Recete(
+      id: r.id,
+      kod: r.kod,
+      renkAdi: r.renkAdi,
+      renkAilesi: r.renkAilesi,
+      bazMalzemeId: r.bazMalzemeId,
+      numuneKalinligiMm: r.numuneKalinligiMm,
+      durum: r.durum,
+      musteri: r.musteri,
+      tarih: r.tarih,
+      notlar: r.notlar,
+      arsivlendi: r.arsivlendi,
+      anaFotografId: fotografId,
+      olusturmaZamani: r.olusturmaZamani,
+      guncellemeZamani: r.guncellemeZamani,
+    );
+    _degisti.add(null);
+  }
+
   void _arsivDegistir(String id, bool arsivlendi) {
     if (arsivHatasi) throw StateError('test: arşiv hatası');
     final r = _receteler[id];

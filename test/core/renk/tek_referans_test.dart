@@ -30,8 +30,9 @@ void main() {
 
   for (final tur in ZeminTuru.values) {
     test('${tur.name} zemin: ölçülen zemin nötr hedefe gider', () {
+      // Renk kayması zemin kroma sınırının (C*ab 12) altında kalır.
       final zemin =
-          boz(notr(ZeminHedefleri.hedef(tur).l), const [0.85, 0.8, 0.6]);
+          boz(notr(ZeminHedefleri.hedef(tur).l), const [0.85, 0.8, 0.65]);
       final d =
           gecerli(ReferansDuzeltmesi.tekReferansKur(zemin: zemin, tur: tur));
       final z = d.uygula(zemin).lab;
@@ -43,7 +44,8 @@ void main() {
   }
 
   test('kanal başına kazanç bozulmasını numunede geri alır', () {
-    const k = [0.8, 0.7, 0.55]; // sarımsı, loş ışık
+    // Sarımsı, loş ışık; zemin kroması sınırın (C*ab 12) altında.
+    const k = [0.8, 0.72, 0.6];
     final zemin = boz(notr(95), k);
     final d = gecerli(
         ReferansDuzeltmesi.tekReferansKur(zemin: zemin, tur: ZeminTuru.beyaz));
@@ -55,6 +57,24 @@ void main() {
       final duz = d.uygula(boz(gercek, k));
       expect(deltaE2000(duz.lab, gercek.lab), lessThan(1e-6));
     }
+  });
+
+  test('zemin kroması 12\'yi aşarsa ya da gri zemin çok açıksa uyumsuz', () {
+    // Çok güçlü sarı ışık (mavi kanal ×0,55): beyaz zemin C*ab ≈ 12,04.
+    expect(
+        hatali(ReferansDuzeltmesi.tekReferansKur(
+            zemin: boz(notr(95), const [0.8, 0.7, 0.55]),
+            tur: ZeminTuru.beyaz)),
+        ReferansHatasi.zeminUyumsuz);
+    expect(ZeminEsikleri.kromaEnCok, 12);
+    expect(ZeminEsikleri.griLEnCok, 75);
+    expect(
+        hatali(ReferansDuzeltmesi.tekReferansKur(
+            zemin: notr(76), tur: ZeminTuru.gri)),
+        ReferansHatasi.zeminUyumsuz);
+    // Aynı açık gri, beyaz zemin olarak geçerli (L* ≥ 60).
+    gecerli(ReferansDuzeltmesi.tekReferansKur(
+        zemin: notr(76), tur: ZeminTuru.beyaz));
   });
 
   test('beyaz tonlu numune gri zeminde de düzelir', () {

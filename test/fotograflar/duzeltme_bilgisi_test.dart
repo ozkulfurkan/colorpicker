@@ -100,6 +100,12 @@ void main() {
       test(neden, () {
         expect(() => DuzeltmeBilgisi.coz(metin), throwsFormatException);
       });
+      test('$neden: cozVeyaOkunamadi hata atmaz (B-503)', () {
+        final d = DuzeltmeBilgisi.cozVeyaOkunamadi(metin);
+        expect(d, DuzeltmeOkunamadi(metin));
+        expect(d.gecerliMi, isFalse);
+        expect(d.kodla(), metin);
+      });
     }
   });
 

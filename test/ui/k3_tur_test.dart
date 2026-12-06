@@ -1,7 +1,10 @@
 // K3 UI tam tur (docs/test-raporlari/ui-k3-2026-12-06.md): fotoğraf
 // sihirbazı, reçete detayının fotoğraf bölümü ve fotoğraf detayı için
 // küçük ekran + büyük yazı, geniş ekran, dokunma alanı / kontrast, ekran
-// okuyucu ve hata durumları. Açık bulgular `skip:` ile işaretlidir (UI-4xx).
+// okuyucu ve hata durumları. UI-401..404 düzeltildi; açık bulgular `skip:`
+// ile işaretlidir.
+
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +16,7 @@ import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
 
 import '../fotograflar/ortak.dart';
+import '../yardimcilar/sahte_fotograf_secici.dart';
 import '../yardimcilar/test_uygulamasi.dart';
 
 const Size _kucuk = Size(320, 568);
@@ -118,8 +122,8 @@ void main() {
         greaterThanOrEqualTo(240),
       );
       await _devam(tester);
-      // Adım 2 alt çubuğu test yazı tipinde taşar (UI-404, ayrı test).
-      tester.takeException();
+      // UI-404: alt çubuk büyük yazıda alt alta, taşmaz.
+      expect(tester.takeException(), isNull);
       await tester.tap(find.text(Metinler.referansYok));
       await tester.pumpAndSettle();
       expect(find.text(Metinler.adim(3, 3)), findsOneWidget);
@@ -168,7 +172,7 @@ void main() {
       await tester.tap(find.text(Metinler.galeridenSec));
       await tester.pumpAndSettle();
       expect(find.byType(FotografEkleEkrani), findsOneWidget);
-    }, skip: true); // UI-403 açık
+    });
 
     testWidgets(
         'UI-404: 320 px, 1,3× yazı: Adım 2 alt çubuğu ("Referans yok" + '
@@ -185,7 +189,7 @@ void main() {
         tester.getSize(find.widgetWithText(FilledButton, Metinler.devam)).width,
         greaterThanOrEqualTo(88),
       );
-    }, skip: true); // UI-404 açık
+    });
 
     testWidgets(
         'kaydırılabilir sayfada fotoğraf alanındaki dikey sürükleme kutuyu '
@@ -263,10 +267,15 @@ void main() {
       await _kurallar(tester);
       for (final m in [Metinler.kucuk, Metinler.orta, Metinler.buyuk]) {
         expect(
-          tester.getSize(find.ancestor(
-            of: find.text(m),
-            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-          ).first).height,
+          tester
+              .getSize(find
+                  .ancestor(
+                    of: find.text(m),
+                    matching:
+                        find.byWidgetPredicate((w) => w is ButtonStyleButton),
+                  )
+                  .first)
+              .height,
           greaterThanOrEqualTo(48),
         );
       }
@@ -362,7 +371,100 @@ void main() {
       // Beklenen: kullanıcı fotoğrafların yüklenemediğini görür.
       expect(find.text(Metinler.fotograflar(0)), findsNothing);
       expect(find.text(Metinler.tekrarDene), findsOneWidget);
-    }, skip: true); // UI-401 açık
+    });
+
+    testWidgets(
+        'UI-401: "Tekrar dene" akışı yeniden dinler; akış düzelince liste '
+        'gelir', (tester) async {
+      final d = Depolar();
+      final id = await d.recete();
+      await d.fotograf(id);
+      d.fotograflar.izleHatasi = true;
+      await _ac(tester, d, boyut: const Size(400, 2400));
+      await git(tester, Yollar.receteDetay(id));
+      expect(find.text(Metinler.fotograflarYuklenemedi), findsOneWidget);
+      expect(find.text(Metinler.fotograflarBaslik), findsOneWidget);
+      // Renk kutusu aile rengine düşer (notuyla).
+      expect(find.text(Metinler.renkAilesiRengiNotu), findsOneWidget);
+      d.fotograflar.izleHatasi = false;
+      await tester.tap(find.text(Metinler.tekrarDene));
+      await tester.pumpAndSettle();
+      expect(find.text(Metinler.fotograflarYuklenemedi), findsNothing);
+      expect(find.text(Metinler.fotograflar(1)), findsOneWidget);
+    });
+
+    testWidgets(
+        'UI-405: fotoğraflar yüklenirken "(0)" yok, renk kutusu yeri 160 px '
+        'korunur', (tester) async {
+      final d = Depolar();
+      final id = await d.recete();
+      final f = await d.fotograf(id);
+      d.receteler.anaFotografIdYaz(id, f.id);
+      final kapi = Completer<void>();
+      d.fotograflar.izleKapisi = kapi;
+      await _ac(tester, d, boyut: const Size(400, 2400));
+      await git(tester, Yollar.receteDetay(id));
+      expect(find.text(Metinler.fotograflar(0)), findsNothing);
+      expect(find.text(Metinler.fotograflarBaslik), findsOneWidget);
+      expect(find.text(Metinler.renkAilesiRengiNotu), findsNothing);
+      final baslikOnce =
+          tester.getTopLeft(find.text(Metinler.fotograflarBaslik));
+      kapi.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(Metinler.fotograflar(1)), findsOneWidget);
+      expect(find.text(Metinler.fotoLabBaslik), findsOneWidget);
+      final baslikSonra = tester.getTopLeft(find.text(Metinler.fotograflar(1)));
+      // Kutu 160 px yer tuttuğu için sayfa büyük ölçüde kaymaz.
+      expect((baslikSonra.dy - baslikOnce.dy).abs(), lessThan(24));
+    });
+
+    testWidgets(
+        'UI-405: Adım 3, liste gelmeden "ilk fotoğraf" metni ya da anahtar '
+        'göstermez', (tester) async {
+      final d = Depolar();
+      d.secici.kaynakSecimiVar = false;
+      final id = await d.recete();
+      final kapi = Completer<void>();
+      d.fotograflar.izleKapisi = kapi;
+      await _ac(tester, d, boyut: const Size(400, 1400));
+      await git(tester, Yollar.receteDetay(id));
+      await fotografSec(tester, d);
+      await _devam(tester);
+      await tester.tap(find.text(Metinler.referansYok));
+      await tester.pumpAndSettle();
+      expect(find.text(Metinler.adim(3, 3)), findsOneWidget);
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(find.text(Metinler.ilkFotografAna), findsNothing);
+      kapi.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(Metinler.ilkFotografAna), findsOneWidget);
+    });
+
+    testWidgets(
+        'B-501: beyaz zemin seçilip sarı numuneye dokunulursa "zemine '
+        'benzemiyor" hatası, Devam yine basılabilir ama ilerlemez',
+        (tester) async {
+      final d = Depolar();
+      d.secici.kaynakSecimiVar = false;
+      d.secici.dosya = ornekDosya(ornekFotograf(numune: const [240, 220, 60]));
+      final id = await d.recete();
+      await _ac(tester, d, boyut: const Size(400, 1400));
+      await git(tester, Yollar.receteDetay(id));
+      await fotografSec(tester, d);
+      await _devam(tester);
+      await dokun(tester, find.text(Metinler.beyazZemin));
+      await tester.tapAt(fotoNoktasi(tester, 0.5, 0.5));
+      await tester.pumpAndSettle();
+      await _devam(tester);
+      expect(find.text(Metinler.adim(2, 3)), findsOneWidget);
+      expect(find.text(Metinler.zeminUyumsuz), findsOneWidget);
+      // Boş zemine dokununca hata kalkar ve ilerlenir.
+      await tester.tapAt(fotoNoktasi(tester, 0.05, 0.08));
+      await tester.pumpAndSettle();
+      expect(find.text(Metinler.zeminUyumsuz), findsNothing);
+      await _devam(tester);
+      expect(find.text(Metinler.adim(3, 3)), findsOneWidget);
+    });
 
     testWidgets(
         'UI-402: arşivlenmiş fotoğraf adresi açılınca arşivde olduğu yazılır, '
@@ -378,7 +480,7 @@ void main() {
       expect(find.textContaining(RegExp('arşiv', caseSensitive: false)),
           findsWidgets);
       expect(find.text(Metinler.anaFotografYap), findsNothing);
-    }, skip: true); // UI-402 açık
+    });
 
     testWidgets('arşivli fotoğraf adresi salt okunur (arşivle butonu yok)',
         (tester) async {

@@ -26,6 +26,9 @@ class SahteFotografSecici implements FotografSecici {
   /// `true` ise kamera izni reddedilmiş gibi davranır.
   bool kameraIzniYok = false;
 
+  /// `true` ise galeri (fotoğraflar) izni reddedilmiş gibi davranır.
+  bool galeriIzniYok = false;
+
   /// `true` ise seçici beklenmeyen hata atar.
   bool hataVer = false;
 
@@ -38,6 +41,9 @@ class SahteFotografSecici implements FotografSecici {
     if (hataVer) throw StateError('test: seçici hatası');
     if (kaynak == FotografKaynagi.kamera && kameraIzniYok) {
       throw const KameraIzniHatasi();
+    }
+    if (kaynak == FotografKaynagi.galeri && galeriIzniYok) {
+      throw const GaleriIzniHatasi();
     }
     return dosya;
   }
