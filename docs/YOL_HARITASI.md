@@ -46,7 +46,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Renk bilimi modülü: sRGB → XYZ → L\*a\*b\* (D65), ΔE2000 (bilinen referans çiftleriyle birim test)
 - [ ] Fotoğraf ekleme (kamera/galeri), EXIF temizleme, depolama
 - [ ] Numune bölgesi seçimi ve ortalama renk
-- [ ] Referans kartı düzeltmesi (beyaz + gri kareye dokunma ile)
+- [ ] Zemin düzeltmesi (beyaz/gri zemine tek dokunuş; KARARLAR "zemin tek referans")
+- [ ] iPhone Display P3 → sRGB dönüşümü (fotoğraf hazırlamada)
 - [ ] Testler, güvenlik turu (dosya yükleme)
 
 ## K4 – Renk bul
