@@ -24,6 +24,15 @@ class GecersizVeriHatasi extends VeriHatasi {
   GecersizVeriHatasi(super.mesaj);
 }
 
+/// Arşivli pigment reçeteye yeni kalem olarak eklenmek istendi (B5).
+/// Form bu hatayı pigment koduyla ayrıca gösterir (TASARIM 9.5.3).
+class ArsivliPigmentHatasi extends GecersizVeriHatasi {
+  ArsivliPigmentHatasi(this.pigmentKod)
+      : super(Metinler.arsivliPigmentEklenemez(pigmentKod));
+
+  final String pigmentKod;
+}
+
 /// İstenen kimlikte kayıt yok.
 class KayitBulunamadiHatasi extends VeriHatasi {
   KayitBulunamadiHatasi() : super(Metinler.kayitBulunamadi);
@@ -58,20 +67,56 @@ String kodNormallestir(String kod) => kod
     .replaceAllMapped(_turkceHarf, (eslesme) => _turkceAscii[eslesme[0]]!)
     .toUpperCase();
 
-/// SQLite benzersizlik ihlali mi? (yerel ve web sürücüsü farklı istisna
-/// türleri attığı için metin üzerinden bakılır.)
-bool benzersizlikIhlaliMi(Object hata) =>
-    hata.toString().contains('UNIQUE constraint failed');
+/// Reçetede aynı pigment iki kez var (B6: UNIQUE(recete_id, pigment_id)).
+class KalemTekrarHatasi extends VeriHatasi {
+  KalemTekrarHatasi(this.pigmentKod)
+      : super(Metinler.kalemTekrar(pigmentKod));
 
-/// [islem]'i çalıştırır; veritabanının UNIQUE ihlalini (ör. eşzamanlı iki
-/// kayıt) [KodZatenVarHatasi]'na çevirir.
-Future<void> benzersizKodIle(String kod, Future<void> Function() islem) async {
+  /// Tekrarlanan pigmentin kodu (bilinmiyorsa boş).
+  final String pigmentKod;
+}
+
+/// SQLite benzersizlik hata metnindeki `tablo.sütun` listesi.
+final RegExp _benzersizlikDeseni =
+    RegExp(r'UNIQUE constraint failed: (\w+\.\w+(?:, \w+\.\w+)*)');
+
+/// [hata] bir SQLite benzersizlik (UNIQUE / birincil anahtar) ihlaliyse
+/// ihlal edilen `tablo.sütun` adları (ör. `{'pigment.kod'}`,
+/// `{'recete_kalem.recete_id', 'recete_kalem.pigment_id'}`); değilse `null`.
+///
+/// Yerel ve web sürücüsü farklı istisna türleri attığı için metin üzerinden
+/// bakılır (B-205).
+Set<String>? benzersizlikSutunlari(Object hata) {
+  final eslesme = _benzersizlikDeseni.firstMatch(hata.toString());
+  if (eslesme == null) return null;
+  return eslesme[1]!.split(', ').toSet();
+}
+
+/// [hata] SQLite benzersizlik ihlali mi? [sutun] (`tablo.sütun`) verilirse
+/// yalnız o sütunun ihlali sayılır; ör. `pigment.kod` verildiğinde birincil
+/// anahtar (`pigment.id`) çakışması `false` döner (B-205).
+bool benzersizlikIhlaliMi(Object hata, {String? sutun}) {
+  final sutunlar = benzersizlikSutunlari(hata);
+  if (sutunlar == null) return false;
+  return sutun == null || sutunlar.contains(sutun);
+}
+
+/// [islem]'i çalıştırır; veritabanının [tablo]`.kod` UNIQUE ihlalini (ör.
+/// eşzamanlı iki kayıt) [KodZatenVarHatasi]'na çevirir. Başka sütunların
+/// ihlali (birincil anahtar vb.) aynen geçer (B-205).
+Future<void> benzersizKodIle(
+  String tablo,
+  String kod,
+  Future<void> Function() islem,
+) async {
   try {
     await islem();
   } on VeriHatasi {
     rethrow;
   } catch (hata) {
-    if (benzersizlikIhlaliMi(hata)) throw KodZatenVarHatasi(kod);
+    if (benzersizlikIhlaliMi(hata, sutun: '$tablo.kod')) {
+      throw KodZatenVarHatasi(kod);
+    }
     rethrow;
   }
 }

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
+import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 
@@ -15,7 +16,8 @@ class DriftBazMalzemeDeposu implements BazMalzemeDeposu {
   final Veritabani _db;
   final DateTime Function() _saat;
 
-  DateTime _simdi() => _saat().toUtc();
+  /// Şu an, UTC ve milisaniyeye kırpılmış (B-207).
+  DateTime _simdi() => milisaniyeyeKirp(_saat());
 
   Selectable<BazMalzeme> _sorgu({required bool arsivlilerDahil}) {
     final sorgu = _db.select(_db.bazMalzemeTablosu);
@@ -23,7 +25,7 @@ class DriftBazMalzemeDeposu implements BazMalzemeDeposu {
       sorgu.where((t) => t.arsivlendi.equals(false));
     }
     sorgu.orderBy([(t) => OrderingTerm.asc(t.kod)]);
-    return sorgu.map(_modele);
+    return sorgu.map(satirdan);
   }
 
   @override
@@ -39,7 +41,7 @@ class DriftBazMalzemeDeposu implements BazMalzemeDeposu {
     final satir = await (_db.select(_db.bazMalzemeTablosu)
           ..where((t) => t.id.equals(id)))
         .getSingleOrNull();
-    return satir == null ? null : _modele(satir);
+    return satir == null ? null : satirdan(satir);
   }
 
   @override
@@ -47,7 +49,7 @@ class DriftBazMalzemeDeposu implements BazMalzemeDeposu {
     final g = girdi.normallestir();
     final id = yeniKimlik();
     final simdi = _simdi();
-    await benzersizKodIle(g.kod, () {
+    await benzersizKodIle('baz_malzeme', g.kod, () {
       return _db.transaction(() async {
         await _kodBosMu(g.kod);
         await _db.into(_db.bazMalzemeTablosu).insert(
@@ -69,7 +71,7 @@ class DriftBazMalzemeDeposu implements BazMalzemeDeposu {
   @override
   Future<BazMalzeme> guncelle(String id, BazMalzemeGirdisi girdi) async {
     final g = girdi.normallestir();
-    await benzersizKodIle(g.kod, () {
+    await benzersizKodIle('baz_malzeme', g.kod, () {
       return _db.transaction(() async {
         await _kodBosMu(g.kod, haricId: id);
         await _yaz(
@@ -118,7 +120,8 @@ class DriftBazMalzemeDeposu implements BazMalzemeDeposu {
     return bazMalzeme;
   }
 
-  static BazMalzeme _modele(BazMalzemeSatiri s) => BazMalzeme(
+  /// Drift satırını modele çevirir (reçete deposu da kullanır).
+  static BazMalzeme satirdan(BazMalzemeSatiri s) => BazMalzeme(
         id: s.id,
         kod: s.kod,
         ad: s.ad,

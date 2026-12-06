@@ -29,11 +29,17 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K2 – Reçeteler
 
-- [ ] Şema: recete, recete_kalem
-- [ ] Reçete listesi + arama + filtreler (baz, renk ailesi, "şu an yapılabilir")
-- [ ] Reçete formu: başlık + pigment kalemleri
-- [ ] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi
-- [ ] Testler, tester turu
+- [x] Şema: recete, recete_kalem
+- [x] Reçete listesi + arama + filtreler (baz, renk ailesi, "şu an yapılabilir")
+- [x] Reçete formu: başlık + pigment kalemleri
+- [x] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi
+- [x] Testler, tester turu (üç tester K2 turu; orta bulgular kapatıldı, 516 test yeşil)
+
+- [x] `develop` → `main` birleştirmesi
+
+## K2½ – Bakım (K2 birleşmesinden sonra)
+
+- [ ] Bağımlılık yükseltme: drift ailesi (+ worker/wasm SHA, G-206), Riverpod 3, go_router 18 (G-302)
 
 ## K3 – Fotoğraf ve Foto L\*a\*b\*
 

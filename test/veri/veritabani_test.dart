@@ -14,10 +14,10 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  test('Şema sürümü 1', () async {
+  test('Şema sürümü 2 (K2: reçete tabloları)', () async {
     final db = Veritabani(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
   });
 
   test('İlk açılışta tam 5 varsayılan baz malzeme eklenir (B9)', () async {
@@ -109,6 +109,34 @@ void main() {
       'olusturma_zamani',
       'guncelleme_zamani',
     });
+    expect(await sutunlar('recete'), {
+      'id',
+      'kod',
+      'renk_adi',
+      'renk_ailesi',
+      'baz_malzeme_id',
+      'numune_kalinligi_mm',
+      'durum',
+      'musteri',
+      'tarih',
+      'notlar',
+      'arsivlendi',
+      'ana_fotograf_id',
+      'cihaz_l',
+      'cihaz_a',
+      'cihaz_b',
+      'olusturma_zamani',
+      'guncelleme_zamani',
+    });
+    expect(await sutunlar('recete_kalem'), {
+      'id',
+      'recete_id',
+      'pigment_id',
+      'oran_phr',
+      'sira',
+      'olusturma_zamani',
+      'guncelleme_zamani',
+    });
   });
 
   test('Veritabanı kod sütununda UNIQUE kısıtı var; ihlal Türkçe hataya döner',
@@ -131,7 +159,7 @@ void main() {
 
     await ekle();
     await expectLater(
-      benzersizKodIle('P001', ekle),
+      benzersizKodIle('pigment', 'P001', ekle),
       throwsA(
         isA<KodZatenVarHatasi>().having((h) => h.kod, 'kod', 'P001'),
       ),

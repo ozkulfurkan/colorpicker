@@ -20,6 +20,75 @@ abstract final class GirdiSinirlari {
   /// °C, tam sayı.
   static const int isiEnAz = 0;
   static const int isiEnCok = 500;
+
+  /// Reçete (K2).
+  static const int renkAdiEnCok = 80;
+  static const int musteriEnCok = 80;
+
+  /// mm; 0'dan büyük olmalı.
+  static const double numuneKalinligiEnCok = 50;
+
+  /// phr; 0'dan büyük olmalı.
+  static const double oranPhrEnCok = 1000;
+
+  /// Formda oranın (phr) en çok ondalık basamak sayısı.
+  static const int oranPhrOndalikEnCok = 3;
+
+  /// Formda numune kalınlığının (mm) en çok ondalık basamak sayısı.
+  static const int numuneKalinligiOndalikEnCok = 2;
+
+  /// Reçete detayındaki baz malzeme miktarı (g); 0'dan büyük olmalı.
+  /// Kaydedilmez (TASARIM 9, karar 5).
+  static const double bazMiktariEnCok = 1000000;
+
+  /// Reçete tarihinin en erken yılı (G-303; formdaki tarih seçiciyle aynı).
+  static const int receteTarihiIlkYil = 2000;
+
+  /// Reçete tarihi en geç bu yıldan bu kadar yıl sonrası olabilir (G-303).
+  static const int receteTarihiIleriYil = 5;
+}
+
+/// Serbest metinden görünmez ve yön değiştiren karakterleri siler (G-301):
+/// C0/C1 denetim karakterleri, DEL, sıfır genişlikli karakterler
+/// (U+200B–U+200D, U+2060, U+FEFF), yön işaretleri (U+061C, U+200E, U+200F)
+/// ve yön gömme/yalıtma karakterleri (U+202A–U+202E, U+2066–U+2069).
+///
+/// [satirSonuKalsin] `true` ise (notlar) `\n` ve `\t` kalır. Kırpma
+/// (`trim`) ve boşluk denetimi bu işlevden **sonra** yapılır.
+String metinTemizle(String metin, {bool satirSonuKalsin = false}) =>
+    metin.replaceAll(
+      satirSonuKalsin ? _gorunmezKarakterlerSatirli : _gorunmezKarakterler,
+      '',
+    );
+
+final RegExp _gorunmezKarakterler = RegExp(
+  r'[\u0000-\u001F\u007F-\u009F\u061C\u200B-\u200F'
+  r'\u202A-\u202E\u2060\u2066-\u2069\uFEFF]',
+);
+
+final RegExp _gorunmezKarakterlerSatirli = RegExp(
+  r'[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u061C'
+  r'\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]',
+);
+
+/// [metin]'i temizler ([metinTemizle]) ve kırpar; sonuç boşsa `null`.
+String? bosIseNull(String? metin, {bool satirSonuKalsin = false}) {
+  if (metin == null) return null;
+  final temiz = metinTemizle(metin, satirSonuKalsin: satirSonuKalsin).trim();
+  return temiz.isEmpty ? null : temiz;
+}
+
+/// Reçete tarihi (G-303): yıl 2000 ile bu yıl + 5 arasında olmalı. `null`
+/// geçerlidir. [simdi] testler içindir.
+String? receteTarihiDenetle(DateTime? tarih, {DateTime? simdi}) {
+  if (tarih == null) return null;
+  final ilk = GirdiSinirlari.receteTarihiIlkYil;
+  final son =
+      (simdi ?? DateTime.now()).year + GirdiSinirlari.receteTarihiIleriYil;
+  if (tarih.year < ilk || tarih.year > son) {
+    return Metinler.tarihSinirDisi(ilk, son);
+  }
+  return null;
 }
 
 /// Normalleştirilmiş kodda izinli karakterler: `A-Z 0-9 - _ .`
@@ -65,6 +134,24 @@ String? isiDayanimiDenetle(int? isi) {
   if (isi == null) return null;
   if (isi < GirdiSinirlari.isiEnAz || isi > GirdiSinirlari.isiEnCok) {
     return Metinler.isiDayanimiSinirDisi;
+  }
+  return null;
+}
+
+/// Numune kalınlığı (mm): sonlu, 0 < kalınlık ≤ 50. `null` geçerlidir.
+String? numuneKalinligiDenetle(double? mm) {
+  if (mm == null) return null;
+  // NaN karşılaştırmaları yanlıştır; `!(mm > 0)` NaN'ı da yakalar.
+  if (!(mm > 0) || !mm.isFinite || mm > GirdiSinirlari.numuneKalinligiEnCok) {
+    return Metinler.numuneKalinligiSinirDisi;
+  }
+  return null;
+}
+
+/// Pigment oranı (phr): sonlu, 0 < oran ≤ 1000.
+String? oranPhrDenetle(double oran) {
+  if (!(oran > 0) || !oran.isFinite || oran > GirdiSinirlari.oranPhrEnCok) {
+    return Metinler.oranPhrSinirDisi;
   }
   return null;
 }

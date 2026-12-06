@@ -14,14 +14,17 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart
 import 'package:renk_recetesi/features/pigmentler/arsiv_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_formu_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigmentler_ekrani.dart';
+import 'package:renk_recetesi/features/receteler/recete_arsiv_ekrani.dart';
+import 'package:renk_recetesi/features/receteler/recete_detay_ekrani.dart';
+import 'package:renk_recetesi/features/receteler/recete_formu_ekrani.dart';
 import 'package:renk_recetesi/features/receteler/receteler_ekrani.dart';
 import 'package:renk_recetesi/features/renk_bul/renk_bul_ekrani.dart';
 
 /// Uygulamanın yönlendiricisi. Her sekme kendi gezinme yığınını korur
 /// (`StatefulShellRoute.indexedStack`). Açılış sekmesi: Reçeteler.
 ///
-/// Pigment formu ve bütün Ayarlar sayfaları kök gezgindedir: alt menü
-/// görünmez (TASARIM 7, 8). Form yollarında `onExit` kaydedilmemiş
+/// Pigment ve reçete formları ile bütün Ayarlar sayfaları kök gezgindedir:
+/// alt menü görünmez (TASARIM 7, 8, 9). Form yollarında `onExit` kaydedilmemiş
 /// değişikliği sorar (web'de tarayıcı geri tuşu dahil, UI-101).
 final yonlendiriciProvider = Provider<GoRouter>((ref) {
   final kokAnahtar = GlobalKey<NavigatorState>(debugLabel: 'kok');
@@ -44,6 +47,35 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Yollar.receteler,
                 builder: (context, state) => const RecetelerEkrani(),
+                routes: [
+                  // Sabit yollar `:id`'den önce gelir (TASARIM 9.0).
+                  GoRoute(
+                    path: 'arsiv',
+                    builder: (context, state) => const ReceteArsivEkrani(),
+                  ),
+                  GoRoute(
+                    path: 'yeni',
+                    parentNavigatorKey: kokAnahtar,
+                    onExit: _formdanCikis,
+                    builder: (context, state) => const ReceteFormuEkrani(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => ReceteDetayEkrani(
+                      id: state.pathParameters['id']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'duzenle',
+                        parentNavigatorKey: kokAnahtar,
+                        onExit: _formdanCikis,
+                        builder: (context, state) => ReceteFormuEkrani(
+                          id: state.pathParameters['id'],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
