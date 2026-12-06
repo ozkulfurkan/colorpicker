@@ -392,6 +392,37 @@ void main() {
         expect(await o.receteler.arsivIzle().first, isEmpty);
       });
 
+      test('tekIzle: kaydı yayar; stok, arşiv ve güncellemede yeniden yayar',
+          () async {
+        expect(await o.receteler.tekIzle(yeniKimlik()).first, isNull);
+        final d = await o.receteler.ekle(
+          _girdi('R001', baz.id, kalemler: [_k(mavi, 1)]),
+        );
+        final degerler = <ReceteDetayi?>[];
+        final abonelik = o.receteler.tekIzle(d.recete.id).listen(degerler.add);
+        Future<void> bekle(bool Function(ReceteDetayi? son) kosul) async {
+          for (var i = 0; i < 200; i++) {
+            if (degerler.isNotEmpty && kosul(degerler.last)) return;
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+          fail('beklenen değer yayılmadı: ${degerler.length}');
+        }
+
+        await bekle((s) => s?.yapilabilir == true);
+        await o.pigmentler.stokDegistir(mavi.id, stokta: false);
+        await bekle((s) => s?.yapilabilir == false);
+        await o.receteler.arsivle(d.recete.id);
+        await bekle((s) => s?.recete.arsivlendi == true);
+        await o.receteler.arsivdenCikar(d.recete.id);
+        await bekle((s) => s?.recete.arsivlendi == false);
+        await o.receteler.guncelle(
+          d.recete.id,
+          _girdi('R001', baz.id, kalemler: [_k(mavi, 1), _k(beyaz, 2)]),
+        );
+        await bekle((s) => s?.kalemler.length == 2);
+        await abonelik.cancel();
+      });
+
       test('yapılabilir: stokta olmayan pigment reçeteyi yapılamaz yapar',
           () async {
         final yok = await _pigment(o.pigmentler, 'P009', stokta: false);

@@ -18,10 +18,21 @@ class RenkKutucugu extends StatelessWidget {
     this.boyut = 48,
     this.kose = Kose.kSm,
     this.ikonBoyutu = Olculer.ikon,
+    this.genislik,
+    this.renkYokYazisi,
   });
 
   final RenkAilesi aile;
+
+  /// Yükseklik; [genislik] verilmezse genişlik de.
   final double boyut;
+
+  /// Verilirse genişlik (ör. detayda `double.infinity`).
+  final double? genislik;
+
+  /// "Renk yok" biçiminde (`diger`) ikonun altındaki yazı; detayda
+  /// "Renk bilgisi yok" (TASARIM 4.1).
+  final String? renkYokYazisi;
   final double kose;
   final double ikonBoyutu;
 
@@ -37,7 +48,7 @@ class RenkKutucugu extends StatelessWidget {
     return Semantics(
       label: Metinler.renkAilesiEtiketi(Metinler.renkAilesiAdi(aile)),
       child: Container(
-        width: boyut,
+        width: genislik ?? boyut,
         height: boyut,
         alignment: Alignment.center,
         decoration: BoxDecoration(
@@ -45,10 +56,27 @@ class RenkKutucugu extends StatelessWidget {
           borderRadius: BorderRadius.circular(kose),
           border: Border.all(color: renkler.outlineVariant),
         ),
-        child: ikon == null
-            ? null
-            : Icon(ikon, size: ikonBoyutu, color: renkler.onSurfaceVariant),
+        child: ikon == null ? null : _ikonVeYazi(context, ikon, renkler),
       ),
+    );
+  }
+
+  Widget _ikonVeYazi(BuildContext context, IconData ikon, ColorScheme renkler) {
+    final simge = Icon(ikon, size: ikonBoyutu, color: renkler.onSurfaceVariant);
+    final yazi = renkYokYazisi;
+    if (yazi == null || aile != RenkAilesi.diger) return simge;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        simge,
+        const SizedBox(height: Bosluk.b1),
+        Text(
+          yazi,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: renkler.onSurfaceVariant,
+              ),
+        ),
+      ],
     );
   }
 }

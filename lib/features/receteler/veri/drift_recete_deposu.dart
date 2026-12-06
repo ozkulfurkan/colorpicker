@@ -89,6 +89,12 @@ class DriftReceteDeposu implements ReceteDeposu {
       _sorgu(arsivli: true).watch().map(_grupla);
 
   @override
+  Stream<ReceteDetayi?> tekIzle(String id) =>
+      _sorgu(id: id).watch().map(_grupla).map(
+            (liste) => liste.isEmpty ? null : liste.single,
+          );
+
+  @override
   Future<ReceteDetayi?> getir(String id) async {
     final liste = _grupla(await _sorgu(id: id).get());
     return liste.isEmpty ? null : liste.single;

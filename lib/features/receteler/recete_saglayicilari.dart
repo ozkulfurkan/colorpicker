@@ -20,6 +20,13 @@ final receteProvider = FutureProvider.autoDispose.family<ReceteDetayi?, String>(
   (ref, id) => ref.watch(receteDeposuProvider).getir(id),
 );
 
+/// Detay ekranı için tek reçete (arşivli de olabilir); stok, arşiv ya da
+/// düzenleme değiştikçe yeniden yayar. Bulunamazsa `null`.
+final receteIzleProvider =
+    StreamProvider.autoDispose.family<ReceteDetayi?, String>(
+  (ref, id) => ref.watch(receteDeposuProvider).tekIzle(id),
+);
+
 /// Reçete listesinin arama ve süzgeç durumu. Sekme içinde korunur
 /// (`autoDispose` değil), uygulama kapanınca sıfırlanır (TASARIM 9.3).
 final receteSuzgeciProvider =

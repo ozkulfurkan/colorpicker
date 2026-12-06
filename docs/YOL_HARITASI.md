@@ -32,7 +32,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Şema: recete, recete_kalem
 - [x] Reçete listesi + arama + filtreler (baz, renk ailesi, "şu an yapılabilir")
 - [x] Reçete formu: başlık + pigment kalemleri
-- [ ] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi
+- [x] Reçete detay: hesaplanan alanlar, parti büyüklüğü → gram listesi
 - [ ] Testler, tester turu
 
 ## K3 – Fotoğraf ve Foto L\*a\*b\*

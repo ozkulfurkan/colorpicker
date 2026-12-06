@@ -3,6 +3,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
@@ -145,6 +146,61 @@ void main() {
       expect(detay.toplamPhr, 2);
       expect(detay.pigmentSayisi, 2);
       expect(detay.yapilabilir, isFalse);
+    });
+  });
+
+  group('Baz malzeme miktarı (TASARIM 9.6)', () {
+    test('boş metin: miktar yok, hata yok', () {
+      expect(bazMiktariCoz(''), (gram: null, hata: null));
+      expect(bazMiktariCoz('   '), (gram: null, hata: null));
+    });
+
+    test('virgül ve nokta ondalık; binlik ayırıcı yok', () {
+      expect(bazMiktariCoz('1000').gram, 1000);
+      expect(bazMiktariCoz(' 12,5 ').gram, 12.5);
+      expect(bazMiktariCoz('1.000').gram, 1);
+      expect(bazMiktariCoz(',5').gram, 0.5);
+      expect(bazMiktariCoz('1000000').gram, 1000000);
+    });
+
+    test('sayı değil, ≤ 0 ve 1000000 üstü reddedilir', () {
+      for (final metin in ['abc', '1,2,3', '1e3', '-', ',', '1 000']) {
+        expect(
+            bazMiktariCoz(metin), (gram: null, hata: Metinler.miktarGecersiz),
+            reason: metin);
+      }
+      expect(bazMiktariCoz('0').hata, Metinler.miktarSifirdanBuyuk);
+      expect(bazMiktariCoz('0,0').hata, Metinler.miktarSifirdanBuyuk);
+      expect(bazMiktariCoz('-5').hata, Metinler.miktarSifirdanBuyuk);
+      expect(bazMiktariCoz('1000000,01').hata, Metinler.miktarCokBuyuk);
+      expect(bazMiktariCoz('9' * 400).hata, Metinler.miktarGecersiz);
+    });
+  });
+
+  group('Eksik pigmentler ve toplam gram', () {
+    test('stokta olmayan ve arşivli kalemler sırayla; arşiv önce gelir', () {
+      final eksik = eksikPigmentler([
+        _kalem('P1', 1),
+        _kalem('P2', 1, stokta: false),
+        _kalem('P3', 1, arsivlendi: true, stokta: false),
+        _kalem('P4', 1, arsivlendi: true),
+      ]);
+      expect(eksik.map((e) => e.pigment.kod), ['P2', 'P3', 'P4']);
+      expect(eksik.map((e) => e.arsivde), [false, true, true]);
+      expect(eksikPigmentler(const []), isEmpty);
+    });
+
+    test('toplam gram yuvarlanmamış gramların toplamıdır', () {
+      final kalemler = [
+        _kalem('P1', 0.4),
+        _kalem('P2', 0.4),
+        _kalem('P3', 0.4)
+      ];
+      // Her satır 0,004 g ("< 0,01 g"); toplam 0,012 g → "0,01 g".
+      expect(gramYaz(gramHesapla(0.4, 1)), Metinler.gramCokAz);
+      expect(gramYaz(toplamGramHesapla(kalemler, 1)), '0,01 g');
+      expect(toplamGramHesapla(kalemler, 1000), closeTo(12, 1e-9));
+      expect(toplamGramHesapla(const [], 1000), 0);
     });
   });
 }

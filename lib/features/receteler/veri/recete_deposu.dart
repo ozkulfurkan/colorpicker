@@ -16,6 +16,11 @@ abstract interface class ReceteDeposu {
   /// Kimliğe göre reçete ve kalemleri; yoksa `null`.
   Future<ReceteDetayi?> getir(String id);
 
+  /// Kimliğe göre reçeteyi (arşivli de olabilir) izler: reçete, baz malzeme
+  /// ya da kalem pigmentleri (ör. stok) değiştikçe yeni değer yayar; kayıt
+  /// yoksa `null` yayar (detay ekranı, TASARIM 9.6).
+  Stream<ReceteDetayi?> tekIzle(String id);
+
   /// Yeni reçeteyi kalemleriyle ekler. Kod çakışırsa `KodZatenVarHatasi`;
   /// aynı pigment iki kez `KalemTekrarHatasi`; bilinmeyen/arşivli pigment ya
   /// da baz malzeme `GecersizVeriHatasi`.

@@ -2,6 +2,8 @@
 // "boş reçete" kararı). Saf işlevler; veritabanına bağlı değildir.
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
+import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
 /// Kalemlerin phr toplamı; boş reçetede 0.
@@ -84,3 +86,47 @@ String phrYaz(double phr) {
   if (metin == '-0') metin = '0';
   return metin.replaceAll('.', ',');
 }
+
+/// Baz malzeme miktarı alanının çözümü (TASARIM 9.6): [gram] geçerli
+/// miktar, [hata] alanın altındaki mesaj. Boş metinde ikisi de `null`
+/// (gram sütunu gizli, hata yok).
+typedef BazMiktariSonucu = ({double? gram, String? hata});
+
+final RegExp _miktarDeseni = RegExp(r'^-?(\d+([.,]\d*)?|[.,]\d+)$');
+
+/// Baz malzeme miktarı metnini çözer ve denetler: virgül ve nokta ondalık
+/// ayırıcıdır ("1.000" bir gramdır; binlik ayırıcı yok, karar 6). Sayı
+/// değil → `miktarGecersiz`; ≤ 0 → `miktarSifirdanBuyuk`;
+/// > [GirdiSinirlari.bazMiktariEnCok] → `miktarCokBuyuk`.
+BazMiktariSonucu bazMiktariCoz(String metin) {
+  final kirpilmis = metin.trim();
+  if (kirpilmis.isEmpty) return (gram: null, hata: null);
+  final sayi = _miktarDeseni.hasMatch(kirpilmis)
+      ? double.tryParse(kirpilmis.replaceAll(',', '.'))
+      : null;
+  if (sayi == null || !sayi.isFinite) {
+    return (gram: null, hata: Metinler.miktarGecersiz);
+  }
+  if (sayi <= 0) return (gram: null, hata: Metinler.miktarSifirdanBuyuk);
+  if (sayi > GirdiSinirlari.bazMiktariEnCok) {
+    return (gram: null, hata: Metinler.miktarCokBuyuk);
+  }
+  return (gram: sayi, hata: null);
+}
+
+/// Reçeteyi yapılamaz kılan kalem pigmentleri, kalem sırasıyla (B5).
+/// [arsivde] `true` ise pigment arşivde (stok durumundan önce gelir);
+/// değilse stokta yok.
+List<({Pigment pigment, bool arsivde})> eksikPigmentler(
+  Iterable<ReceteKalemi> kalemler,
+) =>
+    [
+      for (final k in kalemler)
+        if (k.pigment.arsivlendi || !k.pigment.stokta)
+          (pigment: k.pigment, arsivde: k.pigment.arsivlendi),
+    ];
+
+/// Kalemlerin [bazGram] için yuvarlanmamış gram toplamı (TASARIM 9.6:
+/// toplam, satırların yuvarlanmış toplamı değildir).
+double toplamGramHesapla(Iterable<ReceteKalemi> kalemler, double bazGram) =>
+    kalemler.fold(0, (toplam, k) => toplam + gramHesapla(k.oranPhr, bazGram));

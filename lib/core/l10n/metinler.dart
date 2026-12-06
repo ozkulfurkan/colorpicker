@@ -373,6 +373,79 @@ abstract final class Metinler {
   static const String receteKaydedilemedi =
       'Reçete kaydedilemedi. Lütfen tekrar deneyin.';
 
+  // Reçete detay (docs/TASARIM.md 9.6, 9.8)
+  static const String duzenleButonu = 'Düzenle';
+  static const String renkAilesiRengiNotu =
+      'Renk ailesi rengi, gerçek numune rengi değil.';
+
+  /// Detay renk kutusunda "renk yok" biçiminin yazısı (TASARIM 4.1).
+  static const String renkBilgisiYok = 'Renk bilgisi yok';
+  static const String yapilabilirBaslik = 'Şu an yapılabilir';
+  static const String yapilabilirAciklama = 'Tüm pigmentler stokta.';
+  static const String yapilamazBaslik = 'Şu an yapılamaz';
+  static String eksikStokta(String kod, String ad) => '$kod · $ad: stokta yok';
+  static String eksikArsivde(String kod, String ad) => '$kod · $ad: arşivde';
+  static const String kalemYokBaslik = 'Pigment eklenmemiş';
+  static const String kalemYokAciklama =
+      'Yapılabilmesi için en az bir pigment gerekir.';
+  static const String bazMiktari = 'Baz malzeme miktarı';
+  static const String bazMiktariOrnek = 'Örn. 1000';
+  static const String bazMiktariYardim = 'Gramları görmek için girin.';
+  static const String miktarGecersiz = 'Geçerli bir miktar girin. Örn. 1000';
+  static const String miktarSifirdanBuyuk = 'Miktar sıfırdan büyük olmalı.';
+  static const String miktarCokBuyuk = 'Miktar en çok 1000000 g olabilir.';
+  static const String gram = 'g';
+
+  /// Detay kalem satırındaki arşiv notu ("Stokta yok"un karşılığı).
+  static const String kalemArsivde = 'Arşivde';
+
+  /// "< 0,01 g" ([gramCokAz]) ekran okuyucuda.
+  static const String gramAzEtiketi = '0,01 gramdan az';
+  static String toplamPigment(int n) => 'Toplam pigment ($n)';
+  static const String toplamKarisim = 'Toplam karışım';
+  static const String detayKalemYok = 'Bu reçetede pigment yok.';
+  static const String detayKalemYokAciklama =
+      'Pigment eklemek için “Düzenle”ye dokunun.';
+  static const String bilgiler = 'Bilgiler';
+
+  /// Detay kalem satırının ekran okuyucu etiketi (TASARIM 9.7):
+  /// `<kod> <ad>[, <gram> gram], <phr> phr[, <not>]`.
+  static String detayKalemEtiketi(
+    String kod,
+    String ad, {
+    String? gram,
+    required String phr,
+    String? not,
+  }) =>
+      [
+        '$kod $ad',
+        if (gram != null) gram,
+        '$phr phr',
+        if (not != null) not,
+      ].join(', ');
+
+  /// Toplam satırının ekran okuyucu etiketi (TASARIM 9.7).
+  static String toplamSatiriEtiketi(int n,
+          {String? gram, required String phr}) =>
+      [
+        'Toplam pigment',
+        pigmentSayisi(n),
+        if (gram != null) gram,
+        '$phr phr',
+      ].join(', ');
+  static const String receteArsivleAciklama =
+      'Arşivlenen reçete listede görünmez. Pigmentleri ve bilgileri değişmez.';
+  static const String receteArsivleOnayBaslik = 'Reçete arşivlensin mi?';
+  static String receteArsivleOnayAciklama(String kod, String renkAdi) =>
+      '“$kod · $renkAdi” Reçeteler listesinden kalkacak. İstediğiniz zaman '
+      'arşivden çıkarabilirsiniz.';
+  static const String receteArsivlenemedi =
+      'Reçete arşivlenemedi. Lütfen tekrar deneyin.';
+  static const String arsivdeReceteBilgi =
+      'Bu reçete arşivde. Reçeteler listesinde görünmez.';
+  static const String receteArsivdenCikarilamadi =
+      'Reçete arşivden çıkarılamadı. Lütfen tekrar deneyin.';
+
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {
         RenkAilesi.beyaz => 'Beyaz',

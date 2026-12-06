@@ -38,6 +38,9 @@ class BellekReceteDeposu implements ReceteDeposu {
   /// `true` ise `ekle` / `guncelle` beklenmeyen hata atar.
   bool kayitHatasi = false;
 
+  /// `true` ise `arsivle` / `arsivdenCikar` beklenmeyen hata atar.
+  bool arsivHatasi = false;
+
   /// `ekle` ve `guncelle` çağrı sayıları (çift dokunuş testleri).
   int ekleCagrisi = 0;
   int guncelleCagrisi = 0;
@@ -55,15 +58,15 @@ class BellekReceteDeposu implements ReceteDeposu {
   /// İlk listeyi, sonra bu depo, pigment deposu ya da baz deposu her
   /// değiştiğinde yeni listeyi yayar (B-304; Drift deposu gibi). Yayınlar
   /// sırayla hesaplanır; abonelik bitince kaynak akışlar da kapanır.
-  Stream<List<ReceteDetayi>> _izle(bool arsivli) {
-    late final StreamController<List<ReceteDetayi>> denetci;
+  Stream<T> _izle<T>(Future<T> Function() hesapla) {
+    late final StreamController<T> denetci;
     final abonelikler = <StreamSubscription<Object?>>[];
     var sira = Future<void>.value();
 
     void yay() {
       sira = sira.then((_) async {
         try {
-          final liste = await _liste(arsivli);
+          final liste = await hesapla();
           if (!denetci.isClosed) denetci.add(liste);
         } catch (hata, iz) {
           if (!denetci.isClosed) denetci.addError(hata, iz);
@@ -71,7 +74,7 @@ class BellekReceteDeposu implements ReceteDeposu {
       });
     }
 
-    denetci = StreamController<List<ReceteDetayi>>(
+    denetci = StreamController<T>(
       onListen: () {
         if (izleHatasi) {
           denetci
@@ -111,10 +114,13 @@ class BellekReceteDeposu implements ReceteDeposu {
   }
 
   @override
-  Stream<List<ReceteDetayi>> izle() => _izle(false);
+  Stream<List<ReceteDetayi>> izle() => _izle(() => _liste(false));
 
   @override
-  Stream<List<ReceteDetayi>> arsivIzle() => _izle(true);
+  Stream<List<ReceteDetayi>> arsivIzle() => _izle(() => _liste(true));
+
+  @override
+  Stream<ReceteDetayi?> tekIzle(String id) => _izle(() => getir(id));
 
   @override
   Future<ReceteDetayi?> getir(String id) async {
@@ -222,6 +228,7 @@ class BellekReceteDeposu implements ReceteDeposu {
   Future<void> arsivdenCikar(String id) async => _arsivDegistir(id, false);
 
   void _arsivDegistir(String id, bool arsivlendi) {
+    if (arsivHatasi) throw StateError('test: arşiv hatası');
     final r = _receteler[id];
     if (r == null) throw KayitBulunamadiHatasi();
     _receteler[id] = Recete(

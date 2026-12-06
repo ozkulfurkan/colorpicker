@@ -363,7 +363,8 @@ void main() {
     // Satıra dokununca detay yolu açılır.
     await tester.tap(find.text('Kar Beyazı'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, Metinler.recete), findsOneWidget);
+    // Detayın başlığı reçete kodudur (TASARIM 9.6).
+    expect(find.widgetWithText(AppBar, 'R004'), findsOneWidget);
   });
 
   testWidgets('Boş arşiv sayfası', (tester) async {
@@ -382,7 +383,7 @@ void main() {
 
     await tester.tap(find.text('Lacivert Mat'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, Metinler.recete), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'R001'), findsOneWidget);
     // Detay sekme dalındadır: alt menü görünür.
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.byType(BackButton));
