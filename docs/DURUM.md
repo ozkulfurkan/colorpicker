@@ -12,6 +12,12 @@
 ## Furkan'dan beklenenler
 
 - [ ] **Web yayını – Cloudflare Pages (seçildi, 2026-12-07):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
+  Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
+  1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).
+  2. **Account ID:** Giriş yapınca sol menüden "Workers & Pages"e (veya herhangi bir alan adına) tıklayın; sağ tarafta "Account ID" yazan uzun kodu kopyalayın.
+  3. **API token:** Sağ üstteki profil simgesi → "My Profile" → "API Tokens" → "Create Token". Hazır şablonları ("Edit Cloudflare Workers" dahil) **kullanmayın**; en alttaki "Custom token" → "Get started" seçin. Ad: `renk-recetesi-yayin`. Permissions satırında sırasıyla **Account → Cloudflare Pages → Edit** seçin. "Account Resources" kısmında kendi hesabınızı seçin. "Continue to summary" → "Create Token". Çıkan kodu kopyalayın (yalnız bir kez gösterilir).
+  4. **GitHub'a ekleme:** GitHub'da depo → Settings → Secrets and variables → Actions → "New repository secret". İki kayıt ekleyin: adı `CLOUDFLARE_API_TOKEN`, değeri 3. adımdaki kod; adı `CLOUDFLARE_ACCOUNT_ID`, değeri 2. adımdaki kod. Bu kodları sohbete, e-postaya veya dosyaya yazmayın.
+  5. **Sonrası:** Başka bir şey yapmanız gerekmez. `main` dalına her birleştirmede testler yeşilse uygulama otomatik yayınlanır; ilk yayında proje kendiliğinden oluşturulur. Adres: **https://renk-recetesi.pages.dev** (ad başkası tarafından alınmışsa Cloudflare farklı bir ek verebilir; adres yayın özetinde görünür). Hemen denemek isterseniz: GitHub → Actions → CI → "Run workflow" → dal `main`.
 - [ ] **Spektrofotometre (Faz 1):** Henüz yok, alınması düşünülüyor. Seçerken: bilgisayar/telefon bağlantısı (Bluetooth/USB) ve geliştirici arayüzü (SDK) olan, spektral veri (400–700 nm) verebilen bir model tercih edilmeli. Kalibrasyon merdivenleri için gerekli.
 - [ ] **Arşiv:** En az 200 renk girilecek (K5 CSV içe aktarma + her reçeteye fotoğraf). Öneri motorunun kalitesi aynı bazdaki fotoğraflı reçete sayısına bağlı.
 - [x] **Referans:** Furkan beyaz tonlar için gri, diğer renkler için beyaz arka plan kullanacak (zemin tek referans olarak kullanılır, KARARLAR).
