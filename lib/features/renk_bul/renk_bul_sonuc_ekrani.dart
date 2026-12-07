@@ -15,6 +15,8 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
+import 'package:renk_recetesi/features/oneri/baz_secimi.dart';
+import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/renk_bul/renk_bul_saglayicilari.dart';
 import 'package:renk_recetesi/features/renk_bul/sonuc_satiri.dart';
@@ -115,6 +117,11 @@ class _Govde extends ConsumerWidget {
       padding: const EdgeInsets.only(top: Bosluk.b4, bottom: Bosluk.b6),
       children: [
         kenarli(_HedefBolumu(arama: arama)),
+        // Öneri girişi hedefe aittir; sonuç yokken gizli (TASARIM 12.1).
+        if (ozet == null || ozet.sonuclar.isNotEmpty) ...[
+          const SizedBox(height: Bosluk.b3),
+          kenarli(_OneriGirisi(arama: arama)),
+        ],
         const SizedBox(height: Bosluk.b4),
         kenarli(const _YaklasikKarti()),
         const SizedBox(height: Bosluk.b6),
@@ -276,6 +283,72 @@ class _HedefBolumu extends StatelessWidget {
               if (duzeltmesizUyari)
                 Text(Metinler.hedefDuzeltmesizUyari, style: ikincil),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Bu renge reçete öner" (ikincil eylem) ve açıklaması. Dokununca baz
+/// seçimi alt sayfası açılır; seçilen baz hedefle birlikte belleğe yazılır
+/// ve öneri ekranı açılır (TASARIM 12.1, 12.2).
+class _OneriGirisi extends ConsumerWidget {
+  const _OneriGirisi({required this.arama});
+
+  final RenkBulAramasi arama;
+
+  Future<void> _oneriIste(BuildContext context, WidgetRef ref) async {
+    final baz = await oneriBaziSec(context);
+    if (baz == null || !context.mounted) return;
+    ref
+        .read(oneriSecimiProvider.notifier)
+        .koy(OneriSecimi(arama: arama, baz: baz));
+    await TekGezinme.push<Object?>(context, Yollar.renkBulOneri);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Görünen metin + ipucu tek düğüm (TASARIM 12.6).
+        MergeSemantics(
+          child: Semantics(
+            onTapHint: Metinler.oneriGirisIpucu,
+            // `OutlinedButton.icon` gibi; metin büyük yazıda satır kırar
+            // (12.6: kesilmez, buton yükselir).
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(Olculer.butonYuksekligi),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Bosluk.b4,
+                  vertical: Bosluk.b2,
+                ),
+              ),
+              onPressed: () => _oneriIste(context, ref),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.science_outlined, size: 18),
+                  SizedBox(width: Bosluk.b2),
+                  Flexible(
+                    child: Text(
+                      Metinler.buRengeReceteOner,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Bosluk.b1),
+        Text(
+          Metinler.oneriGirisAciklama,
+          style: tema.textTheme.bodySmall?.copyWith(
+            color: tema.colorScheme.onSurfaceVariant,
           ),
         ),
       ],

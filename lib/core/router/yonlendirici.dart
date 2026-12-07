@@ -13,6 +13,8 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_formu_ekrani.d
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
+import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
+import 'package:renk_recetesi/features/oneri/recete_onerisi_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/arsiv_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_formu_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigmentler_ekrani.dart';
@@ -132,6 +134,32 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => const RenkBulSonucEkrani(),
                     routes: [
                       _receteDetayYolu(ReceteKonumu.renkBul, kokAnahtar),
+                    ],
+                  ),
+                  // Reçete önerisi: hedef ve baz yalnız bellekte; yoksa
+                  // başlangıca (TASARIM 12). Kaynak reçete detayı öneri
+                  // altında (geri öneriye); önerili form kök gezginde.
+                  GoRoute(
+                    path: 'oneri',
+                    redirect: (context, state) =>
+                        ref.read(oneriSecimiProvider) == null
+                            ? Yollar.renkBul
+                            : null,
+                    builder: (context, state) => const ReceteOnerisiEkrani(),
+                    routes: [
+                      GoRoute(
+                        path: 'kaydet',
+                        parentNavigatorKey: kokAnahtar,
+                        onExit: _formdanCikis,
+                        redirect: (context, state) =>
+                            ref.read(oneriFormuProvider) == null
+                                ? Yollar.renkBulOneri
+                                : null,
+                        builder: (context, state) => ReceteFormuEkrani(
+                          oneri: ref.read(oneriFormuProvider),
+                        ),
+                      ),
+                      _receteDetayYolu(ReceteKonumu.oneri, kokAnahtar),
                     ],
                   ),
                 ],

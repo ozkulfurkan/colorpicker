@@ -11,6 +11,7 @@ import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
@@ -24,6 +25,7 @@ import 'package:renk_recetesi/core/widgets/sayacsiz.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_saglayicilari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
@@ -44,10 +46,15 @@ class ReceteFormuEkrani extends ConsumerWidget {
     super.key,
     this.id,
     this.konum = ReceteKonumu.receteler,
+    this.oneri,
   });
 
   /// Düzenlenecek reçete; `null` ise yeni reçete.
   final String? id;
+
+  /// Verilirse yeni reçete formu öneriyle dolu açılır (TASARIM 12.4);
+  /// geri reçete önerisine döner.
+  final OneriFormu? oneri;
 
   /// Düzenlenen reçetenin detayının açıldığı sekme (geri yolu).
   final ReceteKonumu konum;
@@ -58,7 +65,11 @@ class ReceteFormuEkrani extends ConsumerWidget {
     final bazlar = ref.watch(tumBazMalzemelerProvider);
     final pigmentler = ref.watch(tumPigmentlerProvider);
     final recete = id == null ? null : ref.watch(receteProvider(id));
-    final ustYol = id == null ? Yollar.receteler : konum.detay(id);
+    final ustYol = id != null
+        ? konum.detay(id)
+        : oneri != null
+            ? Yollar.renkBulOneri
+            : Yollar.receteler;
     final baslik = id == null ? Metinler.yeniRecete : Metinler.receteyiDuzenle;
 
     // Önce eldeki veri: akış sonradan hata verse de açık form kaybolmasın.
@@ -82,6 +93,7 @@ class ReceteFormuEkrani extends ConsumerWidget {
       return _ReceteFormu(
         key: ValueKey(detay?.recete.id),
         baslangic: detay,
+        oneri: id == null ? oneri : null,
         ustYol: ustYol,
         bazlar: bazListesi,
         pigmentler: pigmentListesi,
@@ -187,6 +199,7 @@ class _ReceteFormu extends ConsumerStatefulWidget {
   const _ReceteFormu({
     super.key,
     required this.baslangic,
+    this.oneri,
     required this.ustYol,
     required this.bazlar,
     required this.pigmentler,
@@ -194,6 +207,10 @@ class _ReceteFormu extends ConsumerStatefulWidget {
 
   /// Düzenlenen reçete; `null` ise yeni reçete.
   final ReceteDetayi? baslangic;
+
+  /// Önerili yeni reçete (TASARIM 12.4): baz, durum "deneme", kalemler ve
+  /// notlar dolu; kod, renk adı ve renk ailesi boş.
+  final OneriFormu? oneri;
 
   /// Geri okunun yığın boşken gideceği yol.
   final String ustYol;
@@ -294,6 +311,10 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     for (final k in d?.kalemler ?? const <ReceteKalemi>[]) {
       _kalemler.add(_yeniKalem(k.pigment, fiyatYaz(k.oranPhr)));
     }
+    final oneri = widget.oneri;
+    if (d == null && oneri != null) {
+      _oneriyleDoldur(oneri);
+    }
     _ilkDegerler = _degerler();
     for (final denetleyici in [_kod, _renkAdi, _musteri, _kalinlik, _notlar]) {
       denetleyici.addListener(_degisiklikDenetle);
@@ -330,6 +351,23 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       kalem.dispose();
     }
     super.dispose();
+  }
+
+  /// Önerili formun ön değerleri (TASARIM 12.4). Arşivli pigmentler
+  /// [oneriFormDegerleri]'nde zaten çıkarılmıştır; bu arada silinmiş ya da
+  /// arşivlenmiş pigment de eklenmez (form onu reddederdi, B5).
+  void _oneriyleDoldur(OneriFormu oneri) {
+    final degerler = oneri.degerler;
+    _bazId = degerler.bazMalzemeId;
+    _durum = degerler.durum;
+    _notlar.text = oneri.notlar;
+    final pigmentler = {for (final p in widget.pigmentler) p.id: p};
+    for (final k in degerler.kalemler) {
+      final pigment = pigmentler[k.pigmentId];
+      if (pigment == null || pigment.arsivlendi) continue;
+      if (_kalemler.any((x) => x.pigment.id == pigment.id)) continue;
+      _kalemler.add(_yeniKalem(pigment, phrYaz(k.oranPhr)));
+    }
   }
 
   _Kalem _yeniKalem(Pigment pigment, String oran) {
@@ -684,6 +722,13 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (widget.oneri != null) ...[
+                        const ArsivBilgiKutusu(
+                          Metinler.oneriFormBilgi,
+                          ikon: Icons.science_outlined,
+                        ),
+                        const SizedBox(height: Bosluk.b4),
+                      ],
                       ..._baslikAlanlari(context),
                       const SizedBox(height: Bosluk.b6),
                       ..._kalemAlanlari(context),
@@ -1110,6 +1155,33 @@ class _KalemKarti extends StatelessWidget {
         ? Metinler.arsivde
         : (pigment.stokta ? null : Metinler.stoktaYok.toLowerCase());
 
+    // Ad kartın etiketinde zaten var (UI-304).
+    final ad = ExcludeSemantics(
+      child: Text(
+        '${pigment.kod} · ${pigment.ad}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: tema.textTheme.titleSmall?.copyWith(color: renkler.onSurface),
+      ),
+    );
+    final kaldirButonu = TextButton.icon(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(
+          Olculer.butonYuksekligi,
+          Olculer.butonYuksekligi,
+        ),
+      ),
+      onPressed: etkin ? kaldir : null,
+      icon: const Icon(Icons.close),
+      label: Text(
+        Metinler.kaldir,
+        semanticsLabel: Metinler.kalemiKaldirEtiketi(pigment.kod),
+      ),
+    );
+    // Büyük yazıda (≥ 1,5×) "Kaldır" adın altına iner; dar ekranda taşmaz
+    // (TASARIM 12.6, önerili form).
+    final buyukYazi = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+
     return Semantics(
       container: true,
       label: Metinler.kalemKartiEtiketi(pigment.kod, pigment.ad, etiketNotu),
@@ -1128,38 +1200,23 @@ class _KalemKarti extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    // Ad kartın etiketinde zaten var (UI-304).
-                    child: ExcludeSemantics(
-                      child: Text(
-                        '${pigment.kod} · ${pigment.ad}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: tema.textTheme.titleSmall?.copyWith(
-                          color: renkler.onSurface,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Bosluk.b2),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(
-                        Olculer.butonYuksekligi,
-                        Olculer.butonYuksekligi,
-                      ),
-                    ),
-                    onPressed: etkin ? kaldir : null,
-                    icon: const Icon(Icons.close),
-                    label: Text(
-                      Metinler.kaldir,
-                      semanticsLabel: Metinler.kalemiKaldirEtiketi(pigment.kod),
-                    ),
-                  ),
-                ],
-              ),
+              if (buyukYazi)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ad,
+                    Align(
+                        alignment: Alignment.centerRight, child: kaldirButonu),
+                  ],
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(child: ad),
+                    const SizedBox(width: Bosluk.b2),
+                    kaldirButonu,
+                  ],
+                ),
               if (not != null)
                 Text(
                   not,
