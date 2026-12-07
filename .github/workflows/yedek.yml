@@ -1,0 +1,124 @@
+name: Yedek
+
+# K8 (docs/BULUT.md 8): haftada iki kez veritabanının gpg ile şifrelenmiş
+# yedeği. Aynı iş veritabanına bağlandığı için ücretsiz planın 7 günlük
+# hareketsizlik duraklamasını da önler. Storage (fotoğraf dosyaları) bu
+# yedekte yoktur. Gizliler yalnız "supabase" ortamında (yalnız main dalı).
+# Bağlantı satırı ve yedek parolası hiçbir komut satırına/günlüğe yazılmaz.
+
+on:
+  schedule:
+    # Pazartesi ve Perşembe 03:17 UTC (dakika 0 değil: yoğun saat başı kuyruğu).
+    - cron: "17 3 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yedek
+  cancel-in-progress: false
+
+jobs:
+  yedek:
+    # Zamanlama zaten varsayılan dalda çalışır; elle tetiklemede başka dal seçilirse atlanır.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: supabase
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Gizliler var mı?
+        id: anahtar
+        env:
+          URL_VAR: ${{ secrets.SUPABASE_DB_URL != '' }}
+          PAROLA_VAR: ${{ secrets.YEDEK_PAROLASI != '' }}
+        run: |
+          if [ "$URL_VAR" = "true" ] && [ "$PAROLA_VAR" = "true" ]; then
+            echo "var=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "var=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SUPABASE_DB_URL veya YEDEK_PAROLASI tanımlı değil; yedek atlandı."
+            {
+              echo "### Yedek atlandı"
+              echo "SUPABASE_DB_URL ve YEDEK_PAROLASI GitHub'da supabase ortamının gizlisi olarak eklenince yedek Pazartesi ve Perşembe otomatik alınır (docs/BULUT.md 8-9)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        if: steps.anahtar.outputs.var == 'true'
+        with:
+          version: 2.122.1
+
+      - name: Döküm al ve şifrele
+        id: yedek
+        if: steps.anahtar.outputs.var == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          YEDEK_PAROLASI: ${{ secrets.YEDEK_PAROLASI }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          # ci.yml veritabani-goc ile aynı temizleme ve biçim denetimi: değer
+          # yazdırılmaz; parolada güvensiz işaret varsa bağlanmadan durulur
+          # (2026-12-07 olayı: araç hata mesajında parolanın parçasını yazdı).
+          DB_URL="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          sorun=""
+          case "$DB_URL" in postgresql://*|postgres://*) ;; *) sorun="postgresql:// ile başlamıyor" ;; esac
+          case "$DB_URL" in *"["*|*"]"*) sorun="köşeli parantez var ([YOUR-DATABASE-PASSWORD] kısmı tam silinmemiş)" ;; esac
+          case "$DB_URL" in *[[:space:]]*) sorun="içinde boşluk var" ;; esac
+          [ "$(printf '%s' "$DB_URL" | tr -cd '@' | wc -c)" = "1" ] || sorun="'@' işareti bir kez geçmeli (parolada @ olmamalı)"
+          case "$DB_URL" in *pooler.supabase.com*) ;; *) sorun="${sorun:-Session pooler satırı değil (adreste pooler.supabase.com yok)}" ;; esac
+          kimlik="${DB_URL#*://}"; kimlik="${kimlik%%@*}"
+          if printf '%s' "$kimlik" | grep -q '[^A-Za-z0-9._~%:-]'; then
+            sorun="parolada harf, rakam ve . _ ~ - dışında işaret var (ör. / + , #); parolayı yalnız harf ve rakamla yenileyin"
+          fi
+          if [ -n "$sorun" ]; then
+            echo "::error::SUPABASE_DB_URL biçimi hatalı: $sorun. docs/BULUT.md 9'a bakın."
+            exit 1
+          fi
+
+          # Düz metin döküm yalnız bu geçici dizinde; son adım her durumda siler.
+          DIZIN="$RUNNER_TEMP/yedek"
+          rm -rf "$DIZIN"; mkdir -p "$DIZIN/dokum"
+          supabase db dump --db-url "$DB_URL" --role-only -f "$DIZIN/dokum/roller.sql"
+          supabase db dump --db-url "$DB_URL" -f "$DIZIN/dokum/sema.sql"
+          supabase db dump --db-url "$DB_URL" --data-only --use-copy -f "$DIZIN/dokum/veri.sql"
+          for f in roller sema veri; do
+            [ -f "$DIZIN/dokum/$f.sql" ] || { echo "::error::$f.sql oluşmadı."; exit 1; }
+          done
+          [ -s "$DIZIN/dokum/sema.sql" ] || { echo "::error::Şema dökümü boş."; exit 1; }
+
+          TARIH="$(date -u +%Y-%m-%d)"
+          AD="veritabani-yedegi-$TARIH"
+          tar -C "$DIZIN/dokum" -cf "$DIZIN/$AD.tar" roller.sql sema.sql veri.sql
+          mkdir -p "$DIZIN/cikti"
+          # Parola stdin'den verilir; komut satırına yazılmaz.
+          printf '%s' "$YEDEK_PAROLASI" | gpg --batch --yes --no-symkey-cache \
+            --symmetric --cipher-algo AES256 --pinentry-mode loopback --passphrase-fd 0 \
+            -o "$DIZIN/cikti/$AD.tar.gpg" "$DIZIN/$AD.tar"
+          rm -rf "$DIZIN/dokum" "$DIZIN/$AD.tar"
+
+          echo "ad=$AD" >> "$GITHUB_OUTPUT"
+          echo "dosya=$DIZIN/cikti/$AD.tar.gpg" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Yedek alındı: $AD"
+            echo "Şifreli dosya artifact olarak 30 gün saklanır. Geri yükleme: docs/BULUT.md 8."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.anahtar.outputs.var == 'true'
+        with:
+          name: ${{ steps.yedek.outputs.ad }}
+          path: ${{ steps.yedek.outputs.dosya }}
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Geçici dosyaları sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/yedek"

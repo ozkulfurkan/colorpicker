@@ -208,17 +208,42 @@ yönlenir (`toplu_ekle`), yani yedekten geri yükleme de çalışır.
 
 ## 8. Yedek ve duraklamayı önleme
 
-- **Haftalık şifreli yedek (GitHub Actions `yedek.yml`, Pazartesi ve Perşembe):**
-  `supabase db dump --db-url` (şema + veri), `gpg --symmetric` ile `YEDEK_PAROLASI` kullanılarak
-  şifrelenir, artifact olarak 30 gün saklanır. Depo özel olsa da artifact şifresiz yüklenmez.
-  Ortam `supabase` (aynı `SUPABASE_DB_URL`). Furkan geri yüklemeyi parolayla açar.
-- **Fotoğraflar** bu yedekte yok (ilk sürüm). Kayıp riski: yalnız görüntü; Foto L\*a\*b\*
-  veritabanında. Gerekirse sonra Storage S3 anahtarıyla eklenir.
+- **Haftada iki şifreli yedek (GitHub Actions `yedek.yml`, Pazartesi ve Perşembe 03:17 UTC,
+  ayrıca elle "Run workflow"):** yalnız `main` dalında, ortam `supabase` (`SUPABASE_DB_URL`,
+  `YEDEK_PAROLASI`; biri yoksa iş not düşüp atlanır). Bağlantı satırı `veritabani-goc` ile aynı
+  biçimde denetlenir (parolada güvensiz işaret varsa bağlanmadan durur). Supabase CLI 2.122.1
+  `supabase db dump --db-url` üç dosya çıkarır: `roller.sql`, `sema.sql`, `veri.sql`; bunlar tek
+  `tar` dosyasında `gpg --symmetric --cipher-algo AES256` ile şifrelenir (parola stdin'den,
+  komut satırına yazılmaz). Düz metin döküm yalnız runner'ın geçici dizininde durur ve iş
+  sonunda her durumda silinir. Artifact `veritabani-yedegi-YYYY-AA-GG` adıyla **30 gün**
+  saklanır; depo özel olsa da şifresiz yüklenmez.
+- **Fotoğraflar (Storage dosyaları) bu yedekte yok** (ilk sürüm). Kayıp riski: yalnız görüntü;
+  Foto L\*a\*b\* veritabanında. Gerekirse sonra Storage S3 anahtarıyla eklenir.
 - **Uygulamadaki ZIP dışa aktarma** kalır (Furkan'ın elindeki bağımsız kopya); Ayarlar'da
   hatırlatma yok (sadelik).
-- **Duraklama:** aynı iş veritabanına bağlanır ve her çalıştırmada (haftada 2) proje etkin
-  kalır; ayrıca ücretsiz plan 7 günden önce durdurmaz. Durursa Furkan panelden "Restore"
-  eder (veri kaybolmaz).
+- **Duraklama:** ayrı bir "uyandırma" işi yok; yedek işi her çalıştırmada (haftada 2, en çok
+  4 gün arayla) veritabanına bağlanıp sorgu çalıştırdığı için proje etkin kalır, bu yeterlidir.
+  Ücretsiz plan 7 gün hareketsizlikten önce durdurmaz. Yedek gizlisi eksikse iş bağlanmaz ve
+  duraklamayı önlemez. Proje yine durursa Furkan panelden "Restore" eder (veri kaybolmaz).
+
+### Yedekten geri yükleme (Furkan)
+
+Değerleri (bağlantı satırı, parolalar) sohbete, e-postaya, dosyaya yazmayın; yalnız terminale
+yazın. Bilgisayarda `gpg` ve `psql` (PostgreSQL istemcisi) kurulu olmalı.
+
+1. GitHub → depo → **Actions → Yedek** → istenen tarihli çalıştırma → **Artifacts** →
+   `veritabani-yedegi-...` indirin ve ZIP'i açın (içinde `.tar.gpg` dosyası).
+2. Terminalde o klasörde: `gpg -d veritabani-yedegi-TARIH.tar.gpg > yedek.tar` → parola
+   sorulunca `YEDEK_PAROLASI`'nı yazın. Sonra `tar -xf yedek.tar` (üç dosya çıkar).
+3. Geri yükleme **boş** bir Supabase projesine yapılır (dolu projede kayıtlar çakışır):
+   gerekirse yeni proje açın (bölüm 9, 1-3. adımlar) ve Session pooler satırını alın.
+4. Tek komutla, sırası önemli (önce roller, sonra şema, sonra veri):
+   `psql --single-transaction --variable ON_ERROR_STOP=1 --file roller.sql --file sema.sql --command "SET session_replication_role = replica" --file veri.sql --dbname "BAGLANTI-SATIRI"`
+   (`BAGLANTI-SATIRI` yerine 3. adımdaki satır; komut geçmişinde kalmaması için işten sonra
+   terminal geçmişini temizleyin.)
+5. İş bitince `yedek.tar` ve çıkan üç `.sql` dosyasını silin (şifresiz veri içerir). Yeni
+   projeyse GitHub'daki `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` gizlilerini
+   yenileyin; fotoğraflar bu yedekte olmadığı için görünmez.
 
 ## 9. Furkan'ın yapacakları ve uygulama sırası
 
