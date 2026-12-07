@@ -3,7 +3,7 @@
 // açıldığı, yazıp okuduğu, sayfa yenilenince verinin kaldığı ve kod
 // çakışmasının kullanıcıya doğru mesajla döndüğü denetlenir.
 //
-// CI'ya bağlı değildir. Çalıştırma: tool/web_duman_testi.sh (README).
+// CI'da web derlemesinden sonra çalışır. Çalıştırma: tool/web_duman_testi.sh (README).
 // Doğrudan: NODE_PATH="$(npm root -g)" node tool/web_duman_testi.cjs <adres>
 //
 // Ortam değişkenleri:
@@ -12,13 +12,21 @@
 
 'use strict';
 
+// Önce tool/package.json ile sabitlenen playwright-core (CI: npm ci --prefix
+// tool), yoksa genel kurulu playwright denenir.
 let chromium;
-try {
-  ({ chromium } = require('playwright'));
-} catch (_) {
+for (const paket of ['playwright-core', 'playwright']) {
+  try {
+    ({ chromium } = require(paket));
+    break;
+  } catch (_) {
+    // sıradakini dene
+  }
+}
+if (!chromium) {
   console.error(
-    'Playwright bulunamadı. Kurulum: npm i -g playwright && ' +
-      'npx playwright install chromium (ya da CHROME_YOLU verin).',
+    'Playwright bulunamadı. Kurulum: npm ci --prefix tool (CHROME_YOLU ile) ' +
+      'ya da npm i -g playwright && npx playwright install chromium.',
   );
   process.exit(2);
 }

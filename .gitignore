@@ -35,3 +35,6 @@ secrets.*
 
 # Sistem
 .DS_Store
+
+# Duman testi araç bağımlılıkları (npm ci --prefix tool)
+tool/node_modules/

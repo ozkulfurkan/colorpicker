@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Web derlemesi duman testi (B-212). CI'ya bağlı değildir; elle çalıştırılır.
+# Web derlemesi duman testi (B-212). CI'da web derlemesinden sonra çalışır; elle de çalıştırılabilir.
 #
 #   tool/web_duman_testi.sh            # mevcut build/web ile
 #   tool/web_duman_testi.sh --derle    # önce flutter build web (CI ile aynı bayraklar)
 #
-# Gerekenler: Flutter (yalnız --derle için), Node 18+, Playwright
-# (npm i -g playwright && npx playwright install chromium) ya da
-# CHROME_YOLU=/usr/bin/google-chrome, python3 (yerel sunucu), curl, sha256sum.
+# Gerekenler: Flutter (yalnız --derle için), Node 18+, python3 (yerel sunucu),
+# curl, sha256sum ve Playwright: npm ci --prefix tool (sabit playwright-core,
+# tarayıcı indirmez) + CHROME_YOLU=/usr/bin/google-chrome; ya da
+# npm i -g playwright && npx playwright install chromium.
 set -euo pipefail
 
 kok="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,4 +37,9 @@ sunucu=$!
 trap 'kill "$sunucu" 2>/dev/null || true' EXIT
 sleep 1
 
-NODE_PATH="${NODE_PATH:-$(npm root -g)}" node tool/web_duman_testi.cjs "http://127.0.0.1:$port/"
+if [ -d tool/node_modules ]; then
+  varsayilan="$kok/tool/node_modules"
+else
+  varsayilan="$(npm root -g)"
+fi
+NODE_PATH="${NODE_PATH:-$varsayilan}" node tool/web_duman_testi.cjs "http://127.0.0.1:$port/"

@@ -19,7 +19,7 @@ jobs:
   analiz-test-web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -111,12 +111,35 @@ jobs:
         run: |
           # Sürümler pubspec.lock ile eşleşir: drift 2.35.4, sqlite3 3.9.2.
           # sqlite3.wasm özeti sqlite3 3.9.2 paketindeki asset_hashes.dart ile aynı.
-          curl -fsSL -o build/web/drift_worker.js \
+          curl -fsSL --retry 3 --retry-delay 2 --fail -o build/web/drift_worker.js \
             https://github.com/simolus3/drift/releases/download/drift-2.35.4/drift_worker.js
-          curl -fsSL -o build/web/sqlite3.wasm \
+          curl -fsSL --retry 3 --retry-delay 2 --fail -o build/web/sqlite3.wasm \
             https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-3.9.2/sqlite3.wasm
           echo "48c950cd8e3bc3cddb34816c860e228be8832bef07a297c27e9907c057ff8162  build/web/drift_worker.js
           e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9  build/web/sqlite3.wasm" | sha256sum -c -
+
+      # B-212/K7: derleme gerçek tarayıcıda açılır (Drift worker + IndexedDB +
+      # kod çakışması). Kırmızıysa web-yayin (needs) bozuk derlemeyi yayınlamaz.
+      # Tarayıcı indirilmez: runner'daki google-chrome + kilitli playwright-core.
+      - name: Web duman testi (tarayıcı)
+        if: steps.proje.outputs.var == 'true'
+        timeout-minutes: 5
+        run: |
+          npm ci --prefix tool --ignore-scripts --no-audit --no-fund
+          CHROME_YOLU="$(command -v google-chrome)"
+          [ -n "$CHROME_YOLU" ] || { echo "::error::Runner'da google-chrome yok."; exit 1; }
+          export CHROME_YOLU
+          "$CHROME_YOLU" --version
+          tool/web_duman_testi.sh
+
+      - name: Duman testi ekran görüntüsü (başarısızsa)
+        if: failure() && steps.proje.outputs.var == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-duman-testi
+          path: build/web_duman_testi.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Yalnız main'e push'ta veya main üzerinde elle tetiklemede: yayın işine aktarılır.
       - name: Web çıktısını yayın işine aktar
@@ -188,7 +211,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -251,7 +274,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
