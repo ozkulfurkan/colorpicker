@@ -11,7 +11,7 @@
 
 ## Furkan'dan beklenenler
 
-- [ ] **Web yayını için barındırma (ücretsiz seçenekler var):** Uygulamanın web sürümü hazır. Nerede yayınlanacağına karar gerekir: Cloudflare Pages veya Netlify (ücretsiz plan, hesap açmak gerekir) ya da GitHub Pages (özel depoda ücretli GitHub planı ister). Veri her tarayıcıda yerel kalır; bulut senkronizasyon yok.
+- [ ] **Web yayını – Cloudflare Pages (seçildi, 2026-12-07):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
 - [ ] **Spektrofotometre (Faz 1):** Henüz yok, alınması düşünülüyor. Seçerken: bilgisayar/telefon bağlantısı (Bluetooth/USB) ve geliştirici arayüzü (SDK) olan, spektral veri (400–700 nm) verebilen bir model tercih edilmeli. Kalibrasyon merdivenleri için gerekli.
 - [ ] **Arşiv:** En az 200 renk girilecek (K5 CSV içe aktarma + her reçeteye fotoğraf). Öneri motorunun kalitesi aynı bazdaki fotoğraflı reçete sayısına bağlı.
 - [x] **Referans:** Furkan beyaz tonlar için gri, diğer renkler için beyaz arka plan kullanacak (zemin tek referans olarak kullanılır, KARARLAR).
