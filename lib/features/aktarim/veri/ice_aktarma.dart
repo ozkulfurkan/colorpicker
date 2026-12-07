@@ -863,13 +863,13 @@ class _Dogrulayici {
     };
     final bilinmiyor = p is _PartiBilinmiyor;
 
-    double? oranOku({required bool partili}) {
+    // Formdaki 3 ondalık yalnız kullanıcının yazdığı metin içindir; CSV'de
+    // partili ve partisiz en çok 10 ondalık (B1).
+    double? oranOku() {
       final oran = s.sayi(
         Sutun.oranPhr,
         zorunlu: true,
-        ondalik: partili
-            ? GirdiSinirlari.oranPhrOndalikEnCokPartili
-            : GirdiSinirlari.oranPhrOndalikEnCok,
+        ondalik: GirdiSinirlari.oranPhrOndalikEnCokAktarim,
         alt: 0,
         ust: GirdiSinirlari.oranPhrEnCok,
         altHaric: true,
@@ -887,10 +887,10 @@ class _Dogrulayici {
     if (!bilinmiyor && parti == null) {
       if (miktarVar || birimVar) {
         s.hata(miktarVar ? Sutun.miktar : Sutun.birim, Metinler.csvPartiYok);
-        if (oranVar) oranOku(partili: false);
+        if (oranVar) oranOku();
         return (null, null, null);
       }
-      return (oranOku(partili: false), null, null);
+      return (oranOku(), null, null);
     }
 
     if (miktarVar || birimVar) {
@@ -924,7 +924,7 @@ class _Dogrulayici {
       return (null, null, null);
     }
     // Kural 2: miktar phr'den, uygun birimde.
-    final oran = oranOku(partili: true);
+    final oran = oranOku();
     if (oran == null || parti == null) return (null, null, null);
     final m = uygunMiktar(oran * parti / 100);
     return (oran, m.miktar, m.birim);

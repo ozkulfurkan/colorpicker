@@ -170,10 +170,21 @@ Uint8List recetePigmentleriCsv(YedekVerisi veri) {
       [
         _m(receteKodu[k.receteId]),
         _m(pigmentKodu[k.pigmentId]),
-        sayiYaz(k.oranPhr, GirdiSinirlari.oranPhrOndalikEnCokPartili),
+        oranPhrYaz(k.oranPhr),
         ..._miktarHucreleri(k),
       ],
   ]);
+}
+
+/// `oran_phr` hücresi (14.6, B3): üssüz, en çok 10 ondalık, gereksiz
+/// sıfırsız; geri yüklemede kabul edilen hassasiyet budur. 10 ondalıkta 0'a
+/// düşen çok küçük phr asla "0" yazılmaz (içe aktarmada hata olurdu): en
+/// küçük yazılabilir değer "0,0000000001" yazılır.
+String oranPhrYaz(double phr) {
+  const ondalik = GirdiSinirlari.oranPhrOndalikEnCokAktarim;
+  final metin = sayiYaz(phr, ondalik);
+  if (metin != '0' || !(phr > 0)) return metin;
+  return '0,${'0' * (ondalik - 1)}1';
 }
 
 /// `miktar` ve `birim` hücreleri (14.6): kayıtlıysa, en çok 3 ondalıkla.
@@ -331,8 +342,7 @@ String okuBeniMetni({DateTime? yedekTarihi}) {
     ..writeln('  oran_phr: 0 ile '
         '${GirdiSinirlari.oranPhrEnCok.toInt()} arası (ör. 1,25); '
         'reçetede parti yoksa zorunlu, en çok '
-        '${GirdiSinirlari.oranPhrOndalikEnCok} ondalık; partili reçetede en çok '
-        '${GirdiSinirlari.oranPhrOndalikEnCokPartili} ondalık')
+        '${GirdiSinirlari.oranPhrOndalikEnCokAktarim} ondalık')
     ..writeln('  miktar: yalnız partili reçetede; 0\'dan büyük, en çok '
         '${GirdiSinirlari.miktarOndalikEnCok} ondalık (ör. 350)')
     ..writeln('  birim: miktar doluysa zorunlu; g, kg ya da mg')

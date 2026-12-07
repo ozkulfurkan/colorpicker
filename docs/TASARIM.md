@@ -3305,7 +3305,7 @@ Yalnız "Pigmentler" bölümü değişir; başlık alanları ve "Diğer bilgiler
 
 | Sütun | Zorunlu | Biçim | Boşsa |
 | --- | --- | --- | --- |
-| `oran_phr` | Reçetede parti **yoksa** evet; varsa hayır | 0 < x ≤ 1000; partisiz reçetede en çok 3, partilide en çok 6 ondalık | partisizde hata |
+| `oran_phr` | Reçetede parti **yoksa** evet; varsa hayır | 0 < x ≤ 1000; partili ve partisiz reçetede en çok **10** ondalık (B1: parti silinip kaydedilen kesin phr de geri yüklenir; formdaki 3 ondalık yalnız kullanıcının yazdığı metin içindir) | partisizde hata |
 | `miktar` | Hayır (yalnız partili reçetede) | > 0, en çok 3 ondalık | — |
 | `birim` | `miktar` doluysa evet | `g`, `kg`, `mg` (büyük/küçük harf duyarsız; `gr`, `gram`, `kilogram`, `miligram` da kabul) | — |
 
@@ -3317,7 +3317,8 @@ Yalnız "Pigmentler" bölümü değişir; başlık alanları ve "Diğer bilgiler
 4. Ne `oran_phr` ne `miktar` → hata `csvOranYaDaMiktar` (sütun `oran_phr`).
 
 - **Dosya türü tanıma** (13.5.1 tablosu değişir): reçete pigmentleri = `recete_kod` + `pigment_kod` + (`oran_phr` **ya da** `miktar`). Gramla tutulmuş dosyada `oran_phr` sütunu hiç olmayabilir.
-- **Dışa aktarma:** `parti_miktari_kg` (doluysa); her kalemde `oran_phr` (en çok 6 ondalık, gereksiz sıfırsız) **her zaman**, `miktar` + `birim` kayıtlıysa. Sütun sırası: `recete_kod; pigment_kod; oran_phr; miktar; birim`.
+- **Dışa aktarma:** `parti_miktari_kg` (doluysa); her kalemde `oran_phr` **her zaman** — üssüz, en çok 10 ondalık, gereksiz sıfırsız (B3); 10 ondalıkta 0'a düşen çok küçük phr "0" değil "0,0000000001" yazılır (0 phr asla yazılmaz).
+  `miktar` + `birim` kayıtlıysa, en çok 3 ondalıkla; miktar 3 ondalıkta 0'a yuvarlanıyorsa ikisi de boş kalır, geri yüklemede phr'den hesaplanır (kural 2). Sütun sırası: `recete_kod; pigment_kod; oran_phr; miktar; birim`.
 - **Şablon:** `receteler.csv` başlığına `parti_miktari_kg`, `recete_pigmentleri.csv` başlığına `miktar; birim` eklenir. `OKU-BENI.txt`'e kısa paragraf:
   "Pigmentleri gramla yazmak için receteler.csv'de parti_miktari_kg (ör. 350) girin; recete_pigmentleri.csv'de miktar (ör. 350) ve birim (g, kg ya da mg) yazın.
   Parti yoksa oran_phr kullanılır. phr: 100 kg baz malzemeye katılan pigmentin kg'ı. İkisi birden yazılırsa miktar geçerlidir."

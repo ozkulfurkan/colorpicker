@@ -34,9 +34,10 @@ abstract final class GirdiSinirlari {
   /// Formda oranın (phr) en çok ondalık basamak sayısı.
   static const int oranPhrOndalikEnCok = 3;
 
-  /// Partili reçetede CSV `oran_phr`'nin en çok ondalığı (TASARIM 14.6;
-  /// dışa aktarma da bununla yazar).
-  static const int oranPhrOndalikEnCokPartili = 6;
+  /// CSV / ZIP `oran_phr`'nin en çok ondalığı, partili ve partisiz
+  /// reçetede (TASARIM 14.6, B1): parti silinip kaydedilen kesin phr de
+  /// yedekten geri yüklenebilsin. Dışa aktarma da bununla yazar (B3).
+  static const int oranPhrOndalikEnCokAktarim = 10;
 
   /// Formda numune kalınlığının (mm) en çok ondalık basamak sayısı.
   static const int numuneKalinligiOndalikEnCok = 2;
