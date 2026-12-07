@@ -92,7 +92,7 @@ String? receteTarihiDenetle(DateTime? tarih, {DateTime? simdi}) {
 }
 
 /// Normalleştirilmiş kodda izinli karakterler: `A-Z 0-9 - _ .`
-final RegExp _kodDeseni = RegExp(r'^[A-Z0-9._-]+$');
+final RegExp kodDeseni = RegExp(r'^[A-Z0-9._-]+$');
 
 /// Normalleştirilmiş kodu (`kodNormallestir` sonrası) denetler; hata
 /// mesajı ya da `null`.
@@ -101,7 +101,7 @@ String? kodDenetle(String normalKod) {
   if (normalKod.runes.length > GirdiSinirlari.kodEnCok) {
     return Metinler.enCokKarakter(Metinler.kod, GirdiSinirlari.kodEnCok);
   }
-  if (!_kodDeseni.hasMatch(normalKod)) return Metinler.kodGecersiz;
+  if (!kodDeseni.hasMatch(normalKod)) return Metinler.kodGecersiz;
   return null;
 }
 

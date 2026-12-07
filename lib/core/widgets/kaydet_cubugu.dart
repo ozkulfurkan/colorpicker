@@ -18,6 +18,7 @@ class KaydetCubugu extends StatelessWidget {
     this.metin = Metinler.kaydet,
     this.ikincil,
     this.beklemeEtiketi = Metinler.kaydediliyor,
+    this.ikon,
   });
 
   final bool kaydediliyor;
@@ -31,6 +32,10 @@ class KaydetCubugu extends StatelessWidget {
 
   /// Bekleme göstergesinin ekran okuyucu etiketi (Renk bul: "Hesaplanıyor").
   final String beklemeEtiketi;
+
+  /// Verilirse yazının solunda 18 px ikon (`FilledButton.icon` biçimi; K5
+  /// "Dosya seç", "Dışa aktar").
+  final IconData? ikon;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +79,7 @@ class KaydetCubugu extends StatelessWidget {
                               ),
                             ),
                           )
-                        : Text(metin),
+                        : _yazi(),
                   )),
                 ),
               ),
@@ -82,6 +87,19 @@ class KaydetCubugu extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _yazi() {
+    final simge = ikon;
+    if (simge == null) return Text(metin);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(simge, size: 18),
+        const SizedBox(width: Bosluk.b2),
+        Flexible(child: Text(metin, textAlign: TextAlign.center)),
+      ],
     );
   }
 

@@ -64,11 +64,11 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K5 – İçe / dışa aktarma ve Faz 0 kapanışı
 
-- [ ] Şablon CSV içe aktarma (3 dosya), hatalı satır raporu
-- [ ] Tüm veriyi CSV dışa aktarma
-- [ ] Üç tester tam tur, bulguların kapatılması
-- [ ] iOS derlemesi CI'da (elle tetikleme), web derlemesi yayına hazır
-- [ ] `main` dalına birleştirme, `docs/DURUM.md` içine Faz 0 özeti
+- [x] Şablon CSV içe aktarma (3 dosya), hatalı satır raporu
+- [x] Tüm veriyi CSV dışa aktarma
+- [x] Üç tester tam tur, bulguların kapatılması
+- [x] iOS derlemesi CI'da (elle tetikleme), web derlemesi yayına hazır (CSP'li, CDN'siz)
+- [x] `main` dalına birleştirme, `docs/DURUM.md` içine Faz 0 özeti
 
 ## Sonraki fazlar (şimdi yapılmaz)
 

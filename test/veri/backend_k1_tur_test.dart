@@ -781,9 +781,6 @@ void main() {
           throwsA(anything),
         );
       },
-      skip: 'B-206 (eski tablolar): pigment/baz_malzeme textEnum sütunlarında '
-          'CHECK yok (recete/recete_kalem v2 ile var); tek bozuk satır '
-          '(ileride CSV/senkronizasyon) bütün listeyi düşürür',
     );
   });
 

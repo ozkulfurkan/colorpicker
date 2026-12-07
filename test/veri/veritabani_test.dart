@@ -14,10 +14,10 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  test('Şema sürümü 3 (K3: fotoğraf tabloları)', () async {
+  test('Şema sürümü 4 (K5: B-206 CHECK kısıtları)', () async {
     final db = Veritabani(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
   });
 
   test('İlk açılışta tam 5 varsayılan baz malzeme eklenir (B9)', () async {

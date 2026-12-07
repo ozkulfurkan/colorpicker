@@ -104,7 +104,7 @@ jobs:
 
       - name: Web derlemesi
         if: steps.proje.outputs.var == 'true'
-        run: flutter build web --release
+        run: flutter build web --release --no-web-resources-cdn --csp
 
       - name: Drift web dosyaları (sqlite3.wasm, drift_worker.js)
         if: steps.proje.outputs.var == 'true'

@@ -8,6 +8,15 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!--
+    İçerik güvenlik politikası (G-205). Derleme `--no-web-resources-cdn
+    --csp` ile yapılır: CanvasKit yerelden yüklenir, dart2js eval kullanmaz.
+    'wasm-unsafe-eval': CanvasKit ve sqlite3.wasm; worker-src: drift_worker.js;
+    'unsafe-inline' stil: Flutter motorunun eklediği <style> öğeleri.
+    img-src blob:/data:: indirme ve fotoğraf. connect-src yalnız 'self'.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Pigment renk reçetesi arşivi.">
   <meta name="theme-color" content="#1F5FAD">

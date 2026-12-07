@@ -856,6 +856,205 @@ abstract final class Metinler {
   static const String hedefElleGirildi = 'elle girildi';
   static const String hedefFotograftan = 'fotoğraftan';
 
+  // İçe / dışa aktarma (K5; TASARIM 13.9)
+  static const String iceAktar = 'İçe aktar';
+  static const String iceAktarAciklama = 'CSV dosyasından kayıt ekleyin';
+  static const String disaAktar = 'Dışa aktar';
+  static const String disaAktarAciklama = 'Tüm kayıtların yedeğini alın';
+  static const String iceAktarGiris =
+      "Excel'de hazırladığınız CSV dosyalarından pigment ve reçete ekleyin.";
+  static const String dosyalar = 'Dosyalar';
+  static const String dosyaPigmentler = 'pigmentler.csv — Pigmentler';
+  static const String dosyaReceteler = 'receteler.csv — Reçeteler';
+  static const String dosyaRecetePigmentleri =
+      'recete_pigmentleri.csv — Reçetelerdeki pigmentler ve oranları (phr)';
+  static const String dosyaSecimAciklama =
+      'Birini, ikisini ya da üçünü birlikte seçebilirsiniz. '
+      'Yedek ZIP dosyası da seçilebilir.';
+  static const String sablonuIndir = 'Şablonu indir';
+  static const String sablonHazirlanamadi =
+      'Şablon hazırlanamadı. Lütfen tekrar deneyin.';
+  static const String bilmenizGerekenler = 'Bilmeniz gerekenler';
+  static const String iceAktarKuralKod =
+      'Aynı kodlu kayıt uygulamada varsa değiştirilmez, atlanır.';
+  static const String iceAktarKuralFoto =
+      'Fotoğraflar dosyayla gelmez; reçete detayından eklenir.';
+  static const String iceAktarKuralBaz =
+      'Baz malzemeler uygulamada olmalı (Ayarlar > Baz malzemeler).';
+  static const String dosyaSec = 'Dosya seç';
+  static const String baskaDosyaSec = 'Başka dosya seç';
+  static const String dosyalarOkunuyor = 'Dosyalar okunuyor…';
+  static const String dosyaOkunamadiBaslik = 'Dosya okunamadı';
+  static const String secilenDosyalar = 'Seçilen dosyalar';
+  static String dosyaTurSatir(String tur, int n) => '$tur · $n satır';
+
+  /// Dosya satırının ekran okuyucu etiketi (UI-5).
+  static String dosyaSatiriEtiketi(String dosya, String tur, int n) =>
+      '$dosya, $tur, $n satır';
+  static String dosyaHataEtiketi(String dosya, String hata) => '$dosya, $hata';
+  static const String turPigmentler = 'Pigmentler';
+  static const String turBazMalzemeler = 'Baz malzemeler';
+  static const String turReceteler = 'Reçeteler';
+  static const String turRecetePigmentleri = 'Reçete pigmentleri';
+  static const String ozet = 'Özet';
+  static String eklenecek(int n) => '$n eklenecek';
+  static String zatenVar(int n) => '$n zaten var';
+  static String atlanacak(int n) => '$n atlanacak';
+  static String hatali(int n) => '$n hatalı';
+  static const String satirYok = 'Satır yok';
+  static const String eklenecekKayitYok = 'Eklenecek yeni kayıt yok.';
+  static String cihazSutunlariOkunmadi(String adlar) =>
+      "$adlar sütunları okunmadı. Cihaz ölçümleri Faz 0'da yok.";
+  static String fotoSutunlariOkunmadi(String adlar) =>
+      '$adlar sütunları okunmadı. Foto L*a*b* yalnız fotoğraftan hesaplanır.';
+  static String taninmayanSutunlar(String adlar) =>
+      'Şu sütunlar tanınmadı ve okunmadı: $adlar.';
+
+  /// Uyarılardaki sütun adı listesi: en çok 5 ad, sonra "ve n sütun daha".
+  static String sutunAdlari(List<String> adlar) {
+    if (adlar.length <= 5) return adlar.join(', ');
+    return '${adlar.take(5).join(', ')} ve ${adlar.length - 5} sütun daha';
+  }
+
+  static const String yalnizKalemDosyasi =
+      'Pigment satırları yalnız aynı anda eklenen reçetelere eklenir. '
+      'receteler.csv dosyasını da seçin.';
+  static String hataliSatirlar(int n) => 'Hatalı satırlar ($n)';
+  static const String hataliSatirlarAciklama =
+      "Bu satırlar eklenmez. Excel'de düzeltip aynı dosyayı yeniden "
+      'seçebilirsiniz.';
+  static String dosyaSatir(String dosya, int n) => '$dosya · Satır $n';
+
+  /// Hata öğesinin ekran okuyucu etiketi (UI-6).
+  static String hataOgesiEtiketi(String dosya, int satir, String neden) =>
+      '$dosya, satır $satir, $neden';
+  static String sutunNeden(String sutun, String neden) => '$sutun: $neden';
+  static String dahaFazlaHata(int n) =>
+      've $n hata daha. Tamamı için raporu kaydedin.';
+  static const String raporuKaydet = 'Raporu kaydet';
+  static const String raporHazirlanamadi =
+      'Rapor hazırlanamadı. Lütfen tekrar deneyin.';
+  static const String kayitlariEkle = 'Kayıtları ekle';
+  static const String ekleniyor = 'Ekleniyor';
+  static const String kayitlarEklenemedi =
+      'Kayıtlar eklenemedi. Hiçbir kayıt değiştirilmedi. '
+      'Lütfen tekrar deneyin.';
+  static const String iceAktarmaTamamlandi = 'İçe aktarma tamamlandı';
+
+  /// "40 pigment, 205 reçete ve 630 reçete pigmenti eklendi." Sıfır olan
+  /// tür yazılmaz; hepsi sıfırsa "Hiçbir kayıt eklenmedi."
+  static String eklendiOzeti({
+    int pigment = 0,
+    int baz = 0,
+    int recete = 0,
+    int kalem = 0,
+  }) {
+    final parcalar = [
+      if (pigment > 0) '$pigment pigment',
+      if (baz > 0) '$baz baz malzeme',
+      if (recete > 0) '$recete reçete',
+      if (kalem > 0) '$kalem reçete pigmenti',
+    ];
+    if (parcalar.isEmpty) return 'Hiçbir kayıt eklenmedi.';
+    if (parcalar.length == 1) return '${parcalar.single} eklendi.';
+    final bas = parcalar.sublist(0, parcalar.length - 1).join(', ');
+    return '$bas ve ${parcalar.last} eklendi.';
+  }
+
+  static String eklenmeyenSatir(int n) =>
+      '$n satır eklenmedi (hatalı ya da zaten var).';
+  static const String fotograflariDetaydanEkleyin =
+      'Fotoğrafları reçete detayından ekleyebilirsiniz.';
+  static String dosyalarOkunduDuyuru(int n, int m) =>
+      'Dosyalar okundu. $n kayıt eklenecek, $m satır hatalı.';
+  static const String disaAktarGiris =
+      "Kayıtlarınız yalnız bu cihazda (web'de bu tarayıcıda) saklanır. "
+      'Düzenli olarak yedek alın.';
+  static const String yedekteOlacaklar = 'Yedekte olacaklar';
+  static const String arsivdekilerDahil = 'Arşivdekiler dahildir.';
+  static const String fotograflarYedekteYokBaslik =
+      'Fotoğraflar yedeğe eklenmez.';
+  static const String fotograflarYedekteYokGovde =
+      'Reçetelerin Foto L*a*b* değerleri yazılır.';
+  static const String yedekMusteriUyari =
+      'Dosyada müşteri adları da bulunur; güvenli bir yerde saklayın.';
+  static const String hazirlaniyor = 'Hazırlanıyor';
+  static const String yedekHazirlandi = 'Yedek dosyası hazırlandı.';
+  static const String yedekIndirildi = 'Yedek dosyası indirildi.';
+  static const String yedekHazirlanamadi =
+      'Yedek dosyası hazırlanamadı. Lütfen tekrar deneyin.';
+
+  // Rapor dosyası (TASARIM 13.4)
+  static const String raporDurumHatali = 'Hatalı';
+  static const String raporDurumAtlandi = 'Atlandı';
+
+  // Dosya düzeyi hatalar (TASARIM 13.4.1)
+  static const String dosyaTaninmadi =
+      'Bu dosya tanınmadı. Şablondaki sütun adlarını kullanın.';
+  static String sutunYok(String s) => '“$s” sütunu yok.';
+  static const String ayniTurIkiDosya =
+      'Aynı türde iki dosya seçildi; yalnız ilki okundu.';
+  static const String aktarimDosyaCokBuyuk = 'Dosya çok büyük (en çok 5 MB).';
+  static const String zipCokBuyuk = 'Dosya çok büyük (en çok 20 MB).';
+  static const String zipIcerikCokBuyuk =
+      'ZIP dosyasının içeriği çok büyük (en çok 50 MB).';
+  static const String satirCokFazla =
+      'Dosyada çok fazla satır var (en çok 20.000).';
+  static const String csvOkunamadi = 'Dosya CSV olarak okunamadı.';
+  static String sutunTekrar(String s) => '“$s” sütunu iki kez var.';
+  static const String zipOkunamadi =
+      'ZIP dosyası açılamadı ya da içinde CSV yok.';
+
+  // Satır hataları (TASARIM 13.5.7)
+  static const String csvBos = 'Boş olamaz.';
+  static const String csvKodKarakter =
+      'Yalnız harf, rakam ve - _ . kullanılabilir.';
+  static String csvCokUzun(int n) => 'En çok $n karakter olabilir.';
+  static String csvSayiDegil(String ornek) => 'Sayı olmalı. Örn. $ornek';
+  static const String csvOndalikVirgul =
+      'Ondalık ayırıcı virgül olmalı. Örn. 1,25';
+  static const String csvOndalikNokta =
+      'Ondalık ayırıcı nokta olmalı. Örn. 1.25';
+  static String csvAralik(String alt, String ust) =>
+      '$alt ile $ust arasında olmalı.';
+  static const String csvSifirdanBuyuk = 'Sıfırdan büyük olmalı.';
+  static String csvOndalikSayisi(int n) =>
+      'En çok $n ondalık basamak olabilir.';
+  static const String csvTamSayi = 'Tam sayı olmalı.';
+  static String csvGecersizDeger(String d, String liste) =>
+      '“$d” geçerli değil. Şunlardan biri olmalı: $liste.';
+  static const String csvEvetHayir = '“evet” ya da “hayır” olmalı.';
+  static const String csvTarihBicim =
+      'Tarih GG.AA.YYYY biçiminde olmalı. Örn. 07.12.2026';
+  static String csvTarihAralik(int ust) => 'Yıl 2000 ile $ust arasında olmalı.';
+  static String csvKodTekrar(int n) =>
+      'Bu kod dosyada daha önce geçti (satır $n).';
+  static String csvBazYok(String kod) =>
+      '“$kod” kodlu baz malzeme yok. Önce Ayarlar > Baz malzemeler '
+      'bölümünden ekleyin.';
+  static String csvBazHatali(int n) =>
+      'Bu baz malzeme hatalı olduğu için eklenmez '
+      '(baz_malzemeler.csv satır $n).';
+  static String csvArsivde(String kod) =>
+      '“$kod” arşivde. Önce arşivden çıkarın.';
+  static String csvPigmentYok(String kod) =>
+      '“$kod” kodlu pigment ne uygulamada ne pigmentler dosyasında var.';
+  static String csvPigmentHatali(int n) =>
+      'Bu pigment hatalı olduğu için eklenmez (pigmentler.csv satır $n).';
+  static String csvReceteYok(String kod) =>
+      '“$kod” kodlu reçete bu içe aktarmada yok.';
+  static String csvReceteHatali(int n) =>
+      'Reçete hatalı olduğu için eklenmez (receteler.csv satır $n).';
+  static String csvKalemHatali(int n) =>
+      'Bu reçetenin pigment satırlarından biri hatalı '
+      '(recete_pigmentleri.csv satır $n).';
+  static String csvKalemTekrar(int n) =>
+      'Bu pigment bu reçetede daha önce geçti (satır $n).';
+  static const String csvZatenVar =
+      'Uygulamada aynı kodlu kayıt var; değiştirilmedi.';
+  static const String csvReceteZatenVar =
+      'Reçete uygulamada zaten var; pigment satırı eklenmedi.';
+
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {
         RenkAilesi.beyaz => 'Beyaz',

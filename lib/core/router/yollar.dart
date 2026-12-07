@@ -67,6 +67,10 @@ abstract final class Yollar {
   static const String bazMalzemeArsiv = '/ayarlar/baz-malzemeler/arsiv';
   static const String bazMalzemeYeni = '/ayarlar/baz-malzemeler/yeni';
 
+  /// İçe / dışa aktarma (kök gezginde, alt menüsüz; TASARIM 13).
+  static const String iceAktar = '/ayarlar/ice-aktar';
+  static const String disaAktar = '/ayarlar/disa-aktar';
+
   static String bazMalzemeDuzenle(String id) =>
       '/ayarlar/baz-malzemeler/${Uri.encodeComponent(id)}';
 }

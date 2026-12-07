@@ -250,7 +250,7 @@ void main() {
       expect(dugum.label, contains(Metinler.bazMalzemelerAciklama));
       expect(dugum, isSemantics(hasTapAction: true));
       expect(
-        tester.getSize(find.byType(ListTile)).height,
+        tester.getSize(find.byType(ListTile).first).height,
         greaterThanOrEqualTo(72),
       );
       semantik.dispose();
@@ -559,7 +559,7 @@ void main() {
       await _ac(tester, boyut: _genisWeb);
       await _ayarlaraGit(tester);
 
-      final satir = tester.getRect(find.byType(ListTile));
+      final satir = tester.getRect(find.byType(ListTile).first);
       expect(satir.left, moreOrLessEquals(320));
       expect(satir.width, moreOrLessEquals(640));
     });
