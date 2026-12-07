@@ -486,7 +486,7 @@ jobs:
           tanim="$RUNNER_TEMP/bulut_tanimlari.json"
           trap 'rm -f "$tanim"' EXIT
           python3 -c 'import json,os,sys; json.dump({k: os.environ.get(k, "") for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY")}, open(sys.argv[1], "w"))' "$tanim"
-          flutter build ios --release --config-only --build-name="$SURUM_ADI" --build-number="$DERLEME_NO" --dart-define-from-file="$tanim"
+          flutter build ios --release --config-only --no-codesign --build-name="$SURUM_ADI" --build-number="$DERLEME_NO" --dart-define-from-file="$tanim"
 
       # Anahtar ve geçici anahtar zinciri runner'ın geçici dizininde; loglara basılmaz.
       - name: API anahtarı ve geçici anahtar zinciri
