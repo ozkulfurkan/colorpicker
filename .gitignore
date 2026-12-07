@@ -32,6 +32,13 @@ ios/Flutter/ephemeral/
 *.env
 secrets.*
 .claude/settings.local.json
+# Apple imzalama / App Store Connect (G-805)
+*.p8
+AuthKey_*
+*.p12
+*.mobileprovision
+*.cer
+*.xcarchive
 
 # Sistem
 .DS_Store

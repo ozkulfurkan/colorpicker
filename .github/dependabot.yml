@@ -7,6 +7,14 @@ updates:
       interval: weekly
     commit-message:
       prefix: "Bağımlılık"
+  # Duman testi araçları (tool/package.json, G-806).
+  - package-ecosystem: npm
+    directory: /tool
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Bağımlılık"
   - package-ecosystem: pub
     directory: /
     target-branch: develop
