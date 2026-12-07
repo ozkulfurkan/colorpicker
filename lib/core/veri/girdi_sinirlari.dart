@@ -41,10 +41,6 @@ abstract final class GirdiSinirlari {
   /// Formda numune kalınlığının (mm) en çok ondalık basamak sayısı.
   static const int numuneKalinligiOndalikEnCok = 2;
 
-  /// Reçete detayındaki baz malzeme miktarı (g); 0'dan büyük olmalı.
-  /// Kaydedilmez (TASARIM 9, karar 5).
-  static const double bazMiktariEnCok = 1000000;
-
   /// Reçetenin parti miktarı (baz malzeme, kg; K6, şema v5): 0'dan büyük,
   /// en çok bu kadar. Veritabanı CHECK'i aynı değeri kullanır (testle
   /// korunur).

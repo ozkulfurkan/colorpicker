@@ -100,9 +100,6 @@ abstract final class Metinler {
   static String arsivliBazMalzemeSecilemez(String kod) =>
       '“$kod” baz malzemesi arşivde; reçetede seçilemez.';
 
-  /// Gram listesinde 0,01 g altı değerler (B7).
-  static const String gramCokAz = '< 0,01 g';
-
   // Pigment listesi ve arşiv (docs/TASARIM.md 7.1–7.3)
   static const String yeniPigment = 'Yeni pigment';
   static const String pigmentiDuzenle = 'Pigmenti düzenle';
@@ -416,21 +413,15 @@ abstract final class Metinler {
   static const String bazMiktariOrnek = 'Örn. 350';
   static const String bazMiktariYardim =
       'Pigment miktarlarını görmek için girin.';
-  static const String miktarGecersiz = 'Geçerli bir miktar girin. Örn. 1000';
   static const String miktarSifirdanBuyuk = 'Miktar sıfırdan büyük olmalı.';
-  static const String miktarCokBuyuk = 'Miktar en çok 1000000 g olabilir.';
-  static const String gram = 'g';
 
   /// Detay kalem satırındaki arşiv notu ("Stokta yok"un karşılığı).
   static const String kalemArsivde = 'Arşivde';
-
-  /// "< 0,01 g" ([gramCokAz]) ekran okuyucuda.
-  static const String gramAzEtiketi = '0,01 gramdan az';
   static String toplamPigment(int n) => 'Toplam pigment ($n)';
   static const String toplamKarisim = 'Toplam karışım';
 
   /// "Toplam karışım" satırının ekran okuyucu etiketi:
-  /// "Toplam karışım, 1037500,00 gram" (UI-304).
+  /// "Toplam karışım, 351,562 kilogram" (UI-304, K6 14.7).
   static String toplamKarisimEtiketi(String gram) => '$toplamKarisim, $gram';
   static const String detayKalemYok = 'Bu reçetede pigment yok.';
   static const String detayKalemYokAciklama =

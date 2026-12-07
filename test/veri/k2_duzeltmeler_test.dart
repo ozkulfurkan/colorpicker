@@ -11,6 +11,7 @@ import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/recete_suzgeci.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 
@@ -141,11 +142,11 @@ void main() {
   group('B-401: kesin toplam gram ve toplam karışım', () {
     test('yarım kuruş yukarı yuvarlanır', () {
       expect(
-        gramYaz(toplamGramHesapla(_kalemler([16.753, 73.872]), 193.44)),
-        '175,31 g',
+        ondalikYaz(toplamGramHesapla(_kalemler([16.753, 73.872]), 193.44), 2),
+        '175,31',
       );
       final bes = _kalemler([455.245, 3.808, 71.983, 1.056, 94.428]);
-      expect(gramYaz(toplamKarisimHesapla(bes, 1512.5)), '10988,62 g');
+      expect(ondalikYaz(toplamKarisimHesapla(bes, 1512.5), 2), '10988,62');
     });
 
     test('boş reçete: toplam 0, karışım = baz', () {
@@ -174,10 +175,10 @@ void main() {
     });
   });
 
-  group('B-404: sonsuza taşan miktar', () {
-    test('çok uzun rakam dizisi "en çok 1000000 g" mesajı alır', () {
-      expect(bazMiktariCoz('9' * 400).hata, Metinler.miktarCokBuyuk);
-      expect(bazMiktariCoz('-${'9' * 400}').hata, Metinler.miktarSifirdanBuyuk);
+  group('B-404: sonsuza taşan miktar (K6: parti / baz kg)', () {
+    test('çok uzun rakam dizisi "en çok 10000 kg" mesajı alır', () {
+      expect(partiMetniCoz('9' * 400).hata, Metinler.partiCokBuyuk);
+      expect(partiMetniCoz('-${'9' * 400}').hata, Metinler.miktarSifirdanBuyuk);
     });
   });
 }

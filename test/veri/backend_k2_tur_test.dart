@@ -8,7 +8,6 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
@@ -21,6 +20,7 @@ import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 import 'package:renk_recetesi/features/receteler/recete_suzgeci.dart';
 import 'package:renk_recetesi/features/receteler/veri/drift_recete_deposu.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
@@ -96,16 +96,17 @@ List<ReceteKalemi> _kalemler(List<double> phrler) => [
         ),
     ];
 
-/// Kesin (tamsayı) hesapla beklenen gram metni. [birim7] gramın 1e-7
-/// katıdır (phr 3 ondalık × baz 2 ondalık / 100).
+/// Kesin (tamsayı) hesapla beklenen gram metni (`ondalikYaz(g, 2)`
+/// biçimi, K6: gereksiz sıfır yok). [birim7] gramın 1e-7 katıdır (phr 3
+/// ondalık × baz 2 ondalık / 100).
 String _kesinGramYaz(BigInt birim7) {
-  if (birim7 > BigInt.zero && birim7 < BigInt.from(100000)) {
-    return Metinler.gramCokAz;
-  }
   final kurus = (birim7 + BigInt.from(50000)) ~/ BigInt.from(100000);
   final tam = kurus ~/ BigInt.from(100);
-  final ondalik = (kurus % BigInt.from(100)).toString().padLeft(2, '0');
-  return '$tam,$ondalik g';
+  var ondalik = (kurus % BigInt.from(100)).toString().padLeft(2, '0');
+  while (ondalik.endsWith('0')) {
+    ondalik = ondalik.substring(0, ondalik.length - 1);
+  }
+  return ondalik.isEmpty ? '$tam' : '$tam,$ondalik';
 }
 
 ReceteDetayi _ozet(String kod, {String renkAdi = 'Mavi', String? musteri}) {
@@ -289,47 +290,7 @@ void main() {
     });
   });
 
-  group('K2 kapanış: baz malzeme miktarı (bazMiktariCoz)', () {
-    test('kabul edilen yazımlar', () {
-      expect(bazMiktariCoz('  250 ').gram, 250);
-      expect(bazMiktariCoz('1.').gram, 1);
-      expect(bazMiktariCoz(',5').gram, 0.5);
-      expect(bazMiktariCoz('1.000').gram, 1, reason: 'binlik ayırıcı yok');
-      expect(bazMiktariCoz('0,0001').gram, 0.0001);
-      expect(bazMiktariCoz('1000000').gram, 1000000);
-    });
-
-    test('reddedilen yazımlar ve mesajları', () {
-      for (final metin in ['abc', '1e3', '1 000', '1,000.5', ',', '.', '--1']) {
-        expect(bazMiktariCoz(metin).hata, Metinler.miktarGecersiz,
-            reason: metin);
-        expect(bazMiktariCoz(metin).gram, isNull, reason: metin);
-      }
-      for (final metin in ['0', '-0', '0,000', '-5']) {
-        expect(bazMiktariCoz(metin).hata, Metinler.miktarSifirdanBuyuk,
-            reason: metin);
-      }
-      expect(bazMiktariCoz('1000000,01').hata, Metinler.miktarCokBuyuk);
-    });
-
-    test(
-      'B-404: çok uzun rakam dizisi (sonsuza taşan) "çok büyük" mesajı alır',
-      () {
-        expect(bazMiktariCoz('9' * 400).hata, Metinler.miktarCokBuyuk);
-      },
-    );
-  });
-
   group('K2 kapanış: gram (B7) ve toplamlar', () {
-    test('"< 0,01 g" eşiği B7: 0 < gram < 0,01', () {
-      expect(gramYaz(gramHesapla(0.001, 1000)), '0,01 g'); // tam 0,01
-      expect(gramYaz(gramHesapla(0.001, 999.99)), Metinler.gramCokAz);
-      expect(gramYaz(0.0099999999), Metinler.gramCokAz);
-      expect(gramYaz(0.01), '0,01 g');
-      expect(gramYaz(0), '0,00 g');
-      expect(gramYaz(1e-12), Metinler.gramCokAz);
-    });
-
     test('tek satır gramı kesin ondalık hesapla aynı (rastgele 20.000 örnek)',
         () {
       final r = Random(7);
@@ -338,7 +299,7 @@ void main() {
         final bazYuz = 1 + r.nextInt(100000000); // 0,01..1.000.000 g
         final gram = gramHesapla(phrBin / 1000, bazYuz / 100);
         expect(
-          gramYaz(gram),
+          ondalikYaz(gram, 2),
           _kesinGramYaz(BigInt.from(phrBin) * BigInt.from(bazYuz)),
           reason: 'phr=${phrBin / 1000} baz=${bazYuz / 100}',
         );
@@ -362,13 +323,13 @@ void main() {
       '(16,753 + 73,872 phr × 193,44 g = 175,305 g)',
       () {
         final kalemler = _kalemler([16.753, 73.872]);
-        expect(gramYaz(toplamGramHesapla(kalemler, 193.44)), '175,31 g');
+        expect(ondalikYaz(toplamGramHesapla(kalemler, 193.44), 2), '175,31');
         final bes = _kalemler([455.245, 3.808, 71.983, 1.056, 94.428]);
         // 9476,115 g; toplam karışım 10988,615 g
-        expect(gramYaz(toplamGramHesapla(bes, 1512.5)), '9476,12 g');
+        expect(ondalikYaz(toplamGramHesapla(bes, 1512.5), 2), '9476,12');
         expect(
-          gramYaz(1512.5 + toplamGramHesapla(bes, 1512.5)),
-          '10988,62 g',
+          ondalikYaz(1512.5 + toplamGramHesapla(bes, 1512.5), 2),
+          '10988,62',
         );
       },
     );
