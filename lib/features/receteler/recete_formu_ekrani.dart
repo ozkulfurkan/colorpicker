@@ -15,6 +15,7 @@ import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
+import 'package:renk_recetesi/core/widgets/cakisma_karti.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
 import 'package:renk_recetesi/core/widgets/geri_butonu.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
@@ -93,7 +94,10 @@ class ReceteFormuEkrani extends ConsumerWidget {
         );
       }
       return _ReceteFormu(
-        key: ValueKey(detay?.recete.id),
+        key: ValueKey((
+          detay?.recete.id,
+          id == null ? 0 : ref.watch(formKusagiProvider(id)),
+        )),
         baslangic: detay,
         oneri: id == null ? oneri : null,
         ustYol: ustYol,
@@ -381,6 +385,48 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
 
   /// `GoRoute.onExit` için kaydedilen soru (UI-101).
   late final CikisSorusu _cikisSorusu = _cikisSor;
+
+  /// Kaydetme çakışmaya düştü (TASARIM 15.4): formun üstünde kart.
+  bool _cakisma = false;
+  final GlobalKey _cakismaAnahtari = GlobalKey();
+
+  void _cakismaGoster() {
+    setState(() {
+      _isleniyor = false;
+      _cakisma = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final kart = _cakismaAnahtari.currentContext;
+      if (kart != null) Scrollable.ensureVisible(kart);
+    });
+  }
+
+  /// "Güncel hâlini yükle": onaydan sonra kayıt yeniden okunur ve form
+  /// onunla yeniden kurulur; kayıt yoksa ya da arşivlendiyse üst listeye.
+  Future<void> _guncelHaliniYukle() async {
+    final eski = widget.baslangic;
+    if (eski == null || _isleniyor) return;
+    if (!await guncelHaliniYukleOnayi(context) || !mounted) return;
+    final id = eski.recete.id;
+    final kokMesajci = ScaffoldMessenger.maybeOf(context);
+    setState(() => _isleniyor = true);
+    try {
+      final yeni = await ref.refresh(receteProvider(id).future);
+      if (!mounted) return;
+      _cikisSerbest = true;
+      if (yeni == null || yeni.recete.arsivlendi && !eski.recete.arsivlendi) {
+        bilgiGoster(kokMesajci, context, Metinler.kayitArtikYok);
+        context.go(Yollar.receteler);
+        return;
+      }
+      ref.read(formKusagiProvider(id).notifier).yenile();
+    } catch (_) {
+      if (!mounted) return;
+      _cikisSerbest = false;
+      setState(() => _isleniyor = false);
+      _mesajGoster(Metinler.baglantiYok);
+    }
+  }
 
   bool get _duzenleme => widget.baslangic != null;
 
@@ -984,6 +1030,9 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         _formAnahtari.currentState?.validate();
         _odakla(_kodOdak);
       });
+    } on CakismaHatasi {
+      if (!mounted) return;
+      _cakismaGoster();
     } on KalemTekrarHatasi {
       // Arayüz engellediği için beklenmez (TASARIM 9.5.3).
       _kayitHatasi(Metinler.kalemTekrarFormu);
@@ -1094,6 +1143,14 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_cakisma) ...[
+                          CakismaKarti(
+                            key: _cakismaAnahtari,
+                            guncelHaliniYukle:
+                                _isleniyor ? null : _guncelHaliniYukle,
+                          ),
+                          const SizedBox(height: Bosluk.b4),
+                        ],
                         if (widget.oneri != null) ...[
                           const ArsivBilgiKutusu(
                             Metinler.oneriFormBilgi,
