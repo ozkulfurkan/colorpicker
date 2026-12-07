@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 
@@ -41,13 +42,20 @@ Pigment ornekPigment({
 /// Bellekte çalışan sahte [PigmentDeposu]. Drift kullanmaz; akışları
 /// zamanlayıcısızdır (widget testlerinde bekleyen Timer kalmaz).
 ///
-/// Hata ve bekleme senaryoları için alanlar açıktır.
+/// Hata ve bekleme senaryoları için alanlar açıktır. Zaman alanları ve
+/// denetim sırası Drift deposuyla aynıdır (B-209; `depo_sozlesme_test`).
 class BellekPigmentDeposu implements PigmentDeposu {
   BellekPigmentDeposu([List<Pigment> baslangic = const []])
       : _pigmentler = {for (final p in baslangic) p.id: p};
 
   final Map<String, Pigment> _pigmentler;
   final StreamController<void> _degisti = StreamController<void>.broadcast();
+
+  /// Zaman kaynağı (Drift deposundaki `saat` gibi); UTC milisaniyeye
+  /// kırpılarak yazılır.
+  DateTime Function() saat = DateTime.now;
+
+  DateTime _simdi() => milisaniyeyeKirp(saat());
 
   /// `true` ise `izle` hata ile biter.
   bool izleHatasi = false;
@@ -108,7 +116,9 @@ class BellekPigmentDeposu implements PigmentDeposu {
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final g = girdi.normallestir();
     _kodBosMu(g.kod);
-    final p = _yeni(yeniKimlik(), g, arsivlendi: false);
+    final simdi = _simdi();
+    final p = _yeni(yeniKimlik(), g,
+        arsivlendi: false, olusturma: simdi, guncelleme: simdi);
     _pigmentler[p.id] = p;
     _bildir();
     return p;
@@ -121,7 +131,10 @@ class BellekPigmentDeposu implements PigmentDeposu {
     if (eski == null) throw KayitBulunamadiHatasi();
     final g = girdi.normallestir();
     _kodBosMu(g.kod, haricId: id);
-    final p = _yeni(id, g, arsivlendi: eski.arsivlendi);
+    final p = _yeni(id, g,
+        arsivlendi: eski.arsivlendi,
+        olusturma: eski.olusturmaZamani,
+        guncelleme: _simdi());
     _pigmentler[id] = p;
     _bildir();
     return p;
@@ -162,13 +175,18 @@ class BellekPigmentDeposu implements PigmentDeposu {
       notlar: p.notlar,
       arsivlendi: arsivlendi ?? p.arsivlendi,
       olusturmaZamani: p.olusturmaZamani,
-      guncellemeZamani: p.guncellemeZamani,
+      guncellemeZamani: _simdi(),
     );
     _bildir();
   }
 
-  Pigment _yeni(String id, PigmentGirdisi g, {required bool arsivlendi}) {
-    final zaman = DateTime.utc(2026, 12, 6, 9);
+  Pigment _yeni(
+    String id,
+    PigmentGirdisi g, {
+    required bool arsivlendi,
+    required DateTime olusturma,
+    required DateTime guncelleme,
+  }) {
     return Pigment(
       id: id,
       kod: g.kod,
@@ -181,8 +199,8 @@ class BellekPigmentDeposu implements PigmentDeposu {
       isiDayanimiC: g.isiDayanimiC,
       notlar: g.notlar,
       arsivlendi: arsivlendi,
-      olusturmaZamani: zaman,
-      guncellemeZamani: zaman,
+      olusturmaZamani: olusturma,
+      guncellemeZamani: guncelleme,
     );
   }
 }

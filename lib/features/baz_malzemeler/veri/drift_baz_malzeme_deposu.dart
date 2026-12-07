@@ -70,6 +70,9 @@ class DriftBazMalzemeDeposu implements BazMalzemeDeposu {
 
   @override
   Future<BazMalzeme> guncelle(String id, BazMalzemeGirdisi girdi) async {
+    // Sözleşme: önce kayıt aranır, sonra girdi doğrulanır ve kod denetlenir
+    // (B-210; reçete deposundaki B-301 ile aynı).
+    if (await getir(id) == null) throw KayitBulunamadiHatasi();
     final g = girdi.normallestir();
     await benzersizKodIle('baz_malzeme', g.kod, () {
       return _db.transaction(() async {

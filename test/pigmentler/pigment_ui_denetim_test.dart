@@ -102,6 +102,46 @@ Future<void> _arsivleVeOnayla(WidgetTester tester) async {
 }
 
 void main() {
+  group('Stok bölgesi (UI-107, UI-208)', () {
+    testWidgets('UI-107: bölge satır yüksekliğinde; üst/alt şerit stoku '
+        'değiştirir', (tester) async {
+      final depo = await _pigmentlereGit(tester, pigmentler: [_ultramarin]);
+      final satir = tester.getRect(find.byType(PigmentListeSatiri));
+      final anahtar = tester.getRect(_anahtar('P003'));
+
+      // Anahtarın hizasında, satırın üst kenarına 3 px mesafede dokunuş.
+      await tester.tapAt(Offset(anahtar.center.dx, satir.top + 3));
+      await tester.pumpAndSettle();
+      expect((await depo.getir(_ultramarin.id))!.stokta, isFalse);
+
+      await tester.tapAt(Offset(anahtar.center.dx, satir.bottom - 3));
+      await tester.pumpAndSettle();
+      expect((await depo.getir(_ultramarin.id))!.stokta, isTrue);
+    });
+
+    testWidgets('UI-208: satırda iki odak durağı var (gövde, stok bölgesi); '
+        'anahtar ayrıca odak almaz', (tester) async {
+      await _pigmentlereGit(tester, pigmentler: [_ultramarin]);
+      final satir = tester.element(find.byType(PigmentListeSatiri));
+
+      bool satirIcinde(FocusNode n) {
+        final c = n.context;
+        if (c == null) return false;
+        var icinde = false;
+        c.visitAncestorElements((e) {
+          if (e == satir) icinde = true;
+          return !icinde;
+        });
+        return icinde;
+      }
+
+      final duraklar = FocusManager.instance.rootScope.traversalDescendants
+          .where(satirIcinde)
+          .toList();
+      expect(duraklar, hasLength(2));
+    });
+  });
+
   group('Ekran okuyucu (TASARIM 7.7)', () {
     testWidgets('stok bölgesi anahtar durumunu bildirir ve değişince günceller',
         (tester) async {

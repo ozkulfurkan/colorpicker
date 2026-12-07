@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
+import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_alani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
@@ -510,8 +511,12 @@ void main() {
       expect(find.text(Metinler.tekrarDene), findsOneWidget);
       await tester.tap(find.text(Metinler.tekrarDene));
       await tester.pump();
-      // Beklenen: hata ekranı yerine bekleme (ya da buton pasif).
-      expect(find.text(Metinler.hataBaslik), findsNothing);
-    }, skip: true); // UI-105 açık (K1'den)
+      // Buton pasif, yazısının yerinde bekleme göstergesi (TASARIM 4.6).
+      expect(find.text(Metinler.tekrarDene), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pump(HataDurumu.enAzBekleme);
+      // Hata sürüyor: buton geri gelir.
+      expect(find.text(Metinler.tekrarDene), findsOneWidget);
+    });
   });
 }

@@ -698,8 +698,8 @@ void main() {
     });
   });
 
-  // Bulguların beklenen davranışı. UI-201 ve UI-206 düzeltildi; açık kalan
-  // UI-202 `skip` ile bekler, düzeltilince `skip` kaldırılır.
+  // Bulguların beklenen davranışı. UI-201, UI-206 ve UI-202 (K7) düzeltildi;
+  // UI-202'nin ayrıntılı testi test/ui/k7_klavye_test.dart.
   group('Bulgular (UI-201, UI-202, UI-206)', () {
     testWidgets('UI-201: satıra çift dokunuş / çift tıklama formu bir kez açar',
         (tester) async {
@@ -736,7 +736,7 @@ void main() {
       final kaydet =
           tester.getRect(find.widgetWithText(FilledButton, Metinler.kaydet));
       expect(kaydet.top, greaterThanOrEqualTo(appBar.bottom));
-    }, skip: true);
+    });
 
     test('UI-206: formun yazdığı kg fiyatı formda yeniden okunabilir', () {
       for (final fiyat in [0.0000001, 1e21, 245.5, 0.25]) {

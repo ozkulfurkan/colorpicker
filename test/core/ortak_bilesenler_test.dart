@@ -92,6 +92,42 @@ void main() {
       expect(sayac, 1);
     });
 
+    testWidgets(
+        'UI-105: "Tekrar dene"ye basınca buton pasifleşir, bekleme '
+        'göstergesi en az 600 ms görünür; ikinci basış yok sayılır',
+        (tester) async {
+      var sayac = 0;
+      await _goster(tester, HataDurumu(tekrarDene: () => sayac++));
+
+      await tester.tap(find.text(Metinler.tekrarDene));
+      await tester.pump();
+      expect(sayac, 1);
+      expect(find.text(Metinler.tekrarDene), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).enabled,
+          isFalse);
+      await tester.tap(find.byType(OutlinedButton), warnIfMissed: false);
+      expect(sayac, 1);
+
+      await tester.pump(HataDurumu.enAzBekleme);
+      expect(find.text(Metinler.tekrarDene), findsOneWidget,
+          reason: 'Yeniden deneme yine başarısızsa buton geri gelir');
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('UI-105: ekran yeniden yüklüyorsa (yeniliyor) bekleme sürer',
+        (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _goster(
+        tester,
+        HataDurumu(tekrarDene: () {}, yeniliyor: true),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text(Metinler.tekrarDene), findsNothing);
+      expect(find.bySemanticsLabel(Metinler.yukleniyor), findsOneWidget);
+      semantik.dispose();
+    });
+
     testWidgets('özel açıklama gösterilir ve başlık başlık olarak bildirilir',
         (tester) async {
       final semantik = tester.ensureSemantics();

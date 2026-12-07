@@ -105,6 +105,9 @@ class ReceteFormuEkrani extends ConsumerWidget {
         ustYol: ustYol,
         baslik: baslik,
         govde: HataDurumu(
+          yeniliyor: bazlar.isLoading ||
+              pigmentler.isLoading ||
+              (recete?.isLoading ?? false),
           tekrarDene: () {
             ref
               ..invalidate(tumBazMalzemelerProvider)
@@ -1060,48 +1063,55 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       onPopInvokedWithResult: _geriIstendi,
       child: ScaffoldMessenger(
         key: _mesajci,
-        child: Scaffold(
-          resizeToAvoidBottomInset: true,
-          appBar: AppBar(
-            leading: UstSayfaGeriButonu(ustYol: widget.ustYol),
-            title: EkranBasligi(baslik),
-            titleSpacing: IcerikAlani.baslikBoslugu(context),
-          ),
-          body: Form(
-            key: _formAnahtari,
-            autovalidateMode: _dogrulama,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                top: Bosluk.b4,
-                bottom: Bosluk.b6,
-              ),
-              child: IcerikAlani(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.oneri != null) ...[
-                        const ArsivBilgiKutusu(
-                          Metinler.oneriFormBilgi,
-                          ikon: Icons.science_outlined,
-                        ),
-                        const SizedBox(height: Bosluk.b4),
+        child: KlavyeDuzeni(
+          builder: (context, kisa) => Scaffold(
+            resizeToAvoidBottomInset: true,
+            appBar: AppBar(
+              leading: UstSayfaGeriButonu(ustYol: widget.ustYol),
+              title: EkranBasligi(baslik),
+              titleSpacing: IcerikAlani.baslikBoslugu(context),
+            ),
+            body: Form(
+              key: _formAnahtari,
+              autovalidateMode: _dogrulama,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(
+                  top: Bosluk.b4,
+                  bottom: Bosluk.b6,
+                ),
+                child: IcerikAlani(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.oneri != null) ...[
+                          const ArsivBilgiKutusu(
+                            Metinler.oneriFormBilgi,
+                            ikon: Icons.science_outlined,
+                          ),
+                          const SizedBox(height: Bosluk.b4),
+                        ],
+                        ..._baslikAlanlari(context),
+                        const SizedBox(height: Bosluk.b6),
+                        ..._kalemAlanlari(context),
+                        const SizedBox(height: Bosluk.b6),
+                        ..._digerAlanlar(context),
+                        if (kisa)
+                          KaydetCubugu(
+                            kaydediliyor: _isleniyor,
+                            onPressed: _kaydet,
+                            govdede: true,
+                          ),
                       ],
-                      ..._baslikAlanlari(context),
-                      const SizedBox(height: Bosluk.b6),
-                      ..._kalemAlanlari(context),
-                      const SizedBox(height: Bosluk.b6),
-                      ..._digerAlanlar(context),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          bottomNavigationBar: KaydetCubugu(
-            kaydediliyor: _isleniyor,
-            onPressed: _kaydet,
+            bottomNavigationBar: kisa
+                ? null
+                : KaydetCubugu(kaydediliyor: _isleniyor, onPressed: _kaydet),
           ),
         ),
       ),

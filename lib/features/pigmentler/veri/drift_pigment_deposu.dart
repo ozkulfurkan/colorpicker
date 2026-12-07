@@ -75,6 +75,10 @@ class DriftPigmentDeposu implements PigmentDeposu {
 
   @override
   Future<Pigment> guncelle(String id, PigmentGirdisi girdi) async {
+    // Sözleşme: önce kayıt aranır, sonra girdi doğrulanır ve kod denetlenir
+    // (B-210; reçete deposundaki B-301 ile aynı). Silme olmadığı için işlem
+    // dışındaki arama yeterlidir.
+    if (await getir(id) == null) throw KayitBulunamadiHatasi();
     final g = girdi.normallestir();
     await benzersizKodIle('pigment', g.kod, () {
       return _db.transaction(() async {

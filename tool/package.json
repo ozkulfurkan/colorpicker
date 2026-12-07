@@ -1,0 +1,9 @@
+{
+  "name": "renk-recetesi-araclar",
+  "private": true,
+  "description": "Web duman testi (tool/web_duman_testi.sh) bağımlılıkları; tarayıcı indirmez, CHROME_YOLU kullanılır.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

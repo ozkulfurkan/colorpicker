@@ -117,70 +117,80 @@ class _LabGirisEkraniState extends ConsumerState<LabGirisEkrani> {
           ),
         );
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: const UstSayfaGeriButonu(ustYol: Yollar.renkBul),
-        title: const EkranBasligi(Metinler.labGir),
-        titleSpacing: IcerikAlani.baslikBoslugu(context),
-      ),
-      body: SingleChildScrollView(
-        child: IcerikAlani(
-          child: Padding(
-            padding: const EdgeInsets.all(Bosluk.b4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  Metinler.labGirTalimat,
-                  style: tema.textTheme.bodyLarge?.copyWith(
-                    color: renkler.onSurfaceVariant,
+    return KlavyeDuzeni(
+        builder: (context, kisa) => Scaffold(
+              appBar: AppBar(
+                leading: const UstSayfaGeriButonu(ustYol: Yollar.renkBul),
+                title: const EkranBasligi(Metinler.labGir),
+                titleSpacing: IcerikAlani.baslikBoslugu(context),
+              ),
+              body: SingleChildScrollView(
+                child: IcerikAlani(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Bosluk.b4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          Metinler.labGirTalimat,
+                          style: tema.textTheme.bodyLarge?.copyWith(
+                            color: renkler.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: Bosluk.b4),
+                        alan(
+                          denetci: _l,
+                          odak: _lOdak,
+                          etiket: Metinler.labL,
+                          yardim: Metinler.labLAraligi,
+                          hata: c.lHata,
+                          son: false,
+                          otomatikOdak: true,
+                        ),
+                        const SizedBox(height: Bosluk.b3),
+                        alan(
+                          denetci: _a,
+                          odak: _aOdak,
+                          etiket: Metinler.labA,
+                          yardim: Metinler.labAbAraligi,
+                          hata: c.aHata,
+                          son: false,
+                        ),
+                        const SizedBox(height: Bosluk.b3),
+                        alan(
+                          denetci: _b,
+                          odak: _bOdak,
+                          etiket: Metinler.labB,
+                          yardim: Metinler.labAbAraligi,
+                          hata: c.bHata,
+                          son: true,
+                        ),
+                        if (lab != null) ...[
+                          const SizedBox(height: Bosluk.b4),
+                          _onizleme(lab),
+                        ],
+                        const SizedBox(height: Bosluk.b4),
+                        Text(Metinler.labKarsilastirmaNotu, style: ikincil),
+                        if (kisa)
+                          KaydetCubugu(
+                            kaydediliyor: false,
+                            metin: Metinler.renkBulButon,
+                            onPressed: _renkBul,
+                            govdede: true,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: Bosluk.b4),
-                alan(
-                  denetci: _l,
-                  odak: _lOdak,
-                  etiket: Metinler.labL,
-                  yardim: Metinler.labLAraligi,
-                  hata: c.lHata,
-                  son: false,
-                  otomatikOdak: true,
-                ),
-                const SizedBox(height: Bosluk.b3),
-                alan(
-                  denetci: _a,
-                  odak: _aOdak,
-                  etiket: Metinler.labA,
-                  yardim: Metinler.labAbAraligi,
-                  hata: c.aHata,
-                  son: false,
-                ),
-                const SizedBox(height: Bosluk.b3),
-                alan(
-                  denetci: _b,
-                  odak: _bOdak,
-                  etiket: Metinler.labB,
-                  yardim: Metinler.labAbAraligi,
-                  hata: c.bHata,
-                  son: true,
-                ),
-                if (lab != null) ...[
-                  const SizedBox(height: Bosluk.b4),
-                  _onizleme(lab),
-                ],
-                const SizedBox(height: Bosluk.b4),
-                Text(Metinler.labKarsilastirmaNotu, style: ikincil),
-              ],
-            ),
-          ),
-        ),
-      ),
-      bottomNavigationBar: KaydetCubugu(
-        kaydediliyor: false,
-        metin: Metinler.renkBulButon,
-        onPressed: _renkBul,
-      ),
-    );
+              ),
+              bottomNavigationBar: kisa
+                  ? null
+                  : KaydetCubugu(
+                      kaydediliyor: false,
+                      metin: Metinler.renkBulButon,
+                      onPressed: _renkBul,
+                    ),
+            ));
   }
 
   Widget _onizleme(Lab lab) {

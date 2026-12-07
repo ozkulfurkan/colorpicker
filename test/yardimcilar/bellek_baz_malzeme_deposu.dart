@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 
@@ -29,13 +30,24 @@ BazMalzeme ornekBazMalzeme({
 }
 
 /// Bellekte çalışan sahte [BazMalzemeDeposu]. Drift kullanmaz; akışları
-/// zamanlayıcısızdır (widget testlerinde bekleyen Timer kalmaz).
+/// zamanlayıcısızdır (widget testlerinde bekleyen Timer kalmaz). Zaman
+/// alanları ve denetim sırası Drift deposuyla aynıdır (B-209).
+///
+/// Drift deposundan farklı olarak **tohumsuz** başlar: Drift veritabanı ilk
+/// açılışta beş baz malzeme tohumlar, bu depo yalnız [baslangic] ile gelir.
+/// Sözleşme testleri bu yüzden kayıt sayısını göreli denetler.
 class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
   BellekBazMalzemeDeposu([List<BazMalzeme> baslangic = const []])
       : _kayitlar = {for (final b in baslangic) b.id: b};
 
   final Map<String, BazMalzeme> _kayitlar;
   final StreamController<void> _degisti = StreamController<void>.broadcast();
+
+  /// Zaman kaynağı (Drift deposundaki `saat` gibi); UTC milisaniyeye
+  /// kırpılarak yazılır.
+  DateTime Function() saat = DateTime.now;
+
+  DateTime _simdi() => milisaniyeyeKirp(saat());
 
   /// `true` ise `izle` hata ile biter.
   bool izleHatasi = false;
@@ -90,7 +102,9 @@ class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final g = girdi.normallestir();
     _kodBosMu(g.kod);
-    final b = _yeni(yeniKimlik(), g, arsivlendi: false);
+    final simdi = _simdi();
+    final b = _yeni(yeniKimlik(), g,
+        arsivlendi: false, olusturma: simdi, guncelleme: simdi);
     _kayitlar[b.id] = b;
     _bildir();
     return b;
@@ -103,7 +117,10 @@ class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
     if (eski == null) throw KayitBulunamadiHatasi();
     final g = girdi.normallestir();
     _kodBosMu(g.kod, haricId: id);
-    final b = _yeni(id, g, arsivlendi: eski.arsivlendi);
+    final b = _yeni(id, g,
+        arsivlendi: eski.arsivlendi,
+        olusturma: eski.olusturmaZamani,
+        guncelleme: _simdi());
     _kayitlar[id] = b;
     _bildir();
     return b;
@@ -131,7 +148,7 @@ class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
       notlar: b.notlar,
       arsivlendi: arsivlendi,
       olusturmaZamani: b.olusturmaZamani,
-      guncellemeZamani: b.guncellemeZamani,
+      guncellemeZamani: _simdi(),
     );
     _bildir();
   }
@@ -140,8 +157,9 @@ class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
     String id,
     BazMalzemeGirdisi g, {
     required bool arsivlendi,
+    required DateTime olusturma,
+    required DateTime guncelleme,
   }) {
-    final zaman = DateTime.utc(2026, 12, 6, 9);
     return BazMalzeme(
       id: id,
       kod: g.kod,
@@ -149,8 +167,8 @@ class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
       tip: g.tip,
       notlar: g.notlar,
       arsivlendi: arsivlendi,
-      olusturmaZamani: zaman,
-      guncellemeZamani: zaman,
+      olusturmaZamani: olusturma,
+      guncellemeZamani: guncelleme,
     );
   }
 }

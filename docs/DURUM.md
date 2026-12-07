@@ -2,15 +2,17 @@
 
 ## Şu an
 
-- Aktif faz: Faz 0 – Fotoğraflı reçete arşivi **tamamlandı** (2026-12-07, `main`'e birleşti). Sonraki faz Furkan'a bağlı (aşağıdaki liste).
-- Aktif kilometre taşı: yok – dağıtım bekleniyor (TestFlight + web yayını)
-- Yarım kalan görev: yok
-- Sıradaki görev: (1) Furkan GitHub Secrets'a Apple anahtarlarını ekleyince CI'ya TestFlight yükleme işi + iOS cihaz doğrulamaları (HEIC→JPEG, galeri izni, EXIF tarihi, bellek, dosya seçme/paylaşım). (2) Furkan web barındırmayı seçince yayın (`build/web`, `frame-ancestors 'none'` HTTP başlığı). (3) Beklerken: ertelenen küçük bulgular (UI-105, UI-107, UI-202, UI-208, UI-306, G-304, B-209..B-212) ve Dependabot #3 (birleştirilebilir) / #9 (kilit yeniden üretilmeli).
-- Tester raporları: `docs/test-raporlari/` (son: `k6-2026-12-07.md`)
+- Aktif faz: Faz 0 tamamlandı; K7 (dağıtım hazırlığı ve bakım) tamamlandı (2026-12-07).
+- Aktif kilometre taşı: **K8 – Merkezi veritabanı (Supabase)** (KARARLAR 2026-12-07). Mimari (`docs/BULUT.md`, `supabase/migrations/`) ve tasarım (TASARIM 15) hazırlanıyor.
+- Yarım kalan görev: yok (K8 mimari `docs/BULUT.md` ve tasarım TASARIM 15 bitti)
+- Sıradaki görev: K8 uygulama sırası (BULUT.md 9): A pgTAP testleri + `veritabani-test`, B `veritabani-goc`, C yapılandırma, D oturum/rol, E hata eşleme, F depolar, G taşıma, H yedek, I tester turu, J Drift'in kaldırılması. Furkan Apple secret'larını eklerse TestFlight işi bir sonraki `main` birleştirmesinde ilk kez çalışır. Web yayını: `renk-recetesi.pages.dev` (main birleştirmesinde otomatik).
+- Web duman testi (B-212): `tool/web_duman_testi.sh [--derle]` — Playwright ile `build/web`'i açar, Drift worker/IndexedDB ve kod çakışmasını dener (README). CI'da `analiz-test-web` içinde web derlemesinden sonra çalışır (runner'daki google-chrome + `tool/package-lock.json` ile sabit playwright-core); kırmızıysa `web-yayin` yayınlamaz (K7).
+- Tester raporları: `docs/test-raporlari/` (son: `k7-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
 ## Furkan'dan beklenenler
 
+- [ ] **Supabase projesi ve anahtarlar (K8, şimdi gerekli):** adımlar `docs/BULUT.md` bölüm 9'da (1–5 hemen: proje Frankfurt, kayıt kapalı, GitHub `supabase` ortamı + `SUPABASE_DB_URL`, `YEDEK_PAROLASI`; depo gizlileri `SUPABASE_URL`, `SUPABASE_ANON_KEY`. 6–9 ekip "şema kuruldu" deyince). Değerler sohbete/depoya yazılmaz.
 - [x] **Web yayını – Cloudflare Pages (tamam, 2026-12-07; adres renk-recetesi.pages.dev):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
   Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
   1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).
@@ -24,7 +26,15 @@
 - [ ] **İzinli alan adları (artık acil değil):** 2026-12-06 (3) oturumunda Flutter SDK ve paketler indirilebildi; izin zaten açık görünüyor, Sorun tekrar ederse: claude.ai → Ayarlar → Capabilities altında `storage.googleapis.com`, `pub.dev`, `pub.dartlang.org` izinli olmalı.
 - [ ] **Bulut senkronizasyon (sonra):** Servis seçimi Furkan'da Supabase seçildi (2026-12-06, ücretsiz planla başlanır: 500 MB veritabanı, 1 GB dosya, 1 hafta kullanılmazsa duraklar, otomatik yedek yok). Fotoğraflar yüklenmeden önce küçültülmeli (K3); hesap bulut senkronizasyon fazında açılacak. Faz 0 yerel veritabanıyla ilerler.
 - [x] **Apple hesabı:** Furkan'ın Apple hesabı var (2026-12-06). Uygulama yayınlayabildiğini teyit etti (Apple Developer Program üyeliği var).
-- [ ] **iOS dağıtımı (K5'te):** TestFlight için Furkan'ın GitHub → Settings → Secrets kısmına eklemesi gerekenler: Team ID, App Store Connect API anahtarı (Issuer ID, Key ID, .p8 dosyası). Anahtarlar sohbete veya depoya yazılmaz. Ekip K5'te CI'daki iOS işini buna göre hazırlayıp adımları ayrıca listeler.
+- [ ] **iOS dağıtımı (TestFlight, K7 — CI hazır, anahtar bekleniyor):**
+  1. App Store Connect → Uygulamalar → **+ Yeni Uygulama**: iOS, paket kimliği `com.ozkultermoplastik.renkRecetesi` (gerekirse önce developer.apple.com → Identifiers'ta kaydedilir). Ücretsiz uygulama için ek sözleşme gerekmez; Apple Developer Program üyeliği ve App Store Connect → İş (Business) altındaki güncel sözleşmenin kabul edilmiş olması yeter.
+  2. App Store Connect → Kullanıcılar ve Erişim → Entegrasyonlar → **App Store Connect API** → anahtar oluştur (rol: **Admin**; otomatik imza sertifikası/profil oluşturmak için gerekir). .p8 dosyası yalnız bir kez indirilebilir.
+  3. **Ortam (önerilen, G-802):** GitHub → depo → Settings → **Environments** → **New environment**, ad `testflight` → "Deployment branches and tags" → **Selected branches** → yalnız `main` ekleyin. Sonra bu ortamın sayfasında **Environment secrets** → şu dört secret: `APPLE_TEAM_ID` (developer.apple.com → Membership'teki 10 karakterlik Team ID), `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (.p8 dosyasının tam metni, BEGIN/END satırları dahil). Böylece anahtarlar yalnız `main` dalındaki TestFlight işine açılır. (Aynı dört secret Settings → Secrets and variables → Actions altında depo düzeyinde de eklenebilir; CI ikisinde de çalışır, ortamdaki öncelikli.) Anahtarlar sohbete veya depoya yazılmaz.
+  - **Anahtar bakımı:** 2. adımdaki API anahtarının adı `ci-testflight` olsun. Sızdığından şüphelenirseniz App Store Connect → Kullanıcılar ve Erişim → Entegrasyonlar'dan hemen **iptal edin** (Revoke) ve yenisini oluşturup secret'ları güncelleyin. Yılda bir kez yenileyin. Derleme numarası sıfırlanırsa (ör. iş akışı yeniden adlandırılırsa) Settings → Secrets and variables → Actions → Variables'a `DERLEME_NO_TABANI` (son derleme numarasından büyük bir sayı) eklenir.
+  - **Sonra ne olur:** `main`'e her birleştirmede (veya main üzerinde elle tetiklemede) CI'daki `ios-testflight` işi test ve web derlemesi yeşilse uygulamayı imzalar ve TestFlight'a yükler. Sürüm adı `pubspec.yaml`'dan, derleme numarası CI çalıştırma numarasından gelir. Anahtarlar yokken iş macOS makinesi açmadan atlanır (özet notu yazar). Apple'ın işlemesi birkaç dakika ile 1 saat sürer.
+  - **Test kullanıcısı:** App Store Connect → uygulama → **TestFlight → Dahili Test** → grup oluştur → ekip üyelerini ekle (önce Kullanıcılar ve Erişim'de ekip üyesi olmalılar). Telefonda **TestFlight** uygulaması kurulur, davet e-postasıyla yüklenir. Dahili test Apple incelemesi istemez.
+  - **Şifreleme sorusu:** Info.plist'te `ITSAppUsesNonExemptEncryption = false` var (uygulama ağ kullanmıyor, özel şifreleme yok); bu yüzden Apple ilk yüklemede "Export Compliance" sorusunu sormamalı. Yine de sorarsa cevap: **standart dışı şifreleme yok / muaf** ("None of the algorithms mentioned above").
+  - Not: Her CI çalışması Xcode'a yeni bir "Apple Development" sertifikası oluşturtabilir. Kilometre taşı sonlarında developer.apple.com → Certificates'ta eski CI sertifikalarını silin (G-807; yayındaki uygulamayı etkilemez).
 
 ## Son oturum
 

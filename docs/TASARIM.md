@@ -271,6 +271,8 @@ Boş durumla aynı yerleşim; farklar:
 - Başlık: "Bir sorun oluştu".
 - Açıklama: kullanıcının anlayacağı tek cümle, teknik ayrıntı yok. Varsayılan: "Bilgiler yüklenemedi. Lütfen tekrar deneyin."
 - Buton: `OutlinedButton.icon`, ikon `refresh`, metin "Tekrar dene".
+  Basılınca (UI-105) buton pasifleşir, yazısının yerinde 20 px bekleme göstergesi (ekran okuyucu: "Yükleniyor…") en az 600 ms
+  ve yeniden yükleme sürdükçe görünür; deneme yine başarısızsa buton geri gelir.
 - Satır içi (form alanı) hatası: M3 `InputDecoration.errorText`, renk `error`, `bodySmall`.
 - Geçici bilgi/hata (kaydedildi, silinemedi vb.): `SnackBar`, `inverseSurface` zemin, 4 sn, en çok bir eylem.
 
@@ -492,6 +494,9 @@ Hitap: arayüz metinlerinde "siz" dili, kısa cümle, teknik terim yok (phr, L\*
 - **Alt çubuk:** `Scaffold.bottomNavigationBar` içine `SafeArea` + `Padding(16)` + `FilledButton(minimumSize: Size.fromHeight(48))` "Kaydet"
   (`persistentFooterButtons` kullanılmaz). Zemin `surface`, üstünde 1 px `outlineVariant`.
   Klavye açılınca çubuk klavyenin üstüne çıkar (`resizeToAvoidBottomInset: true`). Geniş ekranda çubuk zemini tam genişlik, buton 640 px alanda.
+  **Kısa ekran (UI-202):** klavye açıkken iskelete kalan yükseklik 300 px'ten azsa (yatay iPhone) çubuk alttan kalkar; aynı buton
+  kaydırılan gövdede son alandan hemen sonra, düzenlemedeki ayırıcı ve "Arşivle" / "Arşivden çıkar" bölümünden önce (UI-K7-02; üstünde 24 px boşluk, kenarlıksız) gösterilir (`KlavyeDuzeni` + `KaydetCubugu(govdede: true)`).
+  Klavye kapanınca çubuk alta döner. Yazı alanlı bütün formlarda (pigment, baz malzeme, reçete, L\*a\*b\* gir) aynı.
 - Zorunlu alanlar işaretlenmez; **isteğe bağlı** alanların etiketi yalnız alan adıdır, altında `helperText` "İsteğe bağlı"
   (`Metinler.istegeBagli`) yazar (yıldız yok; ekran okuyucu yıldızı okumaz). Gerekçe (UI-102): "(isteğe bağlı)" ekli etiketler
   320 px ve 1,3× yazıda kesiliyordu; yardım metni alan genişliğinde kaydığı için kesilmez ve ekran okuyucu alanla birlikte okur.
@@ -3402,6 +3407,230 @@ Yalnız "Pigmentler" bölümü değişir; başlık alanları ve "Diğer bilgiler
 - Bazın "toplam karışım"a göre yazılması (parti her zaman **baz malzeme** miktarıdır, pigmentler hariç).
 - Miktarla girilmiş reçetede "phr ile düzenle" anahtarı (partiyi silmek bunu yapar).
 - Terazi bağlantısı, tartım listesi yazdırma.
+
+## 15. Bulut: giriş, yetki ve bağlantı (K8)
+
+Veriler merkezi veritabanında (Supabase, KARARLAR 2026-12-07). İnternet şarttır; çevrimdışı çalışma yoktur.
+İki rol: **yönetici** (Furkan; her şeyi ekler, düzenler, arşivler, içe/dışa aktarır) ve **izleyici** (çalışanlar; yalnız görür).
+Hesapları Furkan Supabase panelinden açar; uygulamada "Kayıt ol" yoktur. Bölüm 4'teki bileşenler (`BosDurum`, `HataDurumu`, `Yukleniyor`,
+SnackBar, `KaydetCubugu`) aynen kullanılır; yeni renk, yeni ikon ailesi, animasyon yok.
+
+**Temel kararlar (grafiker, 2026-12-07; KARARLAR'a yazılmak üzere):**
+
+1. **"Parolamı unuttum" yok.** Parolayı Furkan panelden sıfırlar; giriş hatasında bu yazılır. Gerekçe: e-postayla sıfırlama
+   e-posta şablonu, yönlendirme adresi ve ikinci bir ekran ister; kullanıcı sayısı birkaç kişi, yöneticisi aynı yerde.
+2. **Oturum açık kalır** (oturum yenilenir; süre dolarsa giriş ekranına sessizce dönülür). Çıkış ve "kim olarak girildi" **Ayarlar**'dadır;
+   izleyici de Ayarlar'ı görür (içinde yalnız hesap bölümü).
+3. **İzleyicide değiştiren her düğme gizlenir** (devre dışı bırakılmaz). Gerekçe: gri düğme "neden basamıyorum" sorusu doğurur,
+   izleyici için ekranı kalabalıklaştırır. Değiştirme yollarına (form adresleri) izleyici doğrudan adresle girerse yönlendirici okuma sayfasına çevirir.
+4. **Renk bul ve Reçete öner izleyiciye açık** (okuma işi); öneride "Reçete olarak kaydet" yok.
+5. **Bağlantı hatası:** veri hiç yoksa tam ekran `HataDurumu`; veri ekrandayken kopma olursa ekran kalır, yalnız SnackBar.
+   Sürekli şerit (banner) **yok** (internet şartı zaten bilinir; ekranı daraltmaz).
+6. **Kaydetme başarısızsa form kapanmaz, yazılan hiçbir şey silinmez**; kullanıcı aynı "Kaydet"e tekrar basar.
+7. **Çakışmada son yazan kazanmaz:** kayıt başkası tarafından değiştirildiyse kaydetme reddedilir, form açık kalır, kullanıcı karar verir.
+8. **Yerelden taşıma ayrı ekran değil:** eski cihazda K5 "Dışa aktar" (ZIP) → bulutta yönetici olarak "İçe aktar" (13). Tek ek: içe aktar
+   ekranında veritabanı boşken bir bilgi kartı.
+
+### 15.1 Giriş ekranı
+
+Yol `/giris` (kök gezgin, alt menü yok, AppBar yok). Oturum yoksa her yol buraya yönlenir; girişten sonra istenen yola, yoksa `/receteler`'e gidilir.
+
+```
+┌──────────────────────────────────────────┐
+│ ↕ 48                                      │
+│              [uygulama simgesi 72 px]     │  assets/ikon, Semantics dışı (excludeSemantics)
+│ ↕ 16                                      │
+│              Renk Reçetesi                │  headlineSmall, ortalı, header
+│ ↕ 8                                       │
+│   Furkan'ın verdiği hesapla giriş yapın.  │  bodyLarge onSurfaceVariant, ortalı
+│ ↕ 32                                      │
+│ [ E-posta                             ]   │  TextField
+│ ↕ 16                                      │
+│ [ Parola                   (👁 Göster) ]   │  TextField + suffix TextButton
+│ ↕ 8                                       │
+│ (hata kartı — yalnız hata varsa)          │
+│ ↕ 24                                      │
+│ [            Giriş yap                 ]  │  FilledButton, tam genişlik, 48
+│ ↕ 16                                      │
+│ Parolanızı unuttuysanız Furkan'dan        │  bodySmall onSurfaceVariant, ortalı
+│ sıfırlamasını isteyin.                    │
+└──────────────────────────────────────────┘
+```
+
+- Gövde `IcerikAlani` içinde, en çok **400 px** genişlik, yatay ortalı, kenar 16; `SingleChildScrollView` (klavye açıkken kayar). `SafeArea`.
+- **E-posta:** etiket "E-posta"; `keyboardType: emailAddress`, `textInputAction: next`, `autofillHints: [AutofillHints.email]`
+  (iOS'ta "username" olarak da tanınır), `autocorrect: false`, `enableSuggestions: false`, `textCapitalization: none`, baştaki/sondaki boşluk kırpılır.
+- **Parola:** etiket "Parola"; `obscureText`, `textInputAction: done` (Bitti → "Giriş yap"), `autofillHints: [AutofillHints.password]`.
+  Sağda `TextButton.icon` (ikon + metin, 48 yükseklik): gizliyken `Icons.visibility_outlined` "Göster", açıkken `Icons.visibility_off_outlined` "Gizle".
+  Ekran okuyucu: "Parolayı göster" / "Parolayı gizle".
+- İki alan `AutofillGroup` içinde; başarılı girişte `TextInput.finishAutofillContext()` (iOS anahtar zinciri / tarayıcı "parolayı kaydet" önerir).
+  Web'de alanlar gerçek `<form>` gibi davranır: Enter "Giriş yap"ı tetikler.
+- **Doğrulama yalnız "Giriş yap"a basınca** (yazarken hata yok): boş e-posta → alan hatası "E-posta adresinizi yazın.";
+  `@` yoksa "Geçerli bir e-posta adresi yazın."; boş parola → "Parolanızı yazın." İlk hatalı alana odak.
+- **Basınca:** düğme pasif, metni yerine bekleme göstergesi (4.6); alanlar kilitlenmez ama düğme tekrar basılamaz.
+- **Hata kartı** (alanların altında; `Card` `errorContainer` zemin, `onErrorContainer` metin, `error_outline` 24 px, iç boşluk 16, `liveRegion: true`):
+
+| Durum | Metin |
+| --- | --- |
+| E-posta ya da parola yanlış | "E-posta ya da parola yanlış. Parolanızı unuttuysanız Furkan'dan sıfırlamasını isteyin." |
+| İnternet yok / sunucuya ulaşılamıyor | "İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin." |
+| Hesap kapatılmış / rolü yok | "Bu hesapla giriş yapılamıyor. Furkan'a başvurun." |
+| Çok fazla deneme | "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin." |
+| Diğer sunucu hatası | "Giriş yapılamadı. Lütfen biraz sonra tekrar deneyin." |
+
+- Yanlış bilgide parola alanı **temizlenmez** (göster ile kontrol edilebilsin), e-posta korunur. Kart, alanlardan biri değişince kaybolur.
+- "Kayıt ol" ve "Parolamı unuttum" bağlantısı **yok** (karar 1).
+- Erişilebilirlik: odak sırası e-posta → parola → Göster → Giriş yap; ekran açılınca e-postaya otomatik odak **yok** (iOS'ta klavye ekranı kapatmasın,
+  ekran okuyucu başlığı önce okusun). 2,0× yazıda simge 48 px'e iner, her şey kayar, hiçbir metin kesilmez.
+
+### 15.2 Oturum: kim, çıkış
+
+- Oturum cihazda/tarayıcıda açık kalır; uygulama her açılışta doğrudan Reçeteler'e gelir. Açılışta oturum denetlenirken `Yukleniyor` (metinsiz değil: "Yükleniyor…").
+- Süresi dolmuş/iptal edilmiş oturum: giriş ekranına dönülür, e-posta dolu gelir, hata kartı yerine bilgi satırı
+  (`bodyLarge` `onSurfaceVariant`): "Oturumunuz sona erdi. Lütfen tekrar giriş yapın."
+- **Ayarlar**'ın en altına (yöneticide 13.1'deki satırlardan sonra, 24 px boşluk) **Hesap** bölümü:
+
+```
+│ ↕ 24                                      │
+│ Hesap                                     │  titleSmall onSurfaceVariant, header
+│ ┌────────────────────────────────────────┐ │
+│ │ 👤  furkan@ornek.com                    │ │  ListTile ≥ 72, dokunulmaz
+│ │     Yönetici                            │ │  ya da "İzleyici (yalnız görüntüleme)"
+│ └────────────────────────────────────────┘ │
+│ ↕ 16                                      │
+│ [⇥ Çıkış yap]                              │  OutlinedButton.icon, sola hizalı, kenar 16
+```
+
+- `leading` `Icons.account_circle_outlined` 24 px; başlık e-posta (`titleMedium`, uzunsa `…`, tam metin ekran okuyucuya);
+  alt yazı "Yönetici" / "İzleyici (yalnız görüntüleme)" (`bodySmall`).
+- "Çıkış yap": `Icons.logout`, `OutlinedButton` (yıkıcı değil, kırmızı değil). Onay diyaloğu:
+  başlık "Çıkış yapılsın mı?", metin "Tekrar girmek için e-posta ve parolanız gerekir.", düğmeler "Vazgeç" (`TextButton`) / "Çıkış yap" (`FilledButton`).
+  Çıkışta giriş ekranına `go`; bellekteki veri atılır.
+- İzleyicide de Reçeteler AppBar'ındaki "Ayarlar" düğmesi (8.1) görünür; Ayarlar'da yalnız **Hesap** bölümü vardır.
+  "Hesap" başlığı izleyicide de durur (boş liste görünmesin).
+
+### 15.3 İzleyici görünümü
+
+Kural: **değiştiren her şey gizlenir**, okuma işi aynen kalır. Gizlenen düğmenin yeri boş kalmaz, yerleşim kendiliğinden toplanır.
+
+| Ekran | İzleyicide gizlenen | İzleyicide değişen |
+| --- | --- | --- |
+| Reçeteler (5.2, 9.3) | FAB "Yeni reçete", "Arşiv" bağlantısı | — |
+| Reçete detay (9.6, 10.1, 14.4) | "Düzenle", "Arşivle"/"Arşivden çıkar", "Fotoğraf ekle" | Baz miktarı alanı (gram hesabı) **kalır**: kaydetmez, okuma işidir |
+| Fotoğraf detay (10.7) | "Ana fotoğraf yap", "Kaldır" | — |
+| Pigmentler (7.1, 7.2) | FAB "Yeni pigment", "Arşiv" bağlantısı, stok **anahtarı** | Anahtarın yerinde yalnız metin "Stokta" / "Yok" (`labelMedium`); satır dokunulmaz, `chevron` yok |
+| Renk bul (11) | — | Tamamen açık |
+| Reçete önerisi (12.3) | "Reçete olarak kaydet" | Öneri görülür, ölçeklenir |
+| Ayarlar (8.2, 13.1) | "Baz malzemeler", "İçe aktar", "Dışa aktar" | Yalnız Hesap bölümü (15.2) |
+
+- **Dışa aktar da gizli:** tüm arşivi tek dosyada dışarı almak yönetici işidir (veri şirket dışına çıkmasın).
+- Arşivdeki kayıtlar izleyiciye gösterilmez (arşiv yönetim işidir; listeler zaten yalnız etkin kayıtları gösterir).
+- Form ve yönetim yolları (`/receteler/yeni`, `…/:id/duzenle`, `/pigmentler/…`, `/ayarlar/baz-malzemeler…`, `/ayarlar/ice-aktar`, `/ayarlar/disa-aktar`, arşiv yolları)
+  izleyici için yönlendiricide engellenir: reçete formu → reçete detayına, diğerleri → üst listeye/Ayarlar'a `go`. SnackBar gösterilmez.
+- Gizleme yalnız görünüştür; asıl yetki veritabanı kuralındadır (RLS). Yine de izleyici bir yazma hatası alırsa SnackBar: "Bu işlem için yetkiniz yok."
+- **İzleyicinin boş durumları** (ekleme çağrısı yok, düğme yok):
+
+| Ekran | Başlık | Açıklama |
+| --- | --- | --- |
+| Reçeteler | Henüz reçete yok | Reçeteler eklendiğinde burada listelenecek. |
+| Pigmentler | Henüz pigment yok | Pigmentler eklendiğinde burada listelenecek. |
+| Reçete detay, fotoğraf yok | (Fotoğraflar şeridi hiç gösterilmez) | — |
+
+Yöneticinin boş durum metinleri değişmez (5.3, 7, 9).
+
+### 15.4 Yükleniyor, bağlantı yok, sunucu hatası
+
+| Durum | Gösterim | Metin |
+| --- | --- | --- |
+| İlk yükleme (veri yok) | Tam ekran `Yukleniyor` (300 ms'den kısaysa hiçbir şey) | "Yükleniyor…" |
+| İlk yükleme, internet yok | Tam ekran `HataDurumu`, ikon `wifi_off` (48, `error`) | Başlık "İnternet bağlantısı yok" · Açıklama "Kayıtlar sunucuda. Bağlantınızı kontrol edip tekrar deneyin." · "Tekrar dene" |
+| İlk yükleme, sunucu hatası / zaman aşımı | Tam ekran `HataDurumu` (4.5) | Başlık "Bir sorun oluştu" · "Sunucuya ulaşılamadı. Lütfen biraz sonra tekrar deneyin." · "Tekrar dene" |
+| Veri ekranda, yenileme başarısız | Ekran olduğu gibi kalır + SnackBar (eylem "Tekrar dene") | "Bağlantı kesildi. Gösterilenler güncel olmayabilir." |
+| Liste içinde sonraki sayfa yüklenemedi | Listenin sonunda satır içi `TextButton.icon` `refresh` | "Daha fazla yüklenemedi. Tekrar dene" |
+
+- Tam ekran hata alt menüyü gizlemez; kullanıcı başka sekmeye geçebilir. "Tekrar dene" davranışı 4.5'teki gibi (en az 600 ms bekleme).
+- Sürekli çevrimdışı şeridi **yok** (karar 5). İnternet geri gelince kendiliğinden yenileme yok; kullanıcı "Tekrar dene"ye basar ya da sayfayı yeniden açar.
+
+**Kaydetme sırasında** (tüm formlar, stok anahtarı, arşivle, fotoğraf işlemleri):
+
+- Düğme bekleme göstergesine döner (4.6); form kapanmaz.
+- Başarısızsa form **olduğu gibi açık kalır**, yazılanlar silinmez; SnackBar (4 sn, eylem yok — "Kaydet" zaten ekranda):
+
+| Durum | Metin |
+| --- | --- |
+| İnternet yok | "Kaydedilemedi: internet bağlantısı yok. Yazdıklarınız duruyor; bağlantı gelince tekrar kaydedin." |
+| Sunucu hatası | "Kaydedilemedi. Yazdıklarınız duruyor; lütfen tekrar deneyin." |
+| Yetki yok | "Bu işlem için yetkiniz yok." |
+| Stok anahtarı kaydedilemedi | Anahtar eski hâline döner + "Stok durumu kaydedilemedi. Lütfen tekrar deneyin." |
+
+- Kaydetme sonucu belirsizse (yanıt gelmeden koptu) kullanıcı tekrar bastığında yinelenen kayıt oluşmamalı (yazılımcı: istemcide üretilen kimlik).
+  Kod çakışması mesajı (7.4) bu durumda kullanıcının kendi kaydı için gösterilmez.
+
+**Çakışma (başkası aynı kaydı değiştirdi; karar 7):**
+
+- Kaydetme reddedilir, form açık kalır, yazılanlar durur. Formun üstünde `errorContainer` kartı (hata kartı biçimi, 15.1):
+  "Bu kayıt siz düzenlerken değiştirildi. Değişikliklerinizi kaydetmek için önce güncel hâlini yükleyin."
+  Kartın içinde `OutlinedButton.icon` `refresh` "Güncel hâlini yükle".
+- "Güncel hâlini yükle" → onay diyaloğu: başlık "Değişiklikleriniz silinsin mi?", metin "Formdaki yazdıklarınız kaybolur, kaydın güncel hâli açılır.",
+  düğmeler "Vazgeç" / "Güncel hâlini yükle". Birleştirme ekranı **yok** (tek yönetici, nadir durum).
+- Kayıt bu arada silinmiş/arşivlenmişse: SnackBar "Bu kayıt artık yok ya da arşivlendi." ve üst listeye dönülür (7.4'teki "bulunamadı" kuralı).
+
+### 15.5 Fotoğraf yükleme (bulut)
+
+10.6'daki "Kaydet"in bulut hâli; ölçüm (Foto L\*a\*b\*) cihazda yapılır, yalnız dosya ve değerler yüklenir.
+
+- "Kaydet"e basınca düğme pasif; düğmenin üstünde (alt çubukta, 8 px boşluk) belirli ilerleme çubuğu `LinearProgressIndicator` (yükseklik 4, `primary`)
+  ve `bodySmall` "Fotoğraf yükleniyor… %40". Yüzde 10'luk adımlarla güncellenir (ekran okuyucu her adımı okumaz; başta ve sonda bildirir).
+  Yükleme süresince geri oku ve sistem geri hareketi onay sorar: başlık "Yükleme durdurulsun mu?", metin "Fotoğraf kaydedilmez.", "Devam et" / "Durdur".
+- Başarı: 10.6'daki gibi detaya dönülür, SnackBar "Fotoğraf eklendi."
+- Başarısız: ekran ve işaretlenen bölgeler **kalır**, ilerleme kaybolur, düğme "Kaydet" olarak geri gelir; SnackBar (eylem "Tekrar dene"):
+  "Fotoğraf yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin."
+- Dosya çok büyük (sunucu sınırı): "Fotoğraf çok büyük. Daha küçük bir fotoğraf seçin." (Yazılımcı: yüklemeden önce en uzun kenar 2048 px'e küçültülür; bu durum seyrek kalmalı.)
+- Fotoğraf görüntülenirken (detay, şerit) yüklenene kadar kutu `surfaceContainerHighest` zemin + ortada 24 px gösterge; yüklenemezse
+  `Icons.broken_image_outlined` + `bodySmall` "Fotoğraf yüklenemedi". Renk değeri (Foto L\*a\*b\*) veritabanından geldiği için görünmeye devam eder.
+
+### 15.6 Yerel veriden buluta taşıma (tek seferlik)
+
+Ayrı ekran yok (karar 8). Yol:
+
+1. Eski sürüm (cihazdaki/tarayıcıdaki veriler) → Ayarlar → **Dışa aktar** → ZIP (13.7).
+2. Yeni sürüm → yönetici hesabıyla giriş → Ayarlar → **İçe aktar** → ZIP'i seç → ön izleme → "Kayıtları ekle" (13.2–13.6, değişmez).
+
+Yeni sürümün açılışında eski yerel veri bulunursa **yalnız yöneticiye**, Reçeteler listesinin üstünde bir kez kapatılabilir bilgi kartı
+(`Card` `surfaceContainerLow`, `info_outline` 24 px, iç boşluk 16):
+
+```
+┌ ⓘ Bu cihazda eski kayıtlar var ────────────┐   titleSmall
+│ Kayıtlar artık sunucuda tutuluyor. Bu       │   bodyLarge
+│ cihazdaki kayıtları taşımak için yedeğini    │
+│ alıp içe aktarın.                            │
+│ [⤒ Yedeğini al]            [Kapat]           │   OutlinedButton.icon + TextButton
+└─────────────────────────────────────────────┘
+```
+
+- "Yedeğini al" eski veriden 13.7'deki ZIP'i üretir (paylaş / indir); sonra kart metni değişir:
+  "Yedek hazır. Şimdi Ayarlar > İçe aktar ile bu dosyayı seçin." düğme "İçe aktar'a git" (`OutlinedButton`, `context.push(Yollar.iceAktar)`).
+- "Kapat" kartı bu cihazda kalıcı olarak gizler. Eski yerel veri **silinmez** (yedek her zaman yeniden alınabilir; silme sonraki sürümde).
+- İzleyicide kart çıkmaz (içe aktaramaz); eski veri olduğu yerde kalır.
+- **İçe aktar ekranında** (13.2) veritabanı tamamen boşsa "Bilmeniz gerekenler" kartının üstüne bir madde eklenir:
+  "• Eski cihazdaki kayıtları taşıyorsanız oradan aldığınız yedek ZIP dosyasını seçin."
+- İçe aktarmada fotoğraflar gelmez (13, karar 7); taşınmadan sonra fotoğraflar yeniden eklenir. Sonuç ekranına (13.6) bu durumda ek satır:
+  "Fotoğraflar yedekle taşınmaz; gerekirse reçete detayından yeniden ekleyin."
+
+### 15.7 Yeni metinler (`Metinler`) — özet
+
+Giriş: "Renk Reçetesi", "Furkan'ın verdiği hesapla giriş yapın.", "E-posta", "Parola", "Göster", "Gizle", "Parolayı göster", "Parolayı gizle",
+"Giriş yap", "Parolanızı unuttuysanız Furkan'dan sıfırlamasını isteyin.", alan hataları ve hata kartı metinleri (15.1),
+"Oturumunuz sona erdi. Lütfen tekrar giriş yapın."
+Hesap: "Hesap", "Yönetici", "İzleyici (yalnız görüntüleme)", "Çıkış yap", "Çıkış yapılsın mı?", "Tekrar girmek için e-posta ve parolanız gerekir.", "Vazgeç".
+İzleyici: "Reçeteler eklendiğinde burada listelenecek.", "Pigmentler eklendiğinde burada listelenecek.", "Bu işlem için yetkiniz yok."
+Bağlantı, kaydetme, çakışma, fotoğraf ve taşıma metinleri: 15.4–15.6'daki tablolar ve kartlar (birebir).
+
+### 15.8 Kapsam dışı (K8'de yapılmaz)
+
+- Uygulama içinden kullanıcı ekleme, rol değiştirme, parola sıfırlama (Supabase panelinden yapılır).
+- Çevrimdışı önbellek, eşitleme, değişikliklerin canlı (realtime) yansıması, çakışma birleştirme ekranı.
+- Kim neyi ne zaman değiştirdi geçmişi.
 
 ## Yapılacak (grafiker)
 
