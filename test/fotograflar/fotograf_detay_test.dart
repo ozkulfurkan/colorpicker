@@ -262,17 +262,18 @@ void main() {
     });
 
     testWidgets(
-        'dosya okunamazsa simge ve "Fotoğraf gösterilemiyor."; '
+        'dosya okunamazsa simge ve "Fotoğraf yüklenemedi" (15.5); '
         'değerler yine görünür', (tester) async {
       final d = Depolar();
       final id = await d.recete();
       final f = await d.fotograf(id);
       d.fotograflar.baytHatasi = true;
       await detayiAc(tester, d, id);
-      // Şeritte de kırık görsel simgesi.
+      // Şeritte de kırık görsel simgesi ve metin.
       expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+      expect(find.text(Metinler.fotografGosterilemedi), findsOneWidget);
       await git(tester, Yollar.fotografDetay(id, f.id));
-      expect(find.text(Metinler.fotografGosterilemiyor), findsOneWidget);
+      expect(find.text(Metinler.fotografGosterilemedi), findsOneWidget);
       expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
       expect(find.text('L* 42,1 · a* 3,2 · b* −28,0'), findsOneWidget);
     });

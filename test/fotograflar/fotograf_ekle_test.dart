@@ -512,6 +512,47 @@ void main() {
       expect(d.fotograflar.ekleCagrisi, 2);
     });
 
+    testWidgets(
+        'K8: yükleme sırasında geri "Yükleme durdurulsun mu?"; Devam et '
+        'sürdürür, Durdur çıkar ve fotoğraf kaydedilmez (TASARIM 15.5)',
+        (tester) async {
+      final d = Depolar();
+      final kapi = Completer<void>();
+      d.fotograflar.ekleKapisi = kapi;
+      await _sihirbaziAc(tester, depolar: d);
+      await _devam(tester);
+      await tester.tap(find.text(Metinler.referansYok));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, Metinler.kaydet));
+      await tester.pump();
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(Metinler.yuklemeDurdurulsunMu), findsOneWidget);
+      expect(find.text(Metinler.fotografKaydedilmez), findsOneWidget);
+      await tester.tap(find.text(Metinler.devamEt));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_sihirbaz, findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text(Metinler.durdur));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(_sihirbaz, findsNothing);
+
+      kapi.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final idler = await tester.runAsync(() async =>
+          (await d.receteler.izle().first).map((r) => r.recete.id).toList());
+      final f = await tester.runAsync(
+          () => d.fotograflar.receteFotograflariniIzle(idler!.single).first);
+      expect(f, isEmpty);
+    });
+
     testWidgets('adres doğrudan açılırsa (bellekte fotoğraf yok) detaya döner',
         (tester) async {
       final d = Depolar();

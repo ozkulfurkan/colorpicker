@@ -11,11 +11,15 @@ class OnayDiyalogu extends StatelessWidget {
     required this.baslik,
     required this.icerik,
     required this.onayMetni,
+    this.vazgecMetni = Metinler.vazgec,
   });
 
   final String baslik;
   final List<String> icerik;
   final String onayMetni;
+
+  /// Sol (varsayılan odaklı) düğme; ör. yüklemede "Devam et" (15.5).
+  final String vazgecMetni;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +45,7 @@ class OnayDiyalogu extends StatelessWidget {
             TextButton(
               autofocus: true,
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(Metinler.vazgec),
+              child: Text(vazgecMetni),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),

@@ -601,7 +601,6 @@ abstract final class Metinler {
       "Galeriden seçmek için Ayarlar'dan Renk Reçetesi'ne fotoğraflara erişim "
       'izni verin.';
   static const String ayarlariAc = 'Ayarları aç';
-  static const String fotografGosterilemiyor = 'Fotoğraf gösterilemiyor.';
   static const String fotografBulunamadiBaslik = 'Fotoğraf bulunamadı';
   static const String fotografBulunamadiAciklama =
       'Bu adreste bir fotoğraf yok.';
@@ -1235,6 +1234,11 @@ abstract final class Metinler {
       'Fotoğraf yükleniyor… %$yuzde';
   static const String fotografYuklenemedi =
       'Fotoğraf yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
+  static const String yuklemeDurdurulsunMu = 'Yükleme durdurulsun mu?';
+  static const String fotografKaydedilmez = 'Fotoğraf kaydedilmez.';
+  static const String devamEt = 'Devam et';
+  static const String durdur = 'Durdur';
+  static const String fotografGosterilemedi = 'Fotoğraf yüklenemedi';
   static const String kayitArtikYok = 'Bu kayıt artık yok ya da arşivlendi.';
 
   // K8 yerelden buluta taşıma (TASARIM 15.6, docs/BULUT.md 7)

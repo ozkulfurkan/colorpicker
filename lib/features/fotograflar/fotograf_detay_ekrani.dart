@@ -220,7 +220,6 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
 
   /// Fotoğraf ve işaretler; en çok 640 × 480 (TASARIM 10.7).
   Widget _gorsel(Fotograf foto) {
-    final tema = Theme.of(context);
     final bayt = ref.watch(fotografBaytProvider(foto.id));
     final veri = bayt.value;
     final boyut = veri == null ? null : jpegBoyutu(veri);
@@ -255,30 +254,22 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
       );
     }
     if (bayt.isLoading) {
-      return SizedBox(
+      return const SizedBox(
         height: 240,
-        child: ColoredBox(color: tema.colorScheme.surfaceContainerHighest),
+        child: ClipRRect(
+          borderRadius: BorderRadius.all(Radius.circular(Kose.kMd)),
+          child: FotografYukleniyor(),
+        ),
       );
     }
-    // Dosya okunamadı ya da yok: değerler yine gösterilir (10.9).
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(
-          height: 240,
-          child: ClipRRect(
-            borderRadius: BorderRadius.all(Radius.circular(Kose.kMd)),
-            child: FotografOkunamadi(),
-          ),
-        ),
-        const SizedBox(height: Bosluk.b2),
-        Text(
-          Metinler.fotografGosterilemiyor,
-          style: tema.textTheme.bodySmall?.copyWith(
-            color: tema.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+    // Dosya okunamadı, yüklenemedi ya da yok: değerler (Foto L*a*b*)
+    // veritabanından geldiği için yine gösterilir (10.9, 15.5).
+    return const SizedBox(
+      height: 240,
+      child: ClipRRect(
+        borderRadius: BorderRadius.all(Radius.circular(Kose.kMd)),
+        child: FotografOkunamadi(metin: Metinler.fotografGosterilemedi),
+      ),
     );
   }
 

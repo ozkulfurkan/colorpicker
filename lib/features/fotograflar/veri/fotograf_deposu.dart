@@ -12,6 +12,11 @@ import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 /// K3 şema v3): ana fotoğraf aynı reçeteye aittir ve arşivli değildir;
 /// reçetenin ilk fotoğrafı kendiliğinden ana olur; ana fotoğraf arşivlenemez.
 /// `cihaz_*` alanlarına yazılmaz (B2). Hatalar `VeriHatasi` alt sınıflarıdır.
+/// Kullanıcı yüklemeyi durdurdu ("Yükleme durdurulsun mu?" → "Durdur").
+final class YuklemeDurduruldu implements Exception {
+  const YuklemeDurduruldu();
+}
+
 abstract interface class FotografDeposu {
   /// Reçetenin arşivlenmemiş fotoğrafları (baytsız), [fotografSirasi]
   /// sırasıyla: ana ilk, sonra çekim tarihi yeniden eskiye. Fotoğraf ya da
@@ -43,7 +48,9 @@ abstract interface class FotografDeposu {
   ///
   /// [id] ekranın bir kez ürettiği kimliktir: aynı kimlikle yeniden
   /// kaydetmede fotoğraf varsa yenisi eklenmez, var olan döner (TASARIM
-  /// 15.4). [ilerleme] yüklemenin oranını (0–1) bildirir (TASARIM 15.5).
+  /// 15.4). [ilerleme] yüklemenin oranını (0–1) bildirir (TASARIM 15.5);
+  /// [ilerleme] hata atarsa ekleme durur ve satır yazılmaz (yükleme
+  /// durdurma: [YuklemeDurduruldu]).
   Future<Fotograf> ekle(
     FotografGirdisi girdi, {
     String? id,

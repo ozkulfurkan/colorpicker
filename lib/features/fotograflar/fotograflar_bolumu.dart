@@ -163,9 +163,12 @@ class _SeritOgesi extends ConsumerWidget {
             const FotografOkunamadi(ikonBoyutu: Olculer.ikon),
       );
     } else if (bayt.isLoading) {
-      gorsel = ColoredBox(color: renkler.surfaceContainerHighest);
+      gorsel = const FotografYukleniyor();
     } else {
-      gorsel = const FotografOkunamadi(ikonBoyutu: Olculer.ikon);
+      gorsel = const FotografOkunamadi(
+        ikonBoyutu: Olculer.ikon,
+        metin: Metinler.fotografGosterilemedi,
+      );
     }
 
     return Semantics(

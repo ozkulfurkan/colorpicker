@@ -20,6 +20,7 @@ import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
+import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/numune_olcumu.dart';
 
 /// Rakamlar alt alta hizalı.
@@ -69,6 +70,10 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
   bool _cikisSerbest = false;
   bool _soruAcik = false;
 
+  /// Yükleme sırasında "Durdur" seçildi: sonraki ilerleme bildirimi hata
+  /// atar ve depo satırı yazmadan durur (TASARIM 15.5).
+  bool _durduruldu = false;
+
   final FocusNode _baslikOdak = FocusNode(debugLabel: 'adimBasligi');
   late final CikisSorusu _cikisSorusu = _cikisSor;
 
@@ -101,7 +106,11 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
 
   /// Uygulama içi geri (AppBar, iOS kaydırma): önceki adım; Adım 1'de soru.
   Future<void> _geriIstendi(bool cikildi, Object? sonuc) async {
-    if (cikildi || _cikisSerbest || _kaydediliyor || _soruAcik) return;
+    if (cikildi || _cikisSerbest || _soruAcik) return;
+    if (_kaydediliyor) {
+      if (await _yuklemeyiDurdur() && mounted) Navigator.of(context).pop();
+      return;
+    }
     if (_adim > 0) {
       _adimaGec(_adim - 1);
       return;
@@ -117,12 +126,34 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
   /// Web'de tarayıcı geri tuşu / adres değişikliği (`GoRoute.onExit`).
   Future<bool> _cikisSor() async {
     if (_cikisSerbest || _foto == null || !mounted) return true;
-    if (_kaydediliyor || _soruAcik) return false;
+    if (_soruAcik) return false;
+    if (_kaydediliyor) return _yuklemeyiDurdur();
     _soruAcik = true;
     final cik = await _cikisOnayi();
     _soruAcik = false;
     if (cik) _cikisSerbest = true;
     return cik;
+  }
+
+  /// Yükleme sürerken geri: "Yükleme durdurulsun mu?" (15.5). Onaylanırsa
+  /// yükleme durdurulur ve ekrandan çıkılabilir.
+  Future<bool> _yuklemeyiDurdur() async {
+    _soruAcik = true;
+    final durdur = await showDialog<bool>(
+      context: context,
+      builder: (context) => const OnayDiyalogu(
+        baslik: Metinler.yuklemeDurdurulsunMu,
+        icerik: [Metinler.fotografKaydedilmez],
+        onayMetni: Metinler.durdur,
+        vazgecMetni: Metinler.devamEt,
+      ),
+    );
+    _soruAcik = false;
+    // Soru açıkken yükleme bittiyse ekran zaten kapanıyor.
+    if (durdur != true || !_kaydediliyor) return false;
+    _durduruldu = true;
+    _cikisSerbest = true;
+    return true;
   }
 
   Future<bool> _cikisOnayi() async {
@@ -197,7 +228,7 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
             ilerleme: _ilerledi,
           );
     } catch (hata) {
-      if (!mounted) return;
+      if (!mounted || _durduruldu) return;
       setState(() {
         _kaydediliyor = false;
         _yuzde = null;
@@ -221,12 +252,13 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
       }
       return;
     }
-    if (!mounted) return;
+    if (!mounted || _durduruldu) return;
     _cikisSerbest = true;
     Navigator.of(context).pop(true);
   }
 
   void _ilerledi(double oran) {
+    if (_durduruldu) throw const YuklemeDurduruldu();
     if (!mounted) return;
     final yuzde = (oran.clamp(0, 1) * 10).floor() * 10;
     if (yuzde != _yuzde) setState(() => _yuzde = yuzde);

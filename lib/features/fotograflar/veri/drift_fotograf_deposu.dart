@@ -157,6 +157,8 @@ class DriftFotografDeposu implements FotografDeposu {
     final kimlik = id ?? yeniKimlik();
     final mevcut = await _sorgu(fotografId: kimlik).getSingleOrNull();
     if (mevcut != null) return _modele(mevcut);
+    // Hata atan bildirim (durdurma) yazmadan önce durdurur.
+    ilerleme?.call(0);
     await _db.transaction(() async {
       final recete = await (_db.select(_r)
             ..where((t) => t.id.equals(girdi.receteId)))
