@@ -41,6 +41,15 @@ abstract final class GirdiSinirlari {
   /// Kaydedilmez (TASARIM 9, karar 5).
   static const double bazMiktariEnCok = 1000000;
 
+  /// Reçetenin parti miktarı (baz malzeme, kg; K6, şema v5): 0'dan büyük,
+  /// en çok bu kadar. Veritabanı CHECK'i aynı değeri kullanır (testle
+  /// korunur).
+  static const double partiMiktariEnCokKg = 10000;
+
+  /// Parti miktarının (kg) ve kullanıcının yazdığı pigment miktarının en çok
+  /// ondalık basamak sayısı (1 g çözünürlük, TASARIM 14.1).
+  static const int miktarOndalikEnCok = 3;
+
   /// Reçete tarihinin en erken yılı (G-303; formdaki tarih seçiciyle aynı).
   static const int receteTarihiIlkYil = 2000;
 

@@ -244,4 +244,80 @@ void main() {
       await expectLater(kalem({'sira': -1}), throwsA(anything));
     });
   });
+
+  group('v5 miktar alanları (K6)', () {
+    test('Sınırdaki parti miktarları kabul edilir', () async {
+      await recete({'parti_miktari_kg': GirdiSinirlari.partiMiktariEnCokKg});
+      await recete({'parti_miktari_kg': 0.001});
+      await recete({'parti_miktari_kg': 350.125});
+      await recete({'parti_miktari_kg': null});
+    });
+
+    for (final (ad, deger) in [
+      ('sıfır parti', 0.0),
+      ('negatif parti', -1.0),
+      ('10000 üstü parti', GirdiSinirlari.partiMiktariEnCokKg + 0.001),
+      ('4 ondalıklı parti', 1.2345),
+    ]) {
+      test('$ad reddedilir', () async {
+        await expectLater(
+          recete({'parti_miktari_kg': deger}),
+          throwsA(anything),
+        );
+      });
+    }
+
+    for (final birim in MiktarBirimi.values) {
+      test('Birim ${birim.name} miktarla kabul edilir', () async {
+        await kalem({'giris_miktari': 0.001, 'giris_birimi': birim.name});
+      });
+    }
+
+    for (final (ad, degisen) in [
+      ('birimsiz miktar', <String, Object?>{'giris_miktari': 5.0}),
+      ('miktarsız birim', <String, Object?>{'giris_birimi': 'g'}),
+      (
+        'sıfır miktar',
+        <String, Object?>{
+          'giris_miktari': 0.0,
+          'giris_birimi': 'g',
+        }
+      ),
+      (
+        'listede olmayan birim',
+        <String, Object?>{
+          'giris_miktari': 5.0,
+          'giris_birimi': 'ton',
+        }
+      ),
+    ]) {
+      test('$ad reddedilir', () async {
+        await expectLater(kalem(degisen), throwsA(anything));
+      });
+    }
+
+    test('CHECK değerleri GirdiSinirlari ve MiktarBirimi ile aynı', () async {
+      final sql = (await db
+              .customSelect(
+                "SELECT group_concat(sql, ' ') AS s FROM sqlite_master "
+                "WHERE name IN ('recete', 'recete_kalem')",
+              )
+              .getSingle())
+          .read<String>('s');
+      expect(
+        sql,
+        contains(
+          'parti_miktari_kg <= '
+          '${GirdiSinirlari.partiMiktariEnCokKg.toInt()}',
+        ),
+      );
+      expect(
+        sql,
+        contains("giris_birimi IN "
+            "(${MiktarBirimi.values.map((b) => "'${b.name}'").join(', ')})"),
+      );
+      expect(GirdiSinirlari.miktarOndalikEnCok, 3);
+      expect(sql, contains('parti_miktari_kg * 1000'));
+    });
+  });
 }

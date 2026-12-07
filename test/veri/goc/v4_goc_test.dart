@@ -345,7 +345,7 @@ void main() {
   });
 
   test(
-      'v3 → v4 sonrası yabancı anahtarlar açık ve sağlam; RESTRICT ve '
+      'v3 → v4 (ve v5) sonrası yabancı anahtarlar açık ve sağlam; RESTRICT ve '
       'CHECK çalışır', () async {
     final sema = await v3Sema([
       pigmentSql('p1', 'P001'),
@@ -369,7 +369,7 @@ void main() {
     addTearDown(db.close);
 
     final surum = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(surum.data.values.single, 4);
+    expect(surum.data.values.single, 5);
     final fk = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(fk.data.values.single, 1);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);

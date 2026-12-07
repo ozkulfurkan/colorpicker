@@ -1055,6 +1055,70 @@ abstract final class Metinler {
   static const String csvReceteZatenVar =
       'Reçete uygulamada zaten var; pigment satırı eklenmedi.';
 
+  // Miktarla reçete girişi (docs/TASARIM.md 14, K6)
+  static const String phrAciklama =
+      "phr: 100 kg baz malzemeye katılan pigmentin kg'ı.";
+  static const String partiMiktari = 'Parti miktarı';
+  static const String partiMiktariOrnek = 'Örn. 350';
+  static const String partiMiktariYardim =
+      'İsteğe bağlı. Girerseniz pigmentleri g, kg veya mg ile yazarsınız.';
+  static const String partiGecersiz = 'Geçerli bir miktar girin. Örn. 350';
+  static const String partiCokBuyuk = 'Parti en çok 10000 kg olabilir.';
+  static String partiDegisti(String kg) =>
+      "Miktarlar $kg kg'a göre yeniden hesaplandı. Oranlar (phr) değişmedi.";
+  static const String partiSilindi =
+      'Parti miktarı silindi. Pigmentler phr ile gösteriliyor.';
+  static const String miktar = 'Miktar';
+  static const String birim = 'Birim';
+  static const String kg = 'kg';
+  static String birimKisa(MiktarBirimi b) => switch (b) {
+        MiktarBirimi.g => 'g',
+        MiktarBirimi.kg => 'kg',
+        MiktarBirimi.mg => 'mg',
+      };
+  static String birimAdi(MiktarBirimi b) => switch (b) {
+        MiktarBirimi.g => 'gram',
+        MiktarBirimi.kg => 'kilogram',
+        MiktarBirimi.mg => 'miligram',
+      };
+  static const String miktarBos = 'Lütfen miktarı girin.';
+  static const String kalemMiktarGecersiz =
+      'Geçerli bir miktar girin. Örn. 350';
+  static String miktarPartiIcinFazla(String ustKg) =>
+      'Bu miktar parti için çok fazla. En çok $ustKg kg olabilir.';
+  static const String miktarCokFazlaUyari =
+      'Çok fazla görünüyor; birimi kontrol edin.';
+  static const String miktarCokAzUyari =
+      'Çok az görünüyor; birimi kontrol edin.';
+  static String formToplamMiktar(String miktar, String phr) =>
+      'Toplam pigment: $miktar · $phr phr';
+  static String formToplamKarisim(int n, String kg) =>
+      '$n pigment · Toplam karışım: $kg kg';
+  static String detayPartiYardim(String kg) =>
+      'Kayıtlı parti $kg kg. Başka miktar yazarsanız miktarlar ölçeklenir.';
+  static const String mgAz = '< 0,1 mg';
+  static const String mgAzEtiketi = '0,1 miligramdan az';
+  static const String phrAz = '< 0,0001 phr';
+  static const String phrAzEtiketi = "0,0001 phr'den az";
+
+  /// Miktar alanının ekran okuyucu etiketi: "Miktar, gram" (TASARIM 14.7).
+  static String miktarAlaniEtiketi(MiktarBirimi b) => '$miktar, ${birimAdi(b)}';
+
+  /// Birim seçicinin ekran okuyucu etiketi: "Birim, gram".
+  static String birimSeciciEtiketi(MiktarBirimi b) => '$birim, ${birimAdi(b)}';
+
+  /// Parti alanının ekran okuyucu etiketi: "Parti miktarı, kilogram, 350".
+  static String partiAlaniEtiketi(String deger) =>
+      '$partiMiktari, kilogram, ${deger.isEmpty ? 'boş' : deger}';
+  static const String csvBirimBos = 'Birim boş olamaz. g, kg ya da mg yazın.';
+  static const String csvPartiYok =
+      "Miktar için receteler.csv'de bu reçetenin parti_miktari_kg değeri "
+      'gerekir. Ya parti girin ya da oran_phr kullanın.';
+  static const String csvOranYaDaMiktar =
+      'oran_phr ya da miktar ve birim girin.';
+  static String csvMiktarPartiIcinFazla(String ustKg) =>
+      'Bu miktar parti için çok fazla. En çok $ustKg kg olabilir.';
+
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {
         RenkAilesi.beyaz => 'Beyaz',

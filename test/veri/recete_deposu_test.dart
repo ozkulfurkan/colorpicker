@@ -442,6 +442,150 @@ void main() {
         expect(d.recete.olusturmaZamani, beklenen);
       });
 
+      test('partili reçete: parti, miktar ve birim saklanır; phr kesin (K6)',
+          () async {
+        final d = await o.receteler.ekle(
+          ReceteGirdisi(
+            kod: 'R001',
+            renkAdi: 'Lacivert',
+            renkAilesi: RenkAilesi.mavi,
+            bazMalzemeId: baz.id,
+            partiMiktariKg: 350,
+            kalemler: [
+              ReceteKalemGirdisi.miktarla(
+                pigmentId: mavi.id,
+                miktar: 1.2,
+                birim: MiktarBirimi.kg,
+                partiKg: 350,
+              ),
+              ReceteKalemGirdisi.miktarla(
+                pigmentId: beyaz.id,
+                miktar: 800,
+                birim: MiktarBirimi.mg,
+                partiKg: 350,
+              ),
+            ],
+          ),
+        );
+        expect(d.recete.partiMiktariKg, 350);
+        expect(d.kalemler.map((k) => k.girisMiktari), [1.2, 800]);
+        expect(
+          d.kalemler.map((k) => k.girisBirimi),
+          [MiktarBirimi.kg, MiktarBirimi.mg],
+        );
+        expect(d.kalemler.first.oranPhr, closeTo(0.342857142857, 1e-12));
+        expect(d.kalemler.last.oranPhr, closeTo(0.000228571428571, 1e-15));
+
+        // Parti kaldırılınca miktarlar da kalkar (phr ile reçete).
+        final g = await o.receteler.guncelle(
+          d.recete.id,
+          _girdi('R001', baz.id, kalemler: [_k(mavi, 0.343)]),
+        );
+        expect(g.recete.partiMiktariKg, isNull);
+        expect(g.kalemler.single.girisMiktari, isNull);
+        expect(g.kalemler.single.girisBirimi, isNull);
+        expect(g.kalemler.single.oranPhr, 0.343);
+      });
+
+      test('miktar tutarsızlığı MiktarTutarsizHatasi, kayıt yapılmaz (K6)',
+          () async {
+        ReceteGirdisi partili(List<ReceteKalemGirdisi> kalemler,
+                {double? parti = 350}) =>
+            ReceteGirdisi(
+              kod: 'R001',
+              renkAdi: 'Lacivert',
+              renkAilesi: RenkAilesi.mavi,
+              bazMalzemeId: baz.id,
+              partiMiktariKg: parti,
+              kalemler: kalemler,
+            );
+        final hatalilar = <String, ReceteGirdisi>{
+          'partili, miktarsız kalem': partili([_k(mavi, 1)]),
+          'partisiz, miktarlı kalem': partili(
+            [
+              ReceteKalemGirdisi(
+                pigmentId: mavi.id,
+                oranPhr: 1,
+                girisMiktari: 3.5,
+                girisBirimi: MiktarBirimi.kg,
+              ),
+            ],
+            parti: null,
+          ),
+          'phr miktarla uyuşmuyor': partili([
+            ReceteKalemGirdisi(
+              pigmentId: mavi.id,
+              oranPhr: 1.000001,
+              girisMiktari: 3.5,
+              girisBirimi: MiktarBirimi.kg,
+            ),
+          ]),
+          'birimsiz miktar': partili([
+            ReceteKalemGirdisi(
+              pigmentId: mavi.id,
+              oranPhr: 1,
+              girisMiktari: 3.5,
+            ),
+          ]),
+        };
+        for (final MapEntry(key: ad, value: girdi) in hatalilar.entries) {
+          await expectLater(
+            o.receteler.ekle(girdi),
+            throwsA(isA<MiktarTutarsizHatasi>()),
+            reason: ad,
+          );
+        }
+        // Göreli fark 1e-9'dan küçükse kabul edilir.
+        await o.receteler.ekle(
+          partili([
+            ReceteKalemGirdisi(
+              pigmentId: mavi.id,
+              oranPhr: 1 * (1 + 1e-12),
+              girisMiktari: 3.5,
+              girisBirimi: MiktarBirimi.kg,
+            ),
+          ]),
+        );
+        expect((await o.receteler.izle().first).length, 1);
+      });
+
+      test('parti sınırları: 0, 10000 üstü ve 3 ondalıktan fazlası reddedilir',
+          () async {
+        for (final parti in [0.0, -1.0, 10000.001, 1.2345, double.nan]) {
+          await expectLater(
+            o.receteler.ekle(
+              ReceteGirdisi(
+                kod: 'R001',
+                renkAdi: 'Lacivert',
+                renkAilesi: RenkAilesi.mavi,
+                bazMalzemeId: baz.id,
+                partiMiktariKg: parti,
+              ),
+            ),
+            throwsA(isA<GecersizVeriHatasi>()),
+            reason: '$parti',
+          );
+        }
+        final d = await o.receteler.ekle(
+          ReceteGirdisi(
+            kod: 'R001',
+            renkAdi: 'Lacivert',
+            renkAilesi: RenkAilesi.mavi,
+            bazMalzemeId: baz.id,
+            partiMiktariKg: 10000,
+            kalemler: [
+              ReceteKalemGirdisi.miktarla(
+                pigmentId: mavi.id,
+                miktar: 100000,
+                birim: MiktarBirimi.kg,
+                partiKg: 10000,
+              ),
+            ],
+          ),
+        );
+        expect(d.kalemler.single.oranPhr, 1000);
+      });
+
       test('sil metodu yok (B5)', () {
         expect(
           () => (o.receteler as dynamic).sil('x'),

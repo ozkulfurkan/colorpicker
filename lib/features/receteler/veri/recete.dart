@@ -5,6 +5,7 @@ import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 
 /// Arşivdeki bir reçetenin başlık bilgileri (depo katmanının modeli).
@@ -28,6 +29,7 @@ class Recete {
     required this.anaFotografId,
     required this.olusturmaZamani,
     required this.guncellemeZamani,
+    this.partiMiktariKg,
   });
 
   final String id;
@@ -54,6 +56,10 @@ class Recete {
 
   /// UTC; her değişiklikte yenilenir.
   final DateTime guncellemeZamani;
+
+  /// Parti miktarı (baz malzeme, kg; K6). Doluysa kalemler miktarla
+  /// girilmiştir ([ReceteKalemi.girisMiktari]).
+  final double? partiMiktariKg;
 }
 
 /// Reçetedeki bir pigment ve oranı. [pigment] arşivli olabilir (eski
@@ -64,16 +70,22 @@ class ReceteKalemi {
     required this.pigment,
     required this.oranPhr,
     required this.sira,
+    this.girisMiktari,
+    this.girisBirimi,
   });
 
   final String id;
   final Pigment pigment;
 
-  /// 100 birim baz malzemeye eklenen pigment miktarı.
+  /// 100 birim baz malzemeye eklenen pigment miktarı (kanonik değer).
   final double oranPhr;
 
   /// Reçetedeki sıra (0'dan başlar).
   final int sira;
+
+  /// Kullanıcının yazdığı miktar ve birimi (partili reçetede; K6).
+  final double? girisMiktari;
+  final MiktarBirimi? girisBirimi;
 }
 
 /// Reçete, baz malzemesi ve sıralı kalemleri; hesaplanan alanlarla.
@@ -99,11 +111,35 @@ class ReceteDetayi {
 }
 
 /// Formdan gelen bir kalem: pigment ve oranı. Sıra, listedeki yeridir.
+///
+/// Partili reçetede [girisMiktari] + [girisBirimi] doludur ve [oranPhr]
+/// ondan yuvarlanmadan hesaplanmış olmalıdır ([ReceteKalemGirdisi.miktarla]).
 class ReceteKalemGirdisi {
-  ReceteKalemGirdisi({required this.pigmentId, required this.oranPhr});
+  ReceteKalemGirdisi({
+    required this.pigmentId,
+    required this.oranPhr,
+    this.girisMiktari,
+    this.girisBirimi,
+  });
+
+  /// Miktarla girilen kalem: phr miktardan kesin hesaplanır.
+  factory ReceteKalemGirdisi.miktarla({
+    required String pigmentId,
+    required double miktar,
+    required MiktarBirimi birim,
+    required double partiKg,
+  }) =>
+      ReceteKalemGirdisi(
+        pigmentId: pigmentId,
+        oranPhr: phrHesapla(miktar, birim, partiKg),
+        girisMiktari: miktar,
+        girisBirimi: birim,
+      );
 
   final String pigmentId;
   final double oranPhr;
+  final double? girisMiktari;
+  final MiktarBirimi? girisBirimi;
 }
 
 /// Reçete ekleme/düzenleme formundan gelen değerler; kalemler dahil.
@@ -121,6 +157,7 @@ class ReceteGirdisi {
     this.tarih,
     this.notlar,
     this.kalemler = const [],
+    this.partiMiktariKg,
   });
 
   final String kod;
@@ -133,6 +170,9 @@ class ReceteGirdisi {
   final DateTime? tarih;
   final String? notlar;
   final List<ReceteKalemGirdisi> kalemler;
+
+  /// Parti miktarı (kg; K6). Doluysa her kalem miktarla girilmiştir.
+  final double? partiMiktariKg;
 
   /// Doğrular ve normalleştirir: kod (B4, B-201), metinler görünmez
   /// karakterlerden temizlenip (G-301) trim, boş isteğe bağlı metinler
@@ -161,8 +201,10 @@ class ReceteGirdisi {
         uzunlukDenetle(
             yeniNotlar, Metinler.notlar, GirdiSinirlari.notlarEnCok) ??
         receteTarihiDenetle(tarih) ??
-        _ilkHata(kalemler.map((k) => oranPhrDenetle(k.oranPhr)));
+        _ilkHata(kalemler.map((k) => oranPhrDenetle(k.oranPhr))) ??
+        _partiHatasi(partiMiktariKg);
     if (hata != null) throw GecersizVeriHatasi(hata);
+    miktarTutarliliginiDenetle(partiMiktariKg, kalemler);
     final gun = tarih;
     return ReceteGirdisi(
       kod: yeniKod,
@@ -175,7 +217,42 @@ class ReceteGirdisi {
       tarih: gun == null ? null : gunBasi(gun),
       notlar: yeniNotlar,
       kalemler: List.unmodifiable(kalemler),
+      partiMiktariKg: partiMiktariKg,
     );
+  }
+}
+
+String? _partiHatasi(double? kg) {
+  if (kg == null) return null;
+  return switch (partiDenetle(kg)) {
+    null => null,
+    MiktarHatasi.sifirdanBuyukOlmali => Metinler.miktarSifirdanBuyuk,
+    MiktarHatasi.cokBuyuk => Metinler.partiCokBuyuk,
+    MiktarHatasi.ondalik => Metinler.oranOndalik,
+    _ => Metinler.partiGecersiz,
+  };
+}
+
+/// Miktar tutarlılığı (TASARIM 14.1, depo kuralı; her depo uygulaması aynı
+/// kuralı kullanır): parti doluysa her kalemde miktar + birim dolu, miktar
+/// sonlu ve > 0, phr miktardan hesaplananla göreli ≤ 1e-9 farklı; parti
+/// boşsa hiçbir kalemde miktar/birim yok. Uymazsa [MiktarTutarsizHatasi].
+void miktarTutarliliginiDenetle(
+  double? partiKg,
+  Iterable<ReceteKalemGirdisi> kalemler,
+) {
+  for (final k in kalemler) {
+    final miktar = k.girisMiktari;
+    final birim = k.girisBirimi;
+    if (partiKg == null) {
+      if (miktar != null || birim != null) throw MiktarTutarsizHatasi();
+      continue;
+    }
+    if (miktar == null || birim == null) throw MiktarTutarsizHatasi();
+    if (!miktar.isFinite || miktar <= 0) throw MiktarTutarsizHatasi();
+    if (!phrTutarliMi(k.oranPhr, phrHesapla(miktar, birim, partiKg))) {
+      throw MiktarTutarsizHatasi();
+    }
   }
 }
 
