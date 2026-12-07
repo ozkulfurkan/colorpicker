@@ -12,6 +12,7 @@
 
 ## Furkan'dan beklenenler
 
+- [ ] **Supabase projesi (K8, şimdi gerekli):** supabase.com'da ücretsiz hesap → New project: ad `renk-recetesi`, bölge **Central EU (Frankfurt)**, güçlü bir veritabanı parolası (bir parola yöneticisine kaydet). Authentication → Sign In / Providers → "Allow new users to sign up" **kapalı**. Anahtarların GitHub'a nasıl ekleneceği ekip mimariyi bitirince ayrıca yazılacak; değerler sohbete/depoya yazılmaz.
 - [x] **Web yayını – Cloudflare Pages (tamam, 2026-12-07; adres renk-recetesi.pages.dev):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
   Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
   1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).

@@ -83,10 +83,17 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Dependabot PR'ları (#3, #9) – değişiklikler develop'a elle alındı — #9 develop'a elle alındı (build_runner 2.17.1)
 - [x] Testler, tester turu (K7 turu: UI-K7-01/02, B-701..703, G-801..806 kapatıldı)
 
+## K8 – Merkezi veritabanı (Supabase) (Furkan'ın isteği, 2026-12-07)
+
+- [ ] Mimari: şema (Postgres), RLS (yönetici / izleyici), Storage, göç yönetimi, anahtarlar
+- [ ] Tasarım: giriş ekranı, izleyici (salt okunur) görünüm, bağlantı yok durumu, oturum
+- [ ] Supabase depoları (mevcut depo arayüzleriyle), oturum açma, fotoğraf yükleme
+- [ ] Yerelden buluta taşıma (ZIP yedekle), yerel veritabanının kaldırılması
+- [ ] Testler, tester turu (RLS ve yetki ağırlıklı)
+
 ## Sonraki fazlar (şimdi yapılmaz)
 
 - Faz 1: spektrofotometre bağlantısı, kalibrasyon merdivenleri, Cihaz L\*a\*b\* ve spektral veri
-- Bulut senkronizasyon (Supabase) – Furkan'ın hesap açması gerekir
 - Faz 2–4: en yakın reçete (cihaz verisiyle), hesaplama motoru ve düzeltme, öğrenen model
 - Bluetooth terazi, QR etiketler, satış modu, bildirimler
 - İleride: yapay zekâ asistanı
