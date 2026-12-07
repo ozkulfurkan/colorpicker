@@ -30,6 +30,16 @@ PigmentGirdisi _pGirdi(String kod, {String ad = 'Pigment'}) => PigmentGirdisi(
 BazMalzemeGirdisi _bGirdi(String kod, {String ad = 'Baz'}) =>
     BazMalzemeGirdisi(kod: kod, ad: ad, tip: BazMalzemeTipi.diger);
 
+/// Her çağrıda bir saniye ilerleyen sahte saat (B-209).
+class _Saat {
+  DateTime _an = DateTime.utc(2026, 12, 7, 9);
+  DateTime son = DateTime.utc(2026, 12, 7, 9);
+  DateTime call() {
+    _an = _an.add(const Duration(seconds: 1));
+    return son = _an;
+  }
+}
+
 bool _koduSirali(List<String> kodlar) {
   for (var i = 1; i < kodlar.length; i++) {
     if (kodlar[i - 1].compareTo(kodlar[i]) > 0) return false;
@@ -49,21 +59,23 @@ void main() {
     acikDb = null;
   }
 
-  final pigmentUygulamalari = <String, PigmentDeposu Function()>{
-    'Drift': () {
+  final pigmentUygulamalari = <String, PigmentDeposu Function(_Saat)>{
+    'Drift': (saat) {
       final db = Veritabani(NativeDatabase.memory());
       acikDb = db;
-      return DriftPigmentDeposu(db);
+      return DriftPigmentDeposu(db, saat: saat.call);
     },
-    'Bellek': () => BellekPigmentDeposu(),
+    'Bellek': (saat) => BellekPigmentDeposu()..saat = saat.call,
   };
 
   pigmentUygulamalari.forEach((ad, kur) {
     group('PigmentDeposu sözleşmesi ($ad)', () {
       late PigmentDeposu depo;
+      late _Saat saat;
 
       setUp(() {
-        depo = kur();
+        saat = _Saat();
+        depo = kur(saat);
       });
 
       tearDown(kapat);
@@ -151,6 +163,44 @@ void main() {
         );
       });
 
+      test(
+          'B-209: zaman alanları saatten; her değişiklik guncelleme_zamani\'nı '
+          'ilerletir, olusturma_zamani sabit', () async {
+        final p = await depo.ekle(_pGirdi('P001'));
+        final ilk = saat.son;
+        expect(p.olusturmaZamani, ilk);
+        expect(p.guncellemeZamani, ilk);
+        expect(p.olusturmaZamani.isUtc, isTrue);
+
+        Future<void> ilerler(Future<void> Function() islem, String ad) async {
+          await islem();
+          final g = (await depo.getir(p.id))!;
+          expect(g.guncellemeZamani, saat.son, reason: ad);
+          expect(g.olusturmaZamani, ilk, reason: ad);
+        }
+
+        await ilerler(
+            () => depo.guncelle(p.id, _pGirdi('P001', ad: 'X')), 'guncelle');
+        await ilerler(() => depo.stokDegistir(p.id, stokta: false), 'stok');
+        await ilerler(() => depo.arsivle(p.id), 'arsivle');
+        await ilerler(() => depo.arsivdenCikar(p.id), 'arsivdenCikar');
+        expect(saat.son.isAfter(ilk), isTrue);
+      });
+
+      test(
+          'B-210: olmayan kimlik, başka kaydın kodu ya da geçersiz girdiyle '
+          'güncellenirse KayitBulunamadiHatasi (önce kayıt aranır)', () async {
+        await depo.ekle(_pGirdi('P001'));
+        await expectLater(
+          depo.guncelle(yeniKimlik(), _pGirdi('P001')),
+          throwsA(isA<KayitBulunamadiHatasi>()),
+        );
+        await expectLater(
+          depo.guncelle(yeniKimlik(), _pGirdi(' ')),
+          throwsA(isA<KayitBulunamadiHatasi>()),
+        );
+      });
+
       test('stokDegistir kalıcı', () async {
         final p = await depo.ekle(_pGirdi('P001'));
         await depo.stokDegistir(p.id, stokta: false);
@@ -165,21 +215,23 @@ void main() {
     });
   });
 
-  final bazUygulamalari = <String, BazMalzemeDeposu Function()>{
-    'Drift': () {
+  final bazUygulamalari = <String, BazMalzemeDeposu Function(_Saat)>{
+    'Drift': (saat) {
       final db = Veritabani(NativeDatabase.memory());
       acikDb = db;
-      return DriftBazMalzemeDeposu(db);
+      return DriftBazMalzemeDeposu(db, saat: saat.call);
     },
-    'Bellek': () => BellekBazMalzemeDeposu(),
+    'Bellek': (saat) => BellekBazMalzemeDeposu()..saat = saat.call,
   };
 
   bazUygulamalari.forEach((ad, kur) {
     group('BazMalzemeDeposu sözleşmesi ($ad)', () {
       late BazMalzemeDeposu depo;
+      late _Saat saat;
 
       setUp(() {
-        depo = kur();
+        saat = _Saat();
+        depo = kur(saat);
       });
 
       tearDown(kapat);
@@ -225,6 +277,38 @@ void main() {
 
         await depo.arsivdenCikar(a.id);
         expect((await depo.listele()).map((b) => b.kod), contains('AAA'));
+      });
+
+      test(
+          'B-209: zaman alanları saatten; değişiklikler guncelleme_zamani\'nı '
+          'ilerletir', () async {
+        final b = await depo.ekle(_bGirdi('EVA'));
+        final ilk = saat.son;
+        expect(b.olusturmaZamani, ilk);
+        expect(b.guncellemeZamani, ilk);
+        for (final (ad, islem) in <(String, Future<void> Function())>[
+          ('guncelle', () => depo.guncelle(b.id, _bGirdi('EVA', ad: 'X'))),
+          ('arsivle', () => depo.arsivle(b.id)),
+          ('arsivdenCikar', () => depo.arsivdenCikar(b.id)),
+        ]) {
+          await islem();
+          final g = (await depo.getir(b.id))!;
+          expect(g.guncellemeZamani, saat.son, reason: ad);
+          expect(g.olusturmaZamani, ilk, reason: ad);
+        }
+      });
+
+      test('B-210: olmayan kimlik + başka kaydın kodu KayitBulunamadiHatasi',
+          () async {
+        await depo.ekle(_bGirdi('EVA'));
+        await expectLater(
+          depo.guncelle(yeniKimlik(), _bGirdi('EVA')),
+          throwsA(isA<KayitBulunamadiHatasi>()),
+        );
+        await expectLater(
+          depo.guncelle(yeniKimlik(), _bGirdi(' ')),
+          throwsA(isA<KayitBulunamadiHatasi>()),
+        );
       });
 
       test('güncelle arşiv durumunu korur', () async {
