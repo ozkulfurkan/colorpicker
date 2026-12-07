@@ -138,6 +138,33 @@ void main() {
 
       tearDown(() async => o.db?.close());
 
+      test('aynı kimlikle yeniden ekle yinelenmez; B-211 çakışma', () async {
+        final id = yeniKimlik();
+        final d = await o.receteler
+            .ekle(_girdi('R001', baz.id, kalemler: [_k(mavi, 1)]), id: id);
+        expect(d.recete.id, id);
+        expect(
+          (await o.receteler.ekle(_girdi('R001', baz.id), id: id)).recete.id,
+          id,
+        );
+        expect(await o.receteler.izle().first, hasLength(1));
+
+        final eskiZaman = d.recete.guncellemeZamani;
+        _simdi = _simdi.add(const Duration(seconds: 1));
+        await o.receteler.arsivle(id);
+        await expectLater(
+          o.receteler.guncelle(id, _girdi('R001', baz.id, renkAdi: 'Yeni'),
+              beklenen: eskiZaman),
+          throwsA(isA<CakismaHatasi>()),
+        );
+        final guncel = (await o.receteler.getir(id))!;
+        expect(guncel.recete.renkAdi, isNot('Yeni'));
+        final sonra = await o.receteler.guncelle(
+            id, _girdi('R001', baz.id, renkAdi: 'Yeni'),
+            beklenen: guncel.recete.guncellemeZamani);
+        expect(sonra.recete.renkAdi, 'Yeni');
+      });
+
       test('ekle: alanlar normalleşir, kalemler sırayla döner', () async {
         final d = await o.receteler.ekle(
           _girdi(

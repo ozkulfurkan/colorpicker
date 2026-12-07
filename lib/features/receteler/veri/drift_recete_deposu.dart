@@ -103,9 +103,11 @@ class DriftReceteDeposu implements ReceteDeposu {
   }
 
   @override
-  Future<ReceteDetayi> ekle(ReceteGirdisi girdi) async {
+  Future<ReceteDetayi> ekle(ReceteGirdisi girdi, {String? id}) async {
     final g = girdi.normallestir();
-    final id = yeniKimlik();
+    final kimlik = id ?? yeniKimlik();
+    final mevcut = await getir(kimlik);
+    if (mevcut != null) return mevcut;
     final simdi = _simdi();
     await _benzersiz(g.kod, () {
       return _db.transaction(() async {
@@ -114,7 +116,7 @@ class DriftReceteDeposu implements ReceteDeposu {
         kalemleriDenetle(g.kalemler, await _pigmentler(g.kalemler));
         await _db.into(_r).insert(
               ReceteTablosuCompanion.insert(
-                id: id,
+                id: kimlik,
                 kod: g.kod,
                 renkAdi: g.renkAdi,
                 renkAilesi: g.renkAilesi,
@@ -129,20 +131,25 @@ class DriftReceteDeposu implements ReceteDeposu {
                 guncellemeZamani: simdi,
               ),
             );
-        await _kalemleriYaz(id, g.kalemler, const [], simdi);
+        await _kalemleriYaz(kimlik, g.kalemler, const [], simdi);
       });
     });
-    return _getirVeyaHata(id);
+    return _getirVeyaHata(kimlik);
   }
 
   @override
-  Future<ReceteDetayi> guncelle(String id, ReceteGirdisi girdi) async {
+  Future<ReceteDetayi> guncelle(
+    String id,
+    ReceteGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     // Sözleşme: önce kayıt aranır, sonra girdi doğrulanır (B-301). Silme
     // olmadığı için işlem dışındaki bu arama yeterlidir; işlem içindeki
     // arama eski baz ve kalemleri okumak içindir.
     final kayit = await (_db.select(_r)..where((t) => t.id.equals(id)))
         .getSingleOrNull();
     if (kayit == null) throw KayitBulunamadiHatasi();
+    beklenenZamaniDenetle(kayit.guncellemeZamani.toUtc(), beklenen);
     final g = girdi.normallestir();
     final simdi = _simdi();
     await _benzersiz(g.kod, () {

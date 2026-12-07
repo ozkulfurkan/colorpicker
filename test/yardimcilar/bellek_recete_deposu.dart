@@ -165,32 +165,38 @@ class BellekReceteDeposu implements ReceteDeposu {
   }
 
   @override
-  Future<ReceteDetayi> ekle(ReceteGirdisi girdi) async {
+  Future<ReceteDetayi> ekle(ReceteGirdisi girdi, {String? id}) async {
     ekleCagrisi++;
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final g = girdi.normallestir();
+    final kimlik = id ?? yeniKimlik();
+    if (_receteler.containsKey(kimlik)) return (await getir(kimlik))!;
     _kodBosMu(g.kod);
     bazMalzemeyiDenetle(await _bazDeposu.getir(g.bazMalzemeId));
     kalemleriDenetle(g.kalemler, await _pigmentler(g.kalemler));
     final simdi = _simdi();
-    final id = yeniKimlik();
-    _receteler[id] = _yeni(id, g, simdi, simdi, arsivlendi: false);
-    _kalemler[id] = [
+    _receteler[kimlik] = _yeni(kimlik, g, simdi, simdi, arsivlendi: false);
+    _kalemler[kimlik] = [
       for (final (sira, k) in g.kalemler.indexed)
         _Kalem(yeniKimlik(), k.pigmentId, k.oranPhr, sira, k.girisMiktari,
             k.girisBirimi),
     ];
     _degisti.add(null);
-    return (await getir(id))!;
+    return (await getir(kimlik))!;
   }
 
   @override
-  Future<ReceteDetayi> guncelle(String id, ReceteGirdisi girdi) async {
+  Future<ReceteDetayi> guncelle(
+    String id,
+    ReceteGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     guncelleCagrisi++;
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     // Önce kayıt aranır, sonra girdi doğrulanır (B-301).
     final eski = _receteler[id];
     if (eski == null) throw KayitBulunamadiHatasi();
+    beklenenZamaniDenetle(eski.guncellemeZamani, beklenen);
     final g = girdi.normallestir();
     _kodBosMu(g.kod, haricId: id);
     bazMalzemeyiDenetle(

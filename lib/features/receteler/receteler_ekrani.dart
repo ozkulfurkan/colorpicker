@@ -6,6 +6,7 @@ import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/core/widgets/asagi_cek_yenile.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_baglanti_satiri.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
@@ -228,10 +229,13 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
       }
     }
 
-    return ListView(
-      // FAB'ın altında son satır kalmasın.
-      padding: const EdgeInsets.only(bottom: 88),
-      children: ogeler,
+    return AsagiCekYenile(
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // FAB'ın altında son satır kalmasın.
+        padding: const EdgeInsets.only(bottom: 88),
+        children: ogeler,
+      ),
     );
   }
 }

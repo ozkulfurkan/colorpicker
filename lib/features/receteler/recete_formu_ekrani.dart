@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -367,6 +368,10 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
 
   /// Kayıt sürüyor.
   bool _isleniyor = false;
+
+  /// Yeni kaydın kimliği formda bir kez üretilir: bağlantı koparken
+  /// "Kaydet"e yeniden basılırsa yinelenen kayıt oluşmaz (TASARIM 15.4).
+  final String _yeniId = yeniKimlik();
 
   /// Çıkış onaylandı ya da form kendisi kapanıyor: yeniden sorulmaz.
   bool _cikisSerbest = false;
@@ -943,8 +948,12 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     setState(() => _isleniyor = true);
     try {
       final detay = duzenlenen == null
-          ? await depo.ekle(girdi)
-          : await depo.guncelle(duzenlenen.recete.id, girdi);
+          ? await depo.ekle(girdi, id: _yeniId)
+          : await depo.guncelle(
+              duzenlenen.recete.id,
+              girdi,
+              beklenen: duzenlenen.recete.guncellemeZamani,
+            );
       if (!mounted) return;
       _cikisSerbest = true;
       // Form kapanınca alttaki sayfada (kök mesajcı) gösterilir.
@@ -986,7 +995,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       // arşivlenen pigment/baz): mesaj olduğu gibi gösterilir.
       if (!mounted) return;
       setState(() => _isleniyor = false);
-      _mesajGoster(hata.mesaj);
+      _mesajGoster(Metinler.kaydetmeHatasi(hata));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isleniyor = false);

@@ -10,10 +10,10 @@ import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 /// (docs/BULUT.md 5; Realtime yok). Başarısızsa liste olduğu gibi kalır ve
 /// SnackBar "Bağlantı kesildi…" + "Tekrar dene" (TASARIM 15.4).
 class AsagiCekYenile extends ConsumerWidget {
-  const AsagiCekYenile({super.key, required this.mesajci, required this.child});
+  const AsagiCekYenile({super.key, this.mesajci, required this.child});
 
-  /// SnackBar'ın gösterileceği ekranın mesajcısı.
-  final GlobalKey<ScaffoldMessengerState> mesajci;
+  /// SnackBar'ın gösterileceği ekranın mesajcısı; yoksa en yakın mesajcı.
+  final GlobalKey<ScaffoldMessengerState>? mesajci;
 
   /// Kaydırılabilir liste.
   final Widget child;
@@ -26,7 +26,7 @@ class AsagiCekYenile extends ConsumerWidget {
       } on VeriHatasi {
         if (!context.mounted) return;
         bilgiGoster(
-          mesajci.currentState,
+          mesajci?.currentState ?? ScaffoldMessenger.maybeOf(context),
           context,
           Metinler.baglantiKesildi,
           eylem: SnackBarAction(

@@ -6,6 +6,8 @@ import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_pr
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/drift_pigment_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu_provider.dart';
+import 'package:renk_recetesi/features/receteler/veri/drift_recete_deposu.dart';
+import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dart';
 
 /// Ekranları yerel Drift depolarıyla açmak için (bellek içi SQLite). Uygulama
 /// artık Supabase depolarını kullanır (docs/BULUT.md 5); Drift depoları
@@ -14,4 +16,5 @@ List<Override> driftDepoOverrides(Veritabani db) => [
       veritabaniProvider.overrideWithValue(db),
       bazMalzemeDeposuProvider.overrideWithValue(DriftBazMalzemeDeposu(db)),
       pigmentDeposuProvider.overrideWithValue(DriftPigmentDeposu(db)),
+      receteDeposuProvider.overrideWithValue(DriftReceteDeposu(db)),
     ];
