@@ -72,7 +72,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K6 – Miktarla reçete girişi (Furkan'ın isteği, 2026-12-07)
 
-- [ ] Tasarım: parti miktarı + pigment g/kg/mg girişi, detay ve öneri formuyla uyum
+- [x] Tasarım: parti miktarı + pigment g/kg/mg girişi, detay ve öneri formuyla uyum
 - [ ] Şema v5 (parti miktarı, kalem giriş birimi), form, detay, CSV
 - [ ] Testler, tester turu
 
