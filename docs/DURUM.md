@@ -5,7 +5,7 @@
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
 - Aktif kilometre taşı: K5 – İçe / dışa aktarma ve Faz 0 kapanışı (K4 + K4½ tamamlandı, `main`'e birleşti)
 - Yarım kalan görev: yok
-- Sıradaki görev: K5 – B-206 v4 göçü (CHECK'ler) → şablon CSV içe aktarma (3 dosya, hatalı satır raporu) → CSV dışa aktarma (yedek, G-207) → iOS TestFlight (Furkan'ın GitHub Secrets'ı gerekir) → web yayını → Faz 0 özeti. Dependabot #3 (checkout v7) ve #9 (build_runner): güncel develop üzerine rebase + yeşil CI ile birleştir.
+- Sıradaki görev: K5 – (B-206 v4 göçü tamam, TASARIM 13 tamam) şablon CSV içe aktarma (3 dosya, hatalı satır raporu) → CSV dışa aktarma (yedek, G-207) → iOS TestFlight (Furkan'ın GitHub Secrets'ı gerekir) → web yayını → Faz 0 özeti. Dependabot #3 (checkout v7) ve #9 (build_runner): güncel develop üzerine rebase + yeşil CI ile birleştir.
 - Tester raporları: `docs/test-raporlari/` (son: `*-k4-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
