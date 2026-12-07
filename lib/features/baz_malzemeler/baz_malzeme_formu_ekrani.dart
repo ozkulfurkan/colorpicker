@@ -385,39 +385,48 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
       onPopInvokedWithResult: _geriIstendi,
       child: ScaffoldMessenger(
         key: _mesajci,
-        child: Scaffold(
-          resizeToAvoidBottomInset: true,
-          appBar: AppBar(
-            leading: const UstSayfaGeriButonu(ustYol: Yollar.bazMalzemeler),
-            title: EkranBasligi(
-              _duzenleme
-                  ? Metinler.bazMalzemeyiDuzenle
-                  : Metinler.yeniBazMalzeme,
-            ),
-            titleSpacing: IcerikAlani.baslikBoslugu(context),
-          ),
-          body: Form(
-            key: _formAnahtari,
-            autovalidateMode: _dogrulama,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                top: Bosluk.b4,
-                bottom: Bosluk.b6,
+        child: KlavyeDuzeni(
+          builder: (context, kisa) => Scaffold(
+            resizeToAvoidBottomInset: true,
+            appBar: AppBar(
+              leading: const UstSayfaGeriButonu(ustYol: Yollar.bazMalzemeler),
+              title: EkranBasligi(
+                _duzenleme
+                    ? Metinler.bazMalzemeyiDuzenle
+                    : Metinler.yeniBazMalzeme,
               ),
-              child: IcerikAlani(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _alanlar(context),
+              titleSpacing: IcerikAlani.baslikBoslugu(context),
+            ),
+            body: Form(
+              key: _formAnahtari,
+              autovalidateMode: _dogrulama,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(
+                  top: Bosluk.b4,
+                  bottom: Bosluk.b6,
+                ),
+                child: IcerikAlani(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ..._alanlar(context),
+                        if (kisa)
+                          KaydetCubugu(
+                            kaydediliyor: _isleniyor,
+                            onPressed: _kaydet,
+                            govdede: true,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          bottomNavigationBar: KaydetCubugu(
-            kaydediliyor: _isleniyor,
-            onPressed: _kaydet,
+            bottomNavigationBar: kisa
+                ? null
+                : KaydetCubugu(kaydediliyor: _isleniyor, onPressed: _kaydet),
           ),
         ),
       ),

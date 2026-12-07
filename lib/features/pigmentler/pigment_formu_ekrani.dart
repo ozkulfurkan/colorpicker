@@ -470,36 +470,45 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
       onPopInvokedWithResult: _geriIstendi,
       child: ScaffoldMessenger(
         key: _mesajci,
-        child: Scaffold(
-          resizeToAvoidBottomInset: true,
-          appBar: AppBar(
-            title: EkranBasligi(
-              _duzenleme ? Metinler.pigmentiDuzenle : Metinler.yeniPigment,
-            ),
-            titleSpacing: IcerikAlani.baslikBoslugu(context),
-          ),
-          body: Form(
-            key: _formAnahtari,
-            autovalidateMode: _dogrulama,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                top: Bosluk.b4,
-                bottom: Bosluk.b6,
+        child: KlavyeDuzeni(
+          builder: (context, kisa) => Scaffold(
+            resizeToAvoidBottomInset: true,
+            appBar: AppBar(
+              title: EkranBasligi(
+                _duzenleme ? Metinler.pigmentiDuzenle : Metinler.yeniPigment,
               ),
-              child: IcerikAlani(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _alanlar(context),
+              titleSpacing: IcerikAlani.baslikBoslugu(context),
+            ),
+            body: Form(
+              key: _formAnahtari,
+              autovalidateMode: _dogrulama,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(
+                  top: Bosluk.b4,
+                  bottom: Bosluk.b6,
+                ),
+                child: IcerikAlani(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ..._alanlar(context),
+                        if (kisa)
+                          KaydetCubugu(
+                            kaydediliyor: _isleniyor,
+                            onPressed: _kaydet,
+                            govdede: true,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          bottomNavigationBar: KaydetCubugu(
-            kaydediliyor: _isleniyor,
-            onPressed: _kaydet,
+            bottomNavigationBar: kisa
+                ? null
+                : KaydetCubugu(kaydediliyor: _isleniyor, onPressed: _kaydet),
           ),
         ),
       ),

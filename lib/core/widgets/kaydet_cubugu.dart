@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
@@ -10,6 +12,11 @@ import 'package:renk_recetesi/core/theme/olculer.dart';
 /// Fotoğraf sihirbazı (TASARIM 10.3) aynı çubuğu [metin] ("Devam") ve
 /// soldaki tek [ikincil] düğmeyle ("Referans yok") kullanır; [onPressed]
 /// `null` ise buton pasiftir.
+///
+/// Kısa ekranda (yatay küçük iPhone) klavye açıkken çubuk gövdeye kalan
+/// alanı yok eder (UI-202). Yazı alanlı formlar [KlavyeDuzeni] ile
+/// sarılır: `kisa` iken çubuk `bottomNavigationBar`'dan kalkar ve aynı
+/// buton [govdede] ile kaydırılan gövdenin sonunda gösterilir.
 class KaydetCubugu extends StatelessWidget {
   const KaydetCubugu({
     super.key,
@@ -19,7 +26,26 @@ class KaydetCubugu extends StatelessWidget {
     this.ikincil,
     this.beklemeEtiketi = Metinler.kaydediliyor,
     this.ikon,
+    this.govdede = false,
   });
+
+  /// Klavye açıkken iskelete (Scaffold) kalan yükseklik bundan azsa ekran
+  /// "kısa" sayılır. Yatay iPhone SE: 375 − 200 = 175 (kısa); dikey
+  /// 320 × 568: 568 − 216 = 352 (değil).
+  static const double kisaEkranSiniri = 300;
+
+  /// [sinir], iskeleti saran `LayoutBuilder`'ın sınırıdır (sekme dalındaki
+  /// ekranda dış iskelet klavye payını zaten düşmüştür).
+  static bool kisaEkran(BuildContext context, BoxConstraints sinir) {
+    final mq = MediaQuery.of(context);
+    final klavye = mq.viewInsets.bottom;
+    final view = View.maybeOf(context);
+    final klavyeAcik =
+        klavye > 0 || (view != null && view.viewInsets.bottom > 0);
+    if (!klavyeAcik) return false;
+    final kalan = math.min(sinir.maxHeight, mq.size.height) - klavye;
+    return kalan < kisaEkranSiniri;
+  }
 
   final bool kaydediliyor;
   final VoidCallback? onPressed;
@@ -37,9 +63,40 @@ class KaydetCubugu extends StatelessWidget {
   /// "Dosya seç", "Dışa aktar").
   final IconData? ikon;
 
+  /// `true` ise çubuk değil, kaydırılan form gövdesinin sonundaki buton
+  /// biçimidir: kenarlık, zemin, klavye ve güvenli alan payı yoktur.
+  final bool govdede;
+
   @override
   Widget build(BuildContext context) {
     final renkler = Theme.of(context).colorScheme;
+    final buton = _satir(FilledButton(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(
+          Olculer.butonYuksekligi,
+        ),
+      ),
+      onPressed: kaydediliyor ? null : onPressed,
+      child: kaydediliyor
+          ? Semantics(
+              label: beklemeEtiketi,
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: renkler.onPrimary,
+                ),
+              ),
+            )
+          : _yazi(),
+    ));
+    if (govdede) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Bosluk.b6),
+        child: buton,
+      );
+    }
     return Padding(
       // Klavye açılınca çubuk klavyenin üstüne çıkar.
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -60,27 +117,7 @@ class KaydetCubugu extends StatelessWidget {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(Bosluk.b4),
-                  child: _satir(FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(
-                        Olculer.butonYuksekligi,
-                      ),
-                    ),
-                    onPressed: kaydediliyor ? null : onPressed,
-                    child: kaydediliyor
-                        ? Semantics(
-                            label: beklemeEtiketi,
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: renkler.onPrimary,
-                              ),
-                            ),
-                          )
-                        : _yazi(),
-                  )),
+                  child: buton,
                 ),
               ),
             ),
@@ -139,4 +176,19 @@ class KaydetCubugu extends StatelessWidget {
 
   /// İki buton yan yana için en az genişlik (2 × 140 + aralık).
   static const double _yanYanaEnAz = 2 * 140 + Bosluk.b4;
+}
+
+/// Yazı alanlı formların iskeletini sarar; klavye açıkken ekran kısaysa
+/// (`kisa`) "Kaydet" alt çubuktan form gövdesinin sonuna taşınır (UI-202,
+/// TASARIM 7.4).
+class KlavyeDuzeni extends StatelessWidget {
+  const KlavyeDuzeni({super.key, required this.builder});
+
+  final Widget Function(BuildContext context, bool kisa) builder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, sinir) =>
+            builder(context, KaydetCubugu.kisaEkran(context, sinir)),
+      );
 }
