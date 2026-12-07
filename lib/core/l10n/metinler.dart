@@ -1,5 +1,6 @@
 import 'package:renk_recetesi/core/foto/numune_bolgesi.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 
 /// Uygulamadaki bütün arayüz metinleri (Türkçe, "siz" dili).
 ///
@@ -1200,4 +1201,44 @@ abstract final class Metinler {
       'Pigmentler eklendiğinde burada listelenecek.';
   static const String sunucuyaUlasilamadi =
       'Sunucuya ulaşılamadı. Lütfen biraz sonra tekrar deneyin.';
+
+  // K8 bulut hataları (docs/BULUT.md 5, TASARIM 15.4)
+  static const String baglantiYok =
+      'Bağlantı yok. İnterneti kontrol edip yeniden deneyin.';
+  static const String cakisma =
+      'Bu kayıt siz düzenlerken değiştirildi. Değişikliklerinizi kaydetmek '
+      'için önce güncel hâlini yükleyin.';
+  static const String yetkiYok = 'Bu işlem için yetkiniz yok.';
+  static const String kayitGecersiz =
+      'Bilgilerden biri geçersiz. Alanları kontrol edip tekrar deneyin.';
+  static const String fotografSunucuIcinCokBuyuk =
+      'Fotoğraf çok büyük. Daha küçük bir fotoğraf seçin.';
+  static const String internetYokBaslik = 'İnternet bağlantısı yok';
+  static const String internetYokAciklama =
+      'Kayıtlar sunucuda. Bağlantınızı kontrol edip tekrar deneyin.';
+  static const String baglantiKesildi =
+      'Bağlantı kesildi. Gösterilenler güncel olmayabilir.';
+  static const String dahaFazlaYuklenemedi =
+      'Daha fazla yüklenemedi. Tekrar dene';
+  static const String kaydedilemediBaglantiYok =
+      'Kaydedilemedi: internet bağlantısı yok. Yazdıklarınız duruyor; '
+      'bağlantı gelince tekrar kaydedin.';
+  static const String kaydedilemediSunucu =
+      'Kaydedilemedi. Yazdıklarınız duruyor; lütfen tekrar deneyin.';
+  static const String guncelHaliniYukle = 'Güncel hâlini yükle';
+  static const String degisikliklerSilinsinMi =
+      'Değişiklikleriniz silinsin mi?';
+  static const String degisikliklerSilinirAciklama =
+      'Formdaki yazdıklarınız kaybolur, kaydın güncel hâli açılır.';
+  static const String kayitArtikYok = 'Bu kayıt artık yok ya da arşivlendi.';
+
+  /// Kaydetme başarısız olunca SnackBar metni (TASARIM 15.4): bağlantı ve
+  /// sunucu hatasında "yazdıklarınız duruyor"; diğer veri hatalarında
+  /// hatanın kendi metni; bilinmeyen hatada sunucu metni.
+  static String kaydetmeHatasi(Object hata) => switch (hata) {
+        BaglantiYokHatasi() => kaydedilemediBaglantiYok,
+        SunucuHatasi() => kaydedilemediSunucu,
+        VeriHatasi(:final mesaj) => mesaj,
+        _ => kaydedilemediSunucu,
+      };
 }

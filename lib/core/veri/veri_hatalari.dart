@@ -56,6 +56,32 @@ class KayitBulunamadiHatasi extends VeriHatasi {
   KayitBulunamadiHatasi() : super(Metinler.kayitBulunamadi);
 }
 
+/// İnternet yok, sunucuya ulaşılamadı ya da zaman aşımı (K8, BULUT 5).
+class BaglantiYokHatasi extends VeriHatasi {
+  BaglantiYokHatasi() : super(Metinler.baglantiYok);
+}
+
+/// Kayıt düzenlenirken başkası tarafından değiştirildi (B-211, `RR409`).
+/// Form açık kalır; kullanıcı güncel hâlini yükler (TASARIM 15.4).
+class CakismaHatasi extends VeriHatasi {
+  CakismaHatasi() : super(Metinler.cakisma);
+}
+
+/// Bu işlem için yetki yok (izleyici yazmaya çalıştı, `42501`, 401/403).
+class YetkiYokHatasi extends VeriHatasi {
+  YetkiYokHatasi() : super(Metinler.yetkiYok);
+}
+
+/// Oturum süresi doldu ve yenilenemedi; giriş ekranına dönülür.
+class OturumSonaErdiHatasi extends VeriHatasi {
+  OturumSonaErdiHatasi() : super(Metinler.oturumSonaErdi);
+}
+
+/// Sunucu hatası (beklenmeyen kod, 5xx).
+class SunucuHatasi extends VeriHatasi {
+  SunucuHatasi() : super(Metinler.sunucuyaUlasilamadi);
+}
+
 /// Koddaki Türkçe harflerin ASCII karşılıkları (B-201).
 const Map<String, String> _turkceAscii = {
   'ı': 'I',

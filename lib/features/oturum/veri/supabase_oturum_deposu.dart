@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:renk_recetesi/core/bulut/bulut_hatasi.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu.dart';
 
@@ -62,12 +63,16 @@ final class SupabaseOturumDeposu implements OturumDeposu {
 
   @override
   Future<Rol?> rolGetir(String kullaniciId) async {
-    final satir = await _istemci
-        .from('profil')
-        .select('rol')
-        .eq('kullanici_id', kullaniciId)
-        .maybeSingle();
-    return satir == null ? null : Rol.metindenOku(satir['rol']);
+    try {
+      final satir = await _istemci
+          .from('profil')
+          .select('rol')
+          .eq('kullanici_id', kullaniciId)
+          .maybeSingle();
+      return satir == null ? null : Rol.metindenOku(satir['rol']);
+    } catch (hata) {
+      throw bulutHatasi(hata);
+    }
   }
 }
 
