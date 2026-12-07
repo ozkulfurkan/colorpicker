@@ -219,20 +219,31 @@ Uint8List _txt(String metin) => Uint8List.fromList([
 
 /// Hata raporu (13.4): `dosya;satir;sutun;durum;neden`, hatalı ve atlanan
 /// bütün satırlar; 13.5 biçimi.
-Uint8List raporCsv(List<RaporSatiri> rapor) => csvYaz([
-      const ['dosya', 'satir', 'sutun', 'durum', 'neden'],
-      for (final r in rapor)
-        [
-          _m(r.dosya),
-          '${r.satir}',
-          _m(r.sutun),
-          switch (r.durum) {
-            RaporDurumu.hatali => Metinler.raporDurumHatali,
-            RaporDurumu.atlandi => Metinler.raporDurumAtlandi,
-          },
-          _m(r.neden),
-        ],
-    ]);
+Uint8List raporCsv(List<RaporSatiri> rapor) =>
+    csvYaz(_raporSatirlari(rapor).toList());
+
+/// [raporCsv]'nin parça parça hâli (UI-7): büyük raporda ekran donmaz.
+Future<Uint8List> raporCsvParcali(List<RaporSatiri> rapor) async {
+  final metin = StringBuffer();
+  await parcalarlaCalistir(csvYazAdimlari(_raporSatirlari(rapor), metin));
+  return csvBaytlari(metin);
+}
+
+Iterable<List<String>> _raporSatirlari(List<RaporSatiri> rapor) sync* {
+  yield const ['dosya', 'satir', 'sutun', 'durum', 'neden'];
+  for (final r in rapor) {
+    yield [
+      _m(r.dosya),
+      '${r.satir}',
+      _m(r.sutun),
+      switch (r.durum) {
+        RaporDurumu.hatali => Metinler.raporDurumHatali,
+        RaporDurumu.atlandi => Metinler.raporDurumAtlandi,
+      },
+      _m(r.neden),
+    ];
+  }
+}
 
 /// OKU-BENI.txt: sütunlar, zorunlular, izinli değerler (13.2, 13.5).
 /// [yedekTarihi] verilirse yedek notu eklenir (13.7).

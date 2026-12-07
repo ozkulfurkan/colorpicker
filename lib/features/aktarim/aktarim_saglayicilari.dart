@@ -109,29 +109,32 @@ final dosyaPaylasiciProvider = Provider<DosyaPaylasici>(
   (ref) => const PlatformDosyaPaylasici(),
 );
 
-/// Dosyaları okuyup doğrular (ağır iş). Varsayılan `compute` ile ayrı
-/// isolate'te (web'de aynı iş parçacığında; TASARIM 13.3); testlerde
-/// [onIzlemeHazirla] doğrudan verilir.
+/// Dosyaları okuyup doğrular (ağır iş). iOS'ta `compute` ile ayrı
+/// isolate'te; web'de `compute` aynı iş parçacığında çalışacağından iş
+/// parça parça yapılır ve ekran arada çizilir (TASARIM 13.3, UI-7).
+/// Testlerde [onIzlemeHazirla] doğrudan verilir.
 typedef OnIzlemeHazirlayici = Future<OnIzleme> Function(
   List<SecilenDosya> dosyalar,
   MevcutKayitlar mevcut,
   DateTime simdi,
 );
 
-/// Aynı iş parçacığında ön izleme (testler ve isolate'in içi).
+/// Aynı iş parçacığında, parça parça ön izleme (web ve testler).
 Future<OnIzleme> onIzlemeHazirla(
   List<SecilenDosya> dosyalar,
   MevcutKayitlar mevcut,
   DateTime simdi,
 ) async =>
-    dogrula(dosyalariOku(dosyalar), mevcut, simdi: simdi);
+    dogrulaParcali(await dosyalariOkuParcali(dosyalar), mevcut, simdi: simdi);
 
 OnIzleme _isolateOnIzleme((List<SecilenDosya>, MevcutKayitlar, DateTime) g) =>
     dogrula(dosyalariOku(g.$1), g.$2, simdi: g.$3);
 
 final onIzlemeHazirlayiciProvider = Provider<OnIzlemeHazirlayici>(
-  (ref) => (dosyalar, mevcut, simdi) =>
-      compute(_isolateOnIzleme, (dosyalar, mevcut, simdi)),
+  (ref) => kIsWeb
+      ? onIzlemeHazirla
+      : (dosyalar, mevcut, simdi) =>
+          compute(_isolateOnIzleme, (dosyalar, mevcut, simdi)),
 );
 
 /// Yedek ZIP'ini hazırlar (13.7: isolate'te). Testlerde senkron.

@@ -239,12 +239,27 @@ const Set<int> _formulBaslangici = {0x3D, 0x2B, 0x2D, 0x40, 0x09, 0x0D};
 /// (formül koruması, sayı biçimi) çağıranın işidir.
 Uint8List csvYaz(List<List<String>> satirlar) {
   final metin = StringBuffer();
+  for (final _ in csvYazAdimlari(satirlar, metin)) {}
+  return csvBaytlari(metin);
+}
+
+/// [csvYaz]'ın parça parça hâli (UI-7): satırları [metin]'e yazar, her
+/// 1000 satırda bir ara verir. Sonra [csvBaytlari].
+Iterable<void> csvYazAdimlari(
+  Iterable<List<String>> satirlar,
+  StringBuffer metin,
+) sync* {
+  var i = 0;
   for (final satir in satirlar) {
     metin.write(satir.map(_hucreYaz).join(';'));
     metin.write('\r\n');
+    if (++i % 1000 == 0) yield null;
   }
-  return Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode('$metin')]);
 }
+
+/// UTF-8 BOM + [metin].
+Uint8List csvBaytlari(StringBuffer metin) =>
+    Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode('$metin')]);
 
 String _hucreYaz(String hucre) {
   if (hucre.contains(RegExp('[;"\r\n]'))) {

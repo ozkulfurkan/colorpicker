@@ -51,7 +51,8 @@ class DriftAktarimDeposu implements AktarimDeposu {
     final zaman = milisaniyeyeKirp(an);
     return _db.transaction(() async {
       final mevcut = await mevcutKayitlar();
-      final plan = dogrula(veri, mevcut, simdi: an).plan;
+      // Parça parça: web'de ekran ekleme sırasında donmaz (UI-7).
+      final plan = (await dogrulaParcali(veri, mevcut, simdi: an)).plan;
       if (plan.bos) return const EklemeSonucu();
 
       final bazId = {

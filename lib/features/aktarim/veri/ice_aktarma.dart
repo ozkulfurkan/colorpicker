@@ -80,10 +80,37 @@ final class OkunanVeri {
 /// ZIP ayracı: "yedek.zip › receteler.csv".
 const String zipAyraci = ' › ';
 
+/// Bir işin parçaları arasında olay döngüsüne söz verir (UI-7): web'de
+/// `compute` ana iş parçacığında çalışır; ekran parçalar arasında çizilir.
+Future<void> parcalarlaCalistir(Iterable<void> adimlar) async {
+  for (final _ in adimlar) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+/// Bir parçadaki satır sayısı (UI-7).
+const int _parcaSatiri = 500;
+
 /// Seçilen dosyaları okur: ZIP'ler açılır, her CSV ayrıştırılır, türü
 /// başlıktan tanınır (13.5.1). Aynı türden ikinci dosya okunmaz.
 /// Dosya düzeyi hatalar [OkunanDosya.hata] olur; istisna atmaz.
 OkunanVeri dosyalariOku(List<SecilenDosya> secilenler) {
+  final sonuc = <OkunanDosya>[];
+  for (final _ in _dosyalariOkuAdimlari(secilenler, sonuc)) {}
+  return OkunanVeri(sonuc);
+}
+
+/// [dosyalariOku]'nun parça parça hâli: her dosyadan sonra ara verir.
+Future<OkunanVeri> dosyalariOkuParcali(List<SecilenDosya> secilenler) async {
+  final sonuc = <OkunanDosya>[];
+  await parcalarlaCalistir(_dosyalariOkuAdimlari(secilenler, sonuc));
+  return OkunanVeri(sonuc);
+}
+
+Iterable<void> _dosyalariOkuAdimlari(
+  List<SecilenDosya> secilenler,
+  List<OkunanDosya> sonuc,
+) sync* {
   final ham = <(String, Uint8List?, String?)>[];
   for (final s in secilenler) {
     final ad = metinTemizle(s.ad);
@@ -104,18 +131,19 @@ OkunanVeri dosyalariOku(List<SecilenDosya> secilenler) {
       } on CsvOkumaHatasi catch (h) {
         ham.add((ad, null, h.neden));
       }
+      yield null;
     } else {
       ham.add((ad, s.bayt, null));
     }
   }
   final gorulen = <DosyaTuru>{};
-  final sonuc = <OkunanDosya>[];
   for (final (ad, bayt, hata) in ham) {
     if (hata != null || bayt == null) {
       sonuc.add(OkunanDosya(ad: ad, hata: hata ?? Metinler.csvOkunamadi));
       continue;
     }
     final dosya = _csvDosyasiOku(ad, bayt);
+    yield null;
     final tur = dosya.tur;
     if (dosya.okundu && tur != null && !gorulen.add(tur)) {
       sonuc.add(
@@ -130,7 +158,6 @@ OkunanVeri dosyalariOku(List<SecilenDosya> secilenler) {
     }
     sonuc.add(dosya);
   }
-  return OkunanVeri(sonuc);
 }
 
 OkunanDosya _csvDosyasiOku(String ad, Uint8List bayt) {
@@ -375,7 +402,20 @@ OnIzleme dogrula(
   required DateTime simdi,
 }) {
   final d = _Dogrulayici(veri, mevcut, simdi);
-  return d.calistir();
+  for (final _ in d.adimlar()) {}
+  return d.sonuc();
+}
+
+/// [dogrula]'nın parça parça hâli (UI-7): her [_parcaSatiri] satırda olay
+/// döngüsüne söz verir; sonuç [dogrula] ile aynıdır.
+Future<OnIzleme> dogrulaParcali(
+  OkunanVeri veri,
+  MevcutKayitlar mevcut, {
+  required DateTime simdi,
+}) async {
+  final d = _Dogrulayici(veri, mevcut, simdi);
+  await parcalarlaCalistir(d.adimlar());
+  return d.sonuc();
 }
 
 class _Dogrulayici {
@@ -393,19 +433,38 @@ class _Dogrulayici {
   final Map<String, PlanBaz> _planBaz = {};
   final Map<String, PlanPigment> _planPigment = {};
   final Map<String, (PlanRecete, int)> _planRecete = {};
+  final List<_Kalem> _kalemler = [];
+  var _satirSayaci = 0;
 
-  OnIzleme calistir() {
+  /// Her [_parcaSatiri] satırda bir `true` (parça sonu).
+  bool get _parcaBitti => ++_satirSayaci % _parcaSatiri == 0;
+
+  late final _pigmentDosyasi = veri.dosya(DosyaTuru.pigmentler);
+  late final _bazDosyasi = veri.dosya(DosyaTuru.bazMalzemeler);
+  late final _receteDosyasi = veri.dosya(DosyaTuru.receteler);
+  late final _kalemDosyasi = veri.dosya(DosyaTuru.recetePigmentleri);
+
+  /// Doğrulama adımları; her öğe bir parçanın sonudur.
+  Iterable<void> adimlar() sync* {
+    final pigmentDosyasi = _pigmentDosyasi;
+    final bazDosyasi = _bazDosyasi;
+    final receteDosyasi = _receteDosyasi;
+    final kalemDosyasi = _kalemDosyasi;
+    if (pigmentDosyasi != null) yield* _pigmentleriOku(pigmentDosyasi);
+    if (bazDosyasi != null) yield* _bazlariOku(bazDosyasi);
+    if (receteDosyasi != null) yield* _receteleriOku(receteDosyasi);
+    if (kalemDosyasi != null) yield* _kalemleriOku(kalemDosyasi);
+    _kalemHatalariniYay(_kalemler, kalemDosyasi?.ad ?? '');
+  }
+
+  /// [adimlar] bittikten sonra sonuç.
+  OnIzleme sonuc() {
     final ozet = <DosyaTuru, TurOzeti>{};
-    final pigmentDosyasi = veri.dosya(DosyaTuru.pigmentler);
-    final bazDosyasi = veri.dosya(DosyaTuru.bazMalzemeler);
-    final receteDosyasi = veri.dosya(DosyaTuru.receteler);
-    final kalemDosyasi = veri.dosya(DosyaTuru.recetePigmentleri);
-    if (pigmentDosyasi != null) _pigmentleriOku(pigmentDosyasi);
-    if (bazDosyasi != null) _bazlariOku(bazDosyasi);
-    if (receteDosyasi != null) _receteleriOku(receteDosyasi);
-    final kalemler =
-        kalemDosyasi == null ? const <_Kalem>[] : _kalemleriOku(kalemDosyasi);
-    _kalemHatalariniYay(kalemler, kalemDosyasi?.ad ?? '');
+    final pigmentDosyasi = _pigmentDosyasi;
+    final bazDosyasi = _bazDosyasi;
+    final receteDosyasi = _receteDosyasi;
+    final kalemDosyasi = _kalemDosyasi;
+    final kalemler = _kalemler;
 
     if (pigmentDosyasi != null) {
       ozet[DosyaTuru.pigmentler] = _say(DosyaTuru.pigmentler);
@@ -485,14 +544,15 @@ class _Dogrulayici {
   /// Ortak satır akışı: kod okunur; uygulamada varsa atlanır; dosyada
   /// tekrar ediyorsa hata; [alanlar] satırın diğer alanlarını okur ve
   /// geçerliyse plana ekler (`true`). Her satır özete bir kez girer.
-  void _kodluSatirlar(
+  Iterable<void> _kodluSatirlar(
     OkunanDosya dosya,
     Map<String, MevcutKayit> uygulamada,
     Map<String, _KodBilgisi> harita,
     bool Function(_Satir satir, String kod) alanlar,
-  ) {
+  ) sync* {
     final liste = _satirlar.putIfAbsent(dosya.tur!, () => []);
     for (final csv in dosya.tablo!.satirlar) {
+      if (_parcaBitti) yield null;
       final satir = _Satir(this, dosya, csv);
       final kod = satir.kod(Sutun.kod);
       if (kod != null && uygulamada.containsKey(kod)) {
@@ -517,160 +577,157 @@ class _Dogrulayici {
     }
   }
 
-  void _pigmentleriOku(OkunanDosya dosya) {
-    _kodluSatirlar(dosya, mevcut.pigmentler, _pigmentler, (s, kod) {
-      final ad =
-          s.metin(Sutun.ad, zorunlu: true, enCok: GirdiSinirlari.adEnCok);
-      final aile = s.liste(
-        Sutun.renkAilesi,
-        RenkAilesi.values,
-        Metinler.renkAilesiAdi,
-        zorunlu: true,
-      );
-      final tip = s.liste(
-        Sutun.tip,
-        PigmentTipi.values,
-        Metinler.pigmentTipiAdi,
-        zorunlu: true,
-      );
-      final tedarikci = s.metin(
-        Sutun.tedarikci,
-        enCok: GirdiSinirlari.tedarikciEnCok,
-      );
-      final fiyat = s.sayi(
-        Sutun.kgFiyati,
-        ondalik: GirdiSinirlari.kgFiyatiOndalikEnCok,
-        alt: 0,
-        ust: GirdiSinirlari.kgFiyatiEnCok,
-        ornek: '125,50',
-      );
-      final stokta = s.evetHayir(Sutun.stokta, varsayilan: true);
-      final isi = s.tamSayi(
-        Sutun.isiDayanimiC,
-        alt: GirdiSinirlari.isiEnAz,
-        ust: GirdiSinirlari.isiEnCok,
-        ornek: '220',
-      );
-      final notlar = s.metin(
-        Sutun.notlar,
-        enCok: GirdiSinirlari.notlarEnCok,
-        satirli: true,
-      );
-      final arsiv = s.evetHayir(Sutun.arsivlendi, varsayilan: false);
-      if (s.hatali || kod.isEmpty) return false;
-      final girdi = s.normallestir(
-        () => PigmentGirdisi(
-          kod: kod,
-          ad: ad!,
-          renkAilesi: aile!,
-          tip: tip!,
-          tedarikci: tedarikci,
-          kgFiyati: fiyat,
-          stokta: stokta!,
-          isiDayanimiC: isi,
-          notlar: notlar,
-        ).normallestir(),
-      );
-      if (girdi == null) return false;
-      _planPigment[kod] = PlanPigment(girdi, arsiv: arsiv!);
-      return true;
-    });
-  }
+  Iterable<void> _pigmentleriOku(OkunanDosya dosya) =>
+      _kodluSatirlar(dosya, mevcut.pigmentler, _pigmentler, (s, kod) {
+        final ad =
+            s.metin(Sutun.ad, zorunlu: true, enCok: GirdiSinirlari.adEnCok);
+        final aile = s.liste(
+          Sutun.renkAilesi,
+          RenkAilesi.values,
+          Metinler.renkAilesiAdi,
+          zorunlu: true,
+        );
+        final tip = s.liste(
+          Sutun.tip,
+          PigmentTipi.values,
+          Metinler.pigmentTipiAdi,
+          zorunlu: true,
+        );
+        final tedarikci = s.metin(
+          Sutun.tedarikci,
+          enCok: GirdiSinirlari.tedarikciEnCok,
+        );
+        final fiyat = s.sayi(
+          Sutun.kgFiyati,
+          ondalik: GirdiSinirlari.kgFiyatiOndalikEnCok,
+          alt: 0,
+          ust: GirdiSinirlari.kgFiyatiEnCok,
+          ornek: '125,50',
+        );
+        final stokta = s.evetHayir(Sutun.stokta, varsayilan: true);
+        final isi = s.tamSayi(
+          Sutun.isiDayanimiC,
+          alt: GirdiSinirlari.isiEnAz,
+          ust: GirdiSinirlari.isiEnCok,
+          ornek: '220',
+        );
+        final notlar = s.metin(
+          Sutun.notlar,
+          enCok: GirdiSinirlari.notlarEnCok,
+          satirli: true,
+        );
+        final arsiv = s.evetHayir(Sutun.arsivlendi, varsayilan: false);
+        if (s.hatali || kod.isEmpty) return false;
+        final girdi = s.normallestir(
+          () => PigmentGirdisi(
+            kod: kod,
+            ad: ad!,
+            renkAilesi: aile!,
+            tip: tip!,
+            tedarikci: tedarikci,
+            kgFiyati: fiyat,
+            stokta: stokta!,
+            isiDayanimiC: isi,
+            notlar: notlar,
+          ).normallestir(),
+        );
+        if (girdi == null) return false;
+        _planPigment[kod] = PlanPigment(girdi, arsiv: arsiv!);
+        return true;
+      });
 
-  void _bazlariOku(OkunanDosya dosya) {
-    _kodluSatirlar(dosya, mevcut.bazlar, _bazlar, (s, kod) {
-      final ad =
-          s.metin(Sutun.ad, zorunlu: true, enCok: GirdiSinirlari.adEnCok);
-      final tip = s.liste(
-        Sutun.tip,
-        BazMalzemeTipi.values,
-        Metinler.bazMalzemeTipiAdi,
-        zorunlu: true,
-      );
-      final notlar = s.metin(
-        Sutun.notlar,
-        enCok: GirdiSinirlari.notlarEnCok,
-        satirli: true,
-      );
-      final arsiv = s.evetHayir(Sutun.arsivlendi, varsayilan: false);
-      if (s.hatali || kod.isEmpty) return false;
-      final girdi = s.normallestir(
-        () => BazMalzemeGirdisi(
-          kod: kod,
-          ad: ad!,
-          tip: tip!,
-          notlar: notlar,
-        ).normallestir(),
-      );
-      if (girdi == null) return false;
-      _planBaz[kod] = PlanBaz(girdi, arsiv: arsiv!);
-      return true;
-    });
-  }
+  Iterable<void> _bazlariOku(OkunanDosya dosya) =>
+      _kodluSatirlar(dosya, mevcut.bazlar, _bazlar, (s, kod) {
+        final ad =
+            s.metin(Sutun.ad, zorunlu: true, enCok: GirdiSinirlari.adEnCok);
+        final tip = s.liste(
+          Sutun.tip,
+          BazMalzemeTipi.values,
+          Metinler.bazMalzemeTipiAdi,
+          zorunlu: true,
+        );
+        final notlar = s.metin(
+          Sutun.notlar,
+          enCok: GirdiSinirlari.notlarEnCok,
+          satirli: true,
+        );
+        final arsiv = s.evetHayir(Sutun.arsivlendi, varsayilan: false);
+        if (s.hatali || kod.isEmpty) return false;
+        final girdi = s.normallestir(
+          () => BazMalzemeGirdisi(
+            kod: kod,
+            ad: ad!,
+            tip: tip!,
+            notlar: notlar,
+          ).normallestir(),
+        );
+        if (girdi == null) return false;
+        _planBaz[kod] = PlanBaz(girdi, arsiv: arsiv!);
+        return true;
+      });
 
-  void _receteleriOku(OkunanDosya dosya) {
-    _kodluSatirlar(dosya, mevcut.receteler, _receteler, (s, kod) {
-      final renkAdi = s.metin(
-        Sutun.renkAdi,
-        zorunlu: true,
-        enCok: GirdiSinirlari.renkAdiEnCok,
-      );
-      final aile = s.liste(
-        Sutun.renkAilesi,
-        RenkAilesi.values,
-        Metinler.renkAilesiAdi,
-        zorunlu: true,
-      );
-      final bazKod = s.kod(Sutun.bazKod);
-      if (bazKod != null) _bazDenetle(s, bazKod);
-      final durum = s.liste(
-        Sutun.durum,
-        ReceteDurumu.values,
-        Metinler.receteDurumuAdi,
-        zorunlu: false,
-        varsayilan: ReceteDurumu.deneme,
-      );
-      final musteri = s.metin(
-        Sutun.musteri,
-        enCok: GirdiSinirlari.musteriEnCok,
-      );
-      final tarih = s.tarih(Sutun.tarih);
-      final kalinlik = s.sayi(
-        Sutun.numuneKalinligiMm,
-        ondalik: GirdiSinirlari.numuneKalinligiOndalikEnCok,
-        alt: 0,
-        ust: GirdiSinirlari.numuneKalinligiEnCok,
-        altHaric: true,
-        ornek: '2,5',
-      );
-      final notlar = s.metin(
-        Sutun.notlar,
-        enCok: GirdiSinirlari.notlarEnCok,
-        satirli: true,
-      );
-      final arsiv = s.evetHayir(Sutun.arsivlendi, varsayilan: false);
-      if (s.hatali || kod.isEmpty) return false;
-      final girdi = s.normallestir(
-        () => ReceteGirdisi(
-          kod: kod,
-          renkAdi: renkAdi!,
-          renkAilesi: aile!,
-          bazMalzemeId: '',
-          numuneKalinligiMm: kalinlik,
-          durum: durum!,
-          musteri: musteri,
-          tarih: tarih,
-          notlar: notlar,
-        ).normallestir(),
-      );
-      if (girdi == null) return false;
-      _planRecete[kod] = (
-        PlanRecete(girdi, bazKod: bazKod!, arsiv: arsiv!, kalemler: const []),
-        s.csv.satirNo,
-      );
-      return true;
-    });
-  }
+  Iterable<void> _receteleriOku(OkunanDosya dosya) =>
+      _kodluSatirlar(dosya, mevcut.receteler, _receteler, (s, kod) {
+        final renkAdi = s.metin(
+          Sutun.renkAdi,
+          zorunlu: true,
+          enCok: GirdiSinirlari.renkAdiEnCok,
+        );
+        final aile = s.liste(
+          Sutun.renkAilesi,
+          RenkAilesi.values,
+          Metinler.renkAilesiAdi,
+          zorunlu: true,
+        );
+        final bazKod = s.kod(Sutun.bazKod);
+        if (bazKod != null) _bazDenetle(s, bazKod);
+        final durum = s.liste(
+          Sutun.durum,
+          ReceteDurumu.values,
+          Metinler.receteDurumuAdi,
+          zorunlu: false,
+          varsayilan: ReceteDurumu.deneme,
+        );
+        final musteri = s.metin(
+          Sutun.musteri,
+          enCok: GirdiSinirlari.musteriEnCok,
+        );
+        final tarih = s.tarih(Sutun.tarih);
+        final kalinlik = s.sayi(
+          Sutun.numuneKalinligiMm,
+          ondalik: GirdiSinirlari.numuneKalinligiOndalikEnCok,
+          alt: 0,
+          ust: GirdiSinirlari.numuneKalinligiEnCok,
+          altHaric: true,
+          ornek: '2,5',
+        );
+        final notlar = s.metin(
+          Sutun.notlar,
+          enCok: GirdiSinirlari.notlarEnCok,
+          satirli: true,
+        );
+        final arsiv = s.evetHayir(Sutun.arsivlendi, varsayilan: false);
+        if (s.hatali || kod.isEmpty) return false;
+        final girdi = s.normallestir(
+          () => ReceteGirdisi(
+            kod: kod,
+            renkAdi: renkAdi!,
+            renkAilesi: aile!,
+            bazMalzemeId: '',
+            numuneKalinligiMm: kalinlik,
+            durum: durum!,
+            musteri: musteri,
+            tarih: tarih,
+            notlar: notlar,
+          ).normallestir(),
+        );
+        if (girdi == null) return false;
+        _planRecete[kod] = (
+          PlanRecete(girdi, bazKod: bazKod!, arsiv: arsiv!, kalemler: const []),
+          s.csv.satirNo,
+        );
+        return true;
+      });
 
   /// Baz: önce uygulamada (arşivliyse hata), sonra bu içe aktarmadaki
   /// baz malzemeler dosyasında.
@@ -688,11 +745,12 @@ class _Dogrulayici {
     }
   }
 
-  List<_Kalem> _kalemleriOku(OkunanDosya dosya) {
-    final kalemler = <_Kalem>[];
+  Iterable<void> _kalemleriOku(OkunanDosya dosya) sync* {
+    final kalemler = _kalemler;
     // Reçete kodu → (pigment kodu → ilk satır).
     final gorulen = <String, Map<String, int>>{};
     for (final csv in dosya.tablo!.satirlar) {
+      if (_parcaBitti) yield null;
       final s = _Satir(this, dosya, csv);
       final receteKod = s.kod(Sutun.receteKod);
       final kalem = _Kalem(csv.satirNo, receteKod);
@@ -754,7 +812,6 @@ class _Dogrulayici {
       kalem.durum =
           s.hatali || kalem.receteHatali ? _Durum.hatali : _Durum.eklenecek;
     }
-    return kalemler;
   }
 
   /// Karar 3: kalemi hatalı reçete hatalı olur; hatalı reçetenin (kendisi

@@ -362,6 +362,44 @@ void main() {
       expect(o.plan.kalemSayisi, 2 * n);
     });
 
+    test('parça parça doğrulama aynı sonucu verir ve ara verir (UI-7)',
+        () async {
+      final secilen = [
+        _d(
+            'p.csv',
+            [
+              _pigmentBaslik,
+              for (var i = 0; i < 1200; i++)
+                'P$i;Ad;Beyaz;Toz;;${i % 7 == 0 ? 'x' : '1'};;;;',
+            ].join('\n')),
+        _d(
+            'r.csv',
+            [
+              _receteBaslik,
+              for (var i = 0; i < 700; i++) 'R$i;A;Bej;TPR;;;;;;',
+            ].join('\n')),
+        _d(
+            'k.csv',
+            [
+              _kalemBaslik,
+              for (var i = 0; i < 700; i++) 'R$i;P${i + 1};1',
+            ].join('\n')),
+      ];
+      final esz = _on(secilen);
+      final veri = await dosyalariOkuParcali(secilen);
+      var bitti = false;
+      final gelecek = dogrulaParcali(veri, _bosUygulama, simdi: _simdi)
+        ..then((_) => bitti = true);
+      await Future<void>.delayed(Duration.zero);
+      expect(bitti, isFalse, reason: 'ilk parçadan sonra ara vermeli');
+      final parcali = await gelecek;
+      expect(_hatalar(parcali), _hatalar(esz));
+      expect(parcali.plan.kayitSayisi, esz.plan.kayitSayisi);
+      expect(parcali.ozet[DosyaTuru.recetePigmentleri]!.hatali,
+          esz.ozet[DosyaTuru.recetePigmentleri]!.hatali);
+      expect(await raporCsvParcali(parcali.rapor), raporCsv(esz.rapor));
+    });
+
     test('satır sınırına yakın dosya makul sürede doğrulanır', () {
       final satirlar = [
         for (var i = 0; i < 20000; i++) 'P$i;Ad $i;Beyaz;Toz;;1,5;;;;',
