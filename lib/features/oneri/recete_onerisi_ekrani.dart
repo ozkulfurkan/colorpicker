@@ -233,6 +233,7 @@ class _OneriGovdesi extends StatelessWidget {
     final kalemler = oneri.kalemler;
     final arsivliVar = kalemler.any((k) => k.pigment.arsivlendi);
     final kaynaklar = oneri.agirlikliKaynaklar;
+    final yuzdeler = oneri.kaynakYuzdeleri;
 
     Widget kenarli(Widget w) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
@@ -340,6 +341,7 @@ class _OneriGovdesi extends StatelessWidget {
           KaynakSatiri(
             key: ValueKey(kaynaklar[i].detay.recete.id),
             kaynak: kaynaklar[i],
+            yuzde: yuzdeler[i],
             onTap: () => TekGezinme.push<Object?>(
               context,
               Yollar.renkBulOneriReceteDetay(kaynaklar[i].detay.recete.id),

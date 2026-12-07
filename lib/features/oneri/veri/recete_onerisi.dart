@@ -196,6 +196,12 @@ final class ReceteOnerisi extends OneriSonucu {
           if (k.agirlik > 0) k
       ];
 
+  /// [agirlikliKaynaklar]'ın tam sayı yüzdeleri (aynı sırayla), toplamı
+  /// 100 ([yuzdeleriDagit]). Ekran ve notlar bunu kullanır; 0 çıkan satır
+  /// "< %1" yazılır (ağırlığı 0'dan büyüktür).
+  List<int> get kaynakYuzdeleri =>
+      yuzdeleriDagit([for (final k in agirlikliKaynaklar) k.agirlik]);
+
   /// Arşivli olduğu için forma aktarılmayan kalemler (notlara yazılır).
   List<OneriKalemi> get arsivliCikarilan => [
         for (final k in kalemler)
@@ -349,6 +355,34 @@ OneriGuveni oneriGuveni({
   return hedefDuzeltmesiz && guven == OneriGuveni.iyi
       ? OneriGuveni.orta
       : guven;
+}
+
+/// Ağırlıkları (≥ 0) toplamı tam 100 olan tam sayı yüzdelere dağıtır: en
+/// büyük kalan (Hamilton) yöntemi (backend-3). Her biri önce aşağı
+/// yuvarlanır; eksik kalan birimler kesir kısmı en büyük olanlara birer
+/// birer verilir. Kesirler eşitse (1e-9 içinde) listede önce gelen alır
+/// (kaynaklar ağırlık azalan sıradadır). Toplam ağırlık 0 ya da liste boşsa
+/// hepsi 0. Ağırlığı 0'dan büyük olup 0 alan satır ekranda "< %1" yazılır;
+/// toplam kuralı yalnız bu satırlar için esner (gösterilen sayıların
+/// toplamı yine 100'dür).
+List<int> yuzdeleriDagit(List<double> agirliklar) {
+  final toplam = agirliklar.fold<double>(0, (t, w) => t + w);
+  if (agirliklar.isEmpty || !(toplam > 0) || !toplam.isFinite) {
+    return List<int>.filled(agirliklar.length, 0);
+  }
+  final ham = [for (final w in agirliklar) w / toplam * 100];
+  final tam = [for (final h in ham) h.floor()];
+  var kalan = 100 - tam.fold<int>(0, (t, x) => t + x);
+  final sira = List<int>.generate(ham.length, (i) => i)
+    ..sort((x, y) {
+      final kx = ham[x] - tam[x], ky = ham[y] - tam[y];
+      if ((kx - ky).abs() > 1e-9) return ky.compareTo(kx);
+      return x.compareTo(y);
+    });
+  for (var i = 0; kalan > 0 && i < sira.length; i++, kalan--) {
+    tam[sira[i]]++;
+  }
+  return tam;
 }
 
 /// Baz malzeme kimliği → o bazdaki uygun aday reçete sayısı (baz seçimi

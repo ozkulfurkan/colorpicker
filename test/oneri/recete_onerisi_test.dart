@@ -406,6 +406,47 @@ void main() {
     });
   });
 
+  group('kaynak yüzdeleri (en büyük kalan, backend-3)', () {
+    test('0,995 / 0,005 → 100 / 0 (ikincisi "< %1" gösterilir)', () {
+      expect(yuzdeleriDagit([0.995, 0.005]), [100, 0]);
+    });
+
+    test('üç eşit 1/3 → 34 / 33 / 33 (eşitlikte önce gelen)', () {
+      expect(yuzdeleriDagit([1 / 3, 1 / 3, 1 / 3]), [34, 33, 33]);
+    });
+
+    test('yuvarlama toplamı 100 dışına çıkarmaz', () {
+      // Eski yöntem: 99,5 → 100 ve 0,5 → 1 (toplam 101).
+      expect(yuzdeleriDagit([0.985, 0.015]), [99, 1]);
+      expect(yuzdeleriDagit([0.5, 0.5]), [50, 50]);
+      expect(yuzdeleriDagit([0.454, 0.273, 0.273]), [46, 27, 27]);
+      expect(yuzdeleriDagit([]), isEmpty);
+      expect(yuzdeleriDagit([0, 0]), [0, 0]);
+      expect(yuzdeleriDagit([1]), [100]);
+      final rastgele = math.Random(7);
+      for (var t = 0; t < 200; t++) {
+        final w = [
+          for (var i = 0; i < 2 + rastgele.nextInt(7); i++)
+            rastgele.nextDouble()
+        ];
+        final y = yuzdeleriDagit(w);
+        expect(y.fold<int>(0, (a, b) => a + b), 100);
+        expect(y.every((x) => x >= 0), isTrue);
+      }
+    });
+
+    test('ReceteOnerisi.kaynakYuzdeleri ağırlıklı kaynaklar sırasıyla', () {
+      final arsiv = _Arsiv()
+        ..ekle('R1', const Lab(30, 0, 0), kalemler: {p1: 1})
+        ..ekle('R2', const Lab(80, 0, 0), kalemler: {p2: 1});
+      final hedef =
+          _karisim([(0.5, const Lab(30, 0, 0)), (0.5, const Lab(80, 0, 0))]);
+      final o = arsiv.oner(hedef) as ReceteOnerisi;
+      expect(o.kaynakYuzdeleri, [50, 50]);
+      expect(o.kaynakYuzdeleri, hasLength(o.agirlikliKaynaklar.length));
+    });
+  });
+
   group('aday süzgeci', () {
     test('2 adaydan azsa yetersiz veri ve sayı', () {
       final arsiv = _Arsiv()..ekle('R1', _kirmizi, kalemler: {p1: 1});

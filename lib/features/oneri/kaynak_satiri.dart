@@ -4,7 +4,6 @@ import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
-import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/oneri/veri/recete_onerisi.dart';
 import 'package:renk_recetesi/features/renk_bul/sonuc_satiri.dart';
 
@@ -15,9 +14,17 @@ const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 /// da büyük yazıda (≥ 1,5×) yüzde ikinci satıra iner
 /// ("%45 · R014 · ΔE 2,3"). `chevron_right` yok (11.4 ile aynı).
 class KaynakSatiri extends StatelessWidget {
-  const KaynakSatiri({super.key, required this.kaynak, required this.onTap});
+  const KaynakSatiri({
+    super.key,
+    required this.kaynak,
+    required this.yuzde,
+    required this.onTap,
+  });
 
   final OneriKaynagi kaynak;
+
+  /// Tam sayı yüzde ([ReceteOnerisi.kaynakYuzdeleri]; toplam 100).
+  final int yuzde;
   final VoidCallback onTap;
 
   @override
@@ -26,7 +33,6 @@ class KaynakSatiri extends StatelessWidget {
     final renkler = tema.colorScheme;
     final recete = kaynak.detay.recete;
     final d = deltaESayisi(kaynak.deltaE);
-    final yuzde = agirlikYuzdesi(kaynak.agirlik);
     final yuzdeMetni = Metinler.yuzde(yuzde);
     final ikincil = tema.textTheme.bodySmall?.copyWith(
       color: renkler.onSurfaceVariant,

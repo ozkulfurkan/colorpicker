@@ -107,9 +107,6 @@ String guvenAciklamasi(OneriGuveni g) => switch (g) {
       OneriGuveni.dusuk => Metinler.guvenDusukAciklama,
     };
 
-/// Ağırlık (0–1) → yüzde (0–100).
-double agirlikYuzdesi(double agirlik) => agirlik * 100;
-
 /// Önerili formun notları (TASARIM 12.4): beş satırlık kalıp; en çok
 /// [GirdiSinirlari.notlarEnCok] karakter.
 String oneriNotuOlustur(
@@ -126,6 +123,8 @@ String oneriNotuOlustur(
           ZeminTuru.gri => Metinler.griZemineGoreDuzeltildi,
           null => Metinler.duzeltmesiz,
         }.toLowerCase()}';
+  final yuzdeler = oneri.kaynakYuzdeleri;
+  final kaynaklar = oneri.agirlikliKaynaklar;
   final metin = Metinler.oneriNotu(
     tarih: tarih,
     hedefLab: fotoLabYaz(arama.lab),
@@ -135,9 +134,8 @@ String oneriNotuOlustur(
     guvenDuzeyi: guvenSozcugu(oneri.guven),
     disDeger: oneri.disDeger,
     kaynaklar: [
-      for (final k in oneri.agirlikliKaynaklar)
-        '${k.detay.recete.kod} '
-            '${Metinler.yuzde(agirlikYuzdesi(k.agirlik))}',
+      for (var i = 0; i < kaynaklar.length; i++)
+        '${kaynaklar[i].detay.recete.kod} ${Metinler.yuzde(yuzdeler[i])}',
     ],
     arsivliler: [
       for (final k in oneri.arsivliCikarilan)

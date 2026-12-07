@@ -802,19 +802,18 @@ abstract final class Metinler {
   static const String kaynakRecetelerAciklama =
       'Öneri bu reçetelerin karışımıdır.';
 
-  /// Ağırlık yüzdesi ([p] 0–100): "%45"; 0 < p < 0,5 → "< %1".
-  static String yuzde(double p) =>
-      p > 0 && p < 0.5 ? '< %1' : '%${p.round()}';
+  /// Kaynak yüzdesi ([p] tam sayı, `yuzdeleriDagit` ile; yalnız ağırlığı
+  /// 0'dan büyük kaynaklar gösterilir): "%45"; 0 → "< %1".
+  static String yuzde(int p) => p == 0 ? '< %1' : '%$p';
 
   /// Ekran okuyucu: "yüzde 45", "yüzde birden az".
-  static String yuzdeEtiketi(double p) =>
-      p > 0 && p < 0.5 ? 'yüzde birden az' : 'yüzde ${p.round()}';
+  static String yuzdeEtiketi(int p) => p == 0 ? 'yüzde birden az' : 'yüzde $p';
 
   /// Kaynak satırının ekran okuyucu etiketi (TASARIM 12.6).
   static String kaynakSatiriEtiketi(
     String renkAdi,
     String kod,
-    double yuzdeDegeri,
+    int yuzdeDegeri,
     String deltaE,
   ) =>
       '$renkAdi, $kod, ${yuzdeEtiketi(yuzdeDegeri)}, ${deltaEEtiketi(deltaE)}';

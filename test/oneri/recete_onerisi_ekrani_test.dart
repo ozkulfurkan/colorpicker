@@ -994,12 +994,95 @@ void main() {
 
   group('Notlar ve biçim (birim)', () {
     test('yüzde: tam sayı, yüzde işareti önde, %1 altı', () {
-      expect(Metinler.yuzde(45.4), '%45');
-      expect(Metinler.yuzde(45.5), '%46');
-      expect(Metinler.yuzde(0.3), '< %1');
-      expect(Metinler.yuzde(0.5), '%1');
-      expect(Metinler.yuzdeEtiketi(0.2), 'yüzde birden az');
+      expect(Metinler.yuzde(45), '%45');
+      expect(Metinler.yuzde(1), '%1');
+      expect(Metinler.yuzde(0), '< %1');
+      expect(Metinler.yuzdeEtiketi(0), 'yüzde birden az');
       expect(Metinler.yuzdeEtiketi(20), 'yüzde 20');
+    });
+
+    testWidgets(
+        'kaynak yüzdeleri: satır ve not aynı dağıtımı gösterir '
+        '(1/3 üçlü → %34 %33 %33; 0,995/0,005 → %100 ve "< %1")',
+        (tester) async {
+      final d = await _arsiv();
+      final o = await _beklenen(
+        tester,
+        d,
+        RenkBulAramasi.elle(_ortadaki).hedef,
+      );
+      ReceteOnerisi agirlikla(List<double> w) => ReceteOnerisi(
+            hedef: o.hedef,
+            bazMalzemeId: o.bazMalzemeId,
+            adaySayisi: o.adaySayisi,
+            kaynaklar: [
+              for (var i = 0; i < w.length; i++)
+                OneriKaynagi(
+                  detay: o.kaynaklar[i].detay,
+                  fotoLab: o.kaynaklar[i].fotoLab,
+                  deltaE: o.kaynaklar[i].deltaE,
+                  agirlik: w[i],
+                ),
+            ],
+            kalemler: o.kalemler,
+            tahminiLab: o.tahminiLab,
+            tahminiDeltaE: o.tahminiDeltaE,
+            uyumHatasi: o.uyumHatasi,
+            disDeger: o.disDeger,
+            guven: o.guven,
+            hedefDuzeltmesiz: o.hedefDuzeltmesiz,
+            uyarilar: o.uyarilar,
+          );
+
+      Future<List<String>> satirlar(ReceteOnerisi oneri) async {
+        final kaynaklar = oneri.agirlikliKaynaklar;
+        final yuzdeler = oneri.kaynakYuzdeleri;
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: Column(children: [
+              for (var i = 0; i < kaynaklar.length; i++)
+                KaynakSatiri(
+                  kaynak: kaynaklar[i],
+                  yuzde: yuzdeler[i],
+                  onTap: () {},
+                ),
+            ]),
+          ),
+        ));
+        return [
+          for (final k in kaynaklar)
+            tester
+                .widget<Text>(find.descendant(
+                  of: find.byWidgetPredicate(
+                      (w) => w is KaynakSatiri && w.kaynak == k),
+                  matching: find.byWidgetPredicate(
+                      (w) => w is Text && (w.data ?? '').contains('%')),
+                ))
+                .data!,
+        ];
+      }
+
+      String notKaynaklari(ReceteOnerisi oneri) => oneriNotuOlustur(
+            oneri,
+            RenkBulAramasi.elle(_ortadaki),
+            DateTime(2026, 12, 7),
+          ).split('\n').firstWhere((s) => s.startsWith('Kaynaklar: '));
+
+      final kod = [for (final k in o.kaynaklar) k.detay.recete.kod];
+
+      final ucEsit = agirlikla([1 / 3, 1 / 3, 1 / 3]);
+      expect(await satirlar(ucEsit), ['%34', '%33', '%33']);
+      expect(
+        notKaynaklari(ucEsit),
+        'Kaynaklar: ${kod[0]} %34, ${kod[1]} %33, ${kod[2]} %33',
+      );
+
+      final kucuk = agirlikla([0.995, 0.005]);
+      expect(await satirlar(kucuk), ['%100', '< %1']);
+      expect(
+        notKaynaklari(kucuk),
+        'Kaynaklar: ${kod[0]} %100, ${kod[1]} < %1',
+      );
     });
 
     test('güven eşiğinin değeri ekrandaki ΔE ile aynı (backend-2)', () {
