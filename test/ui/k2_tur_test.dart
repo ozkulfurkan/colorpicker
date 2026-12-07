@@ -12,6 +12,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
@@ -719,6 +720,38 @@ void main() {
           reason: metin,
         );
       }
+    });
+  });
+
+  group('UI-306: 320 px ve 2,0× yazıda kalem kartı başlığı', () {
+    testWidgets('"Kaldır" adın altına iner; ad kart genişliğinde, kesilmez '
+        '(Roboto)', (tester) async {
+      final roboto = await tester.runAsync(_robotoYukle) ?? false;
+      if (!roboto) {
+        markTestSkipped('Roboto dosyaları bulunamadı');
+        return;
+      }
+      final d = _Depolar();
+      final id = await d.tipik();
+      await _ac(tester, d, boyut: _kucukIphone, yaziOlcegi: 2.0);
+      await _git(tester, Yollar.receteDuzenle(id));
+      final ad = find.text('P001 · Ultramarin Mavi');
+      await tester.ensureVisible(ad);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final kaldir = find.ancestor(
+        of: find.bySemanticsLabel(Metinler.kalemiKaldirEtiketi('P001')),
+        matching: find.byType(TextButton),
+      );
+      final adKutusu = tester.getRect(ad);
+      expect(tester.getRect(kaldir).top,
+          greaterThanOrEqualTo(adKutusu.bottom - 0.5));
+      // Ad, kart iç genişliğinin (320 − 2×16 kenar − 2×16 kart dolgusu) tamamını
+      // kullanır; 2 satıra sığar, "…" ile kesilmez.
+      expect(adKutusu.width, greaterThan(200));
+      final paragraf = tester.renderObject<RenderParagraph>(ad);
+      expect(paragraf.didExceedMaxLines, isFalse);
     });
   });
 
