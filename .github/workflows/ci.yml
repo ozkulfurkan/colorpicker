@@ -235,6 +235,10 @@ jobs:
       - name: Bağımlılıklar
         run: flutter pub get --enforce-lockfile
 
+      # Taşıma testi eski yerel veritabanını (Drift) kullanır.
+      - name: Kod üretimi (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
       - name: Supabase depo entegrasyon testleri
         run: |
           set +x
