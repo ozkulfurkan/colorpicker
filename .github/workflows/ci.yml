@@ -1,16 +1,36 @@
 name: CI
 
+# Dakika tasarrufu (KARARLAR 2026-12-07): yalnız belge değişen push'larda CI
+# çalışmaz; main'e PR açılınca ayrıca çalışmaz (develop'ta zaten yeşil);
+# aynı dalda yeni push eski çalışmayı iptal eder (main hariç); TestFlight
+# (macOS, dakikası 10 kat sayılır) yalnız elle tetiklenir.
 on:
   push:
     branches: [develop, main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".claude/**"
   pull_request:
-    branches: [develop, main]
+    branches: [develop]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".claude/**"
   workflow_dispatch:
     inputs:
       ios:
         description: "iOS derlemesini de çalıştır (macOS, pahalı)"
         type: boolean
         default: false
+      testflight:
+        description: "TestFlight'a yükle (yalnız main; macOS, pahalı)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -390,7 +410,7 @@ jobs:
   # Denetim işi de aynı ortamda, yoksa ortam secret'larını göremez (G-802).
   ios-testflight-anahtar:
     needs: analiz-test-web
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.testflight
     runs-on: ubuntu-latest
     environment: testflight_23
     permissions:
@@ -413,7 +433,7 @@ jobs:
             echo "::notice::Apple anahtarları tanımlı değil; TestFlight yüklemesi atlandı."
             {
               echo "### TestFlight yüklemesi atlandı"
-              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak (depo ya da testflight_23 ortamı) eklenince main'e her birleştirmede TestFlight'a otomatik yüklenir (docs/DURUM.md)."
+              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak (depo ya da testflight_23 ortamı) eklenince main'de elle tetiklemeyle (Run workflow → testflight) TestFlight'a yüklenir (docs/DURUM.md)."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
