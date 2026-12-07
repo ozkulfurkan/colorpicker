@@ -202,3 +202,148 @@ jobs:
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
       - name: iOS derlemesi (imzasız)
         run: flutter build ios --release --no-codesign
+
+  # TestFlight yüklemesi (K7). Önce ucuz ubuntu işinde Apple anahtarları
+  # denetlenir; yoksa macOS makinesi hiç açılmaz. Sertifika/profil depoda
+  # tutulmaz: Xcode otomatik imzalama + App Store Connect API anahtarı
+  # (-allowProvisioningUpdates). Yükleme xcodebuild -exportArchive ile
+  # (ios/ExportOptions.plist: destination=upload), ek araç yok.
+  ios-testflight-anahtar:
+    needs: analiz-test-web
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      var: ${{ steps.anahtar.outputs.var }}
+    steps:
+      - name: Apple anahtarları var mı?
+        id: anahtar
+        env:
+          TAKIM_VAR: ${{ secrets.APPLE_TEAM_ID != '' }}
+          KEY_ID_VAR: ${{ secrets.ASC_KEY_ID != '' }}
+          ISSUER_VAR: ${{ secrets.ASC_ISSUER_ID != '' }}
+          P8_VAR: ${{ secrets.ASC_KEY_P8 != '' }}
+        run: |
+          if [ "$TAKIM_VAR" = "true" ] && [ "$KEY_ID_VAR" = "true" ] && [ "$ISSUER_VAR" = "true" ] && [ "$P8_VAR" = "true" ]; then
+            echo "var=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "var=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Apple anahtarları tanımlı değil; TestFlight yüklemesi atlandı."
+            {
+              echo "### TestFlight yüklemesi atlandı"
+              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak eklenince main'e her birleştirmede TestFlight'a otomatik yüklenir (docs/DURUM.md)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  ios-testflight:
+    needs: ios-testflight-anahtar
+    if: needs.ios-testflight-anahtar.outputs.var == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    concurrency:
+      group: ios-testflight
+      cancel-in-progress: false
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Kod üretimi (varsa)
+        run: |
+          if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
+
+      # Sürüm adı pubspec'ten (ör. 0.1.0), derleme numarası monoton artan run_number.
+      - name: Sürüm bilgisi
+        id: surum
+        run: |
+          ad=$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml)
+          [ -n "$ad" ] || { echo "::error::pubspec.yaml version okunamadı."; exit 1; }
+          echo "ad=$ad" >> "$GITHUB_OUTPUT"
+          echo "no=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "Sürüm: $ad (${{ github.run_number }})"
+
+      # Anahtar ve geçici anahtar zinciri runner'ın geçici dizininde; loglara basılmaz.
+      - name: API anahtarı ve geçici anahtar zinciri
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set +x
+          umask 077
+          gizli="$RUNNER_TEMP/asc"
+          mkdir -p "$gizli"
+          printf '%s\n' "$ASC_KEY_P8" > "$gizli/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$gizli/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+          # Xcode'un oluşturacağı imza sertifikası için yalnız bu işe ait anahtar zinciri.
+          kc="$RUNNER_TEMP/ci-imza.keychain-db"
+          kc_parola=$(openssl rand -hex 24)
+          echo "::add-mask::$kc_parola"
+          security create-keychain -p "$kc_parola" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kc_parola" "$kc"
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          security default-keychain -d user -s "$kc"
+          echo "CI_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+
+      # Generated.xcconfig'i (sürüm/derleme no) ve pod/SwiftPM yapılandırmasını hazırlar.
+      - name: Flutter iOS yapılandırması
+        run: flutter build ios --release --config-only --build-name=${{ steps.surum.outputs.ad }} --build-number=${{ steps.surum.outputs.no }}
+
+      - name: Arşiv (otomatik imzalama)
+        run: |
+          set +x
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic
+
+      - name: TestFlight'a yükle
+        run: |
+          set +x
+          secenek="$RUNNER_TEMP/ExportOptions.plist"
+          cp ios/ExportOptions.plist "$secenek"
+          plutil -replace teamID -string "$APPLE_TEAM_ID" "$secenek"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$secenek" \
+            -exportPath "$RUNNER_TEMP/ihrac" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          {
+            echo "### TestFlight'a yüklendi"
+            echo "Sürüm ${{ steps.surum.outputs.ad }} (${{ steps.surum.outputs.no }}). Apple işlemesi birkaç dakika–1 saat sürer; sonra App Store Connect → TestFlight'ta görünür."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Gizli dosyaları temizle
+        if: always()
+        run: |
+          set +x
+          rm -rf "$RUNNER_TEMP/asc" "$RUNNER_TEMP/ExportOptions.plist" "$RUNNER_TEMP/Runner.xcarchive" "$RUNNER_TEMP/ihrac"
+          if [ -n "${CI_KEYCHAIN:-}" ]; then
+            security delete-keychain "$CI_KEYCHAIN" || true
+          fi
+          rm -f ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision 2>/dev/null || true
