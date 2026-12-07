@@ -4,15 +4,15 @@
 
 - Aktif faz: Faz 0 tamamlandı; K7 (dağıtım hazırlığı ve bakım) tamamlandı (2026-12-07).
 - Aktif kilometre taşı: **K8 – Merkezi veritabanı (Supabase)** (KARARLAR 2026-12-07). Mimari (`docs/BULUT.md`, `supabase/migrations/`) ve tasarım (TASARIM 15) hazırlanıyor.
-- Yarım kalan görev: K8 mimari + tasarım belgeleri
-- Sıradaki görev: K8 belgeleri bitince Furkan'a Supabase anahtar adımları; ardından Supabase depoları ve giriş. Furkan Apple secret'larını eklerse TestFlight işi bir sonraki `main` birleştirmesinde ilk kez çalışır. Web yayını: `renk-recetesi.pages.dev` (main birleştirmesinde otomatik).
+- Yarım kalan görev: yok (K8 mimari `docs/BULUT.md` ve tasarım TASARIM 15 bitti)
+- Sıradaki görev: K8 uygulama sırası (BULUT.md 9): A pgTAP testleri + `veritabani-test`, B `veritabani-goc`, C yapılandırma, D oturum/rol, E hata eşleme, F depolar, G taşıma, H yedek, I tester turu, J Drift'in kaldırılması. Furkan Apple secret'larını eklerse TestFlight işi bir sonraki `main` birleştirmesinde ilk kez çalışır. Web yayını: `renk-recetesi.pages.dev` (main birleştirmesinde otomatik).
 - Web duman testi (B-212): `tool/web_duman_testi.sh [--derle]` — Playwright ile `build/web`'i açar, Drift worker/IndexedDB ve kod çakışmasını dener (README). CI'da `analiz-test-web` içinde web derlemesinden sonra çalışır (runner'daki google-chrome + `tool/package-lock.json` ile sabit playwright-core); kırmızıysa `web-yayin` yayınlamaz (K7).
 - Tester raporları: `docs/test-raporlari/` (son: `k7-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
 ## Furkan'dan beklenenler
 
-- [ ] **Supabase projesi (K8, şimdi gerekli):** supabase.com'da ücretsiz hesap → New project: ad `renk-recetesi`, bölge **Central EU (Frankfurt)**, güçlü bir veritabanı parolası (bir parola yöneticisine kaydet). Authentication → Sign In / Providers → "Allow new users to sign up" **kapalı**. Anahtarların GitHub'a nasıl ekleneceği ekip mimariyi bitirince ayrıca yazılacak; değerler sohbete/depoya yazılmaz.
+- [ ] **Supabase projesi ve anahtarlar (K8, şimdi gerekli):** adımlar `docs/BULUT.md` bölüm 9'da (1–5 hemen: proje Frankfurt, kayıt kapalı, GitHub `supabase` ortamı + `SUPABASE_DB_URL`, `YEDEK_PAROLASI`; depo gizlileri `SUPABASE_URL`, `SUPABASE_ANON_KEY`. 6–9 ekip "şema kuruldu" deyince). Değerler sohbete/depoya yazılmaz.
 - [x] **Web yayını – Cloudflare Pages (tamam, 2026-12-07; adres renk-recetesi.pages.dev):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
   Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
   1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).

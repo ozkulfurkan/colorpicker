@@ -85,8 +85,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K8 – Merkezi veritabanı (Supabase) (Furkan'ın isteği, 2026-12-07)
 
-- [ ] Mimari: şema (Postgres), RLS (yönetici / izleyici), Storage, göç yönetimi, anahtarlar
-- [ ] Tasarım: giriş ekranı, izleyici (salt okunur) görünüm, bağlantı yok durumu, oturum
+- [x] Mimari: şema (Postgres), RLS (yönetici / izleyici), Storage, göç yönetimi, anahtarlar
+- [x] Tasarım: giriş ekranı, izleyici (salt okunur) görünüm, bağlantı yok durumu, oturum
 - [ ] Supabase depoları (mevcut depo arayüzleriyle), oturum açma, fotoğraf yükleme
 - [ ] Yerelden buluta taşıma (ZIP yedekle), yerel veritabanının kaldırılması
 - [ ] Testler, tester turu (RLS ve yetki ağırlıklı)
