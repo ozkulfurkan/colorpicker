@@ -180,7 +180,9 @@ int birimOndaligi(MiktarBirimi birim) => switch (birim) {
 /// Hesaplanan miktar: "812,5 mg", "12,5 g", "1,2 kg"; 0 < mg < 0,1 →
 /// "< 0,1 mg".
 String miktarYaz(double miktar, MiktarBirimi birim) {
-  if (birim == MiktarBirimi.mg && miktar > 0 && miktar < 0.1) {
+  // Birim çevirisinin kayan nokta artığı (1e-7 kg → 0,09999… mg) "< 0,1"
+  // sayılmasın.
+  if (birim == MiktarBirimi.mg && miktar > 0 && miktar < 0.1 * (1 - 1e-12)) {
     return Metinler.mgAz;
   }
   return '${ondalikYaz(miktar, birimOndaligi(birim))} '
@@ -244,3 +246,38 @@ String phrAlanMetni(double phr) => alanMetni(phr, 3);
 /// (mg 1, g 2, kg 3; 14.2), çok küçükse 4 anlamlı basamak.
 String miktarAlanMetni(double miktar, MiktarBirimi birim) =>
     alanMetni(miktar, birimOndaligi(birim));
+
+/// Parti / baz miktarı (kg) metninin çözümü: [kg] geçerli değer, [hata]
+/// alanın altındaki mesaj. Boş metinde ikisi de `null`.
+typedef PartiSonucu = ({double? kg, String? hata});
+
+final RegExp _sayiDeseni = RegExp(r'^-?(\d+([.,]\d*)?|[.,]\d+)$');
+
+/// Parti / baz miktarı metnini (kg) çözer ve denetler (TASARIM 14.3.1,
+/// 14.4): virgül ve nokta ondalık ayırıcıdır, binlik ayırıcı yok. Sayı
+/// değil → `partiGecersiz`; ≤ 0 → `miktarSifirdanBuyuk`; > 10000 →
+/// `partiCokBuyuk`; 3'ten fazla ondalık → `oranOndalik`.
+PartiSonucu partiMetniCoz(String metin) {
+  final kirpilmis = metin.trim();
+  if (kirpilmis.isEmpty) return (kg: null, hata: null);
+  final sayi = _sayiDeseni.hasMatch(kirpilmis)
+      ? double.tryParse(kirpilmis.replaceAll(',', '.'))
+      : null;
+  if (sayi == null) return (kg: null, hata: Metinler.partiGecersiz);
+  if (sayi.isInfinite) {
+    return (
+      kg: null,
+      hata: sayi > 0 ? Metinler.partiCokBuyuk : Metinler.miktarSifirdanBuyuk,
+    );
+  }
+  if (sayi <= 0) return (kg: null, hata: Metinler.miktarSifirdanBuyuk);
+  if (sayi > GirdiSinirlari.partiMiktariEnCokKg) {
+    return (kg: null, hata: Metinler.partiCokBuyuk);
+  }
+  final ayirici = kirpilmis.lastIndexOf(RegExp('[.,]'));
+  final ondalik = ayirici < 0 ? 0 : kirpilmis.length - ayirici - 1;
+  if (ondalik > GirdiSinirlari.miktarOndalikEnCok) {
+    return (kg: null, hata: Metinler.oranOndalik);
+  }
+  return (kg: sayi, hata: null);
+}

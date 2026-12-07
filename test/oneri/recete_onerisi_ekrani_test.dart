@@ -917,6 +917,45 @@ void main() {
     });
 
     testWidgets(
+        'parti boş gelir; yazılınca miktarlar önerilen phr\'den uygun birimde '
+        '(14.5); öneri ekranında phr açıklaması', (tester) async {
+      final d = await _arsiv();
+      await _oneriyiAc(tester, d);
+      expect(find.text(Metinler.phrAciklama), findsOneWidget);
+      await dokun(tester, _kaydetButonu);
+
+      final parti = find.ancestor(
+        of: find.text(Metinler.partiMiktari),
+        matching: find.byType(TextFormField),
+      );
+      expect(tester.widget<TextFormField>(parti).controller!.text, isEmpty);
+      expect(find.text('1,25'), findsOneWidget);
+
+      await tester.ensureVisible(parti);
+      await tester.tap(parti);
+      await tester.enterText(parti, '350');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      final miktarlar = find.ancestor(
+        of: find.text(Metinler.miktar),
+        matching: find.byType(TextFormField),
+      );
+      expect(
+        [
+          for (final e in miktarlar.evaluate())
+            (e.widget as TextFormField).controller!.text,
+        ],
+        ['4,375', '3,5', '875'],
+      );
+      expect(find.byType(SnackBar), findsNothing);
+      // Parti yazmak değişikliktir: geri soru sorar.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
+    testWidgets(
         'kaydedince Reçeteler sekmesinde detay açılır, mesaj çıkar; '
         'durum deneme, kalemler ve notlar kaydedilir', (tester) async {
       final d = await _arsiv();

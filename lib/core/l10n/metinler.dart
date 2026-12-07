@@ -413,8 +413,9 @@ abstract final class Metinler {
   static const String kalemYokAciklama =
       'Yapılabilmesi için en az bir pigment gerekir.';
   static const String bazMiktari = 'Baz malzeme miktarı';
-  static const String bazMiktariOrnek = 'Örn. 1000';
-  static const String bazMiktariYardim = 'Gramları görmek için girin.';
+  static const String bazMiktariOrnek = 'Örn. 350';
+  static const String bazMiktariYardim =
+      'Pigment miktarlarını görmek için girin.';
   static const String miktarGecersiz = 'Geçerli bir miktar girin. Örn. 1000';
   static const String miktarSifirdanBuyuk = 'Miktar sıfırdan büyük olmalı.';
   static const String miktarCokBuyuk = 'Miktar en çok 1000000 g olabilir.';
@@ -436,30 +437,32 @@ abstract final class Metinler {
       'Pigment eklemek için “Düzenle”ye dokunun.';
   static const String bilgiler = 'Bilgiler';
 
-  /// Detay kalem satırının ekran okuyucu etiketi (TASARIM 9.7):
-  /// `<kod> <ad>[, <gram> gram], <phr> phr[, <not>]`.
+  /// Detay kalem satırının ekran okuyucu etiketi (TASARIM 9.7, 14.7):
+  /// `<kod> <ad>[, <miktar>], <phr>[, <not>]` ("P003 Mavi, 350 gram,
+  /// 0,1 phr"). [phr] birimiyle verilir.
   static String detayKalemEtiketi(
     String kod,
     String ad, {
-    String? gram,
+    String? miktar,
     required String phr,
     String? not,
   }) =>
       [
         '$kod $ad',
-        if (gram != null) gram,
-        '$phr phr',
+        if (miktar != null) miktar,
+        phr,
         if (not != null) not,
       ].join(', ');
 
-  /// Toplam satırının ekran okuyucu etiketi (TASARIM 9.7).
+  /// Toplam satırının ekran okuyucu etiketi (TASARIM 9.7, 14.7). [phr]
+  /// birimiyle verilir.
   static String toplamSatiriEtiketi(int n,
-          {String? gram, required String phr}) =>
+          {String? miktar, required String phr}) =>
       [
         'Toplam pigment',
         pigmentSayisi(n),
-        if (gram != null) gram,
-        '$phr phr',
+        if (miktar != null) miktar,
+        phr,
       ].join(', ');
   static const String receteArsivleAciklama =
       'Arşivlenen reçete listede görünmez. Pigmentleri ve bilgileri değişmez.';

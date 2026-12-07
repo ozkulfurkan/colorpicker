@@ -318,6 +318,9 @@ class _OneriGovdesi extends StatelessWidget {
         ],
         const SizedBox(height: Bosluk.b6),
         baslik(Metinler.onerilenPigmentler),
+        const SizedBox(height: Bosluk.b1),
+        // phr'nin ne olduğu (TASARIM 14.5).
+        kenarli(Text(Metinler.phrAciklama, style: ikincil, maxLines: 3)),
         const SizedBox(height: Bosluk.b2),
         for (var i = 0; i < kalemler.length; i++) ...[
           if (i > 0) kenarli(const Divider(height: 1)),
@@ -474,7 +477,7 @@ class _ToplamSatiri extends StatelessWidget {
     final stil = tema.textTheme.titleSmall?.copyWith(fontFeatures: _tabular);
     return Semantics(
       container: true,
-      label: Metinler.toplamSatiriEtiketi(pigmentSayisi, phr: phr),
+      label: Metinler.toplamSatiriEtiketi(pigmentSayisi, phr: '$phr phr'),
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(top: Bosluk.b2),

@@ -27,6 +27,7 @@ import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 
@@ -58,6 +59,9 @@ class ReceteDetayEkrani extends ConsumerStatefulWidget {
 
 class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
   final _miktar = TextEditingController();
+
+  /// Baz miktarı alanı kayıtlı partiyle bir kez dolduruldu (14.4).
+  bool _miktarDolduruldu = false;
 
   /// Arşivle / arşivden çıkar sürerken butonlar pasif (çift dokunuş).
   bool _isleniyor = false;
@@ -242,6 +246,10 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
   List<Widget> _pigmentler(ReceteDetayi detay) {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
+    final ikincil = tema.textTheme.bodySmall?.copyWith(
+      color: renkler.onSurfaceVariant,
+    );
+    final aciklama = Text(Metinler.phrAciklama, style: ikincil, maxLines: 3);
     if (detay.kalemler.isEmpty) {
       final stil = tema.textTheme.bodyLarge?.copyWith(
         color: renkler.onSurfaceVariant,
@@ -252,15 +260,24 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
       ];
     }
 
-    final cozum = bazMiktariCoz(_miktar.text);
-    final bazGram = cozum.gram;
-    final toplamGram =
-        bazGram == null ? null : toplamGramHesapla(detay.kalemler, bazGram);
+    // Kayıtlı parti alanı açılışta bir kez doldurur (14.4); alan
+    // kaydedilmez, sayfadan çıkınca kayıtlı değere döner.
+    final parti = detay.recete.partiMiktariKg;
+    if (!_miktarDolduruldu) {
+      _miktarDolduruldu = true;
+      if (parti != null) _miktar.text = kgYaz(parti);
+    }
+    final cozum = partiMetniCoz(_miktar.text);
+    final bazKg = cozum.kg;
+    final toplamKg =
+        bazKg == null ? null : toplamGramHesapla(detay.kalemler, bazKg);
     // Kesin toplam (B-401): baz + pigmentler, kayan nokta artığı olmadan.
     final karisim =
-        bazGram == null ? null : toplamKarisimHesapla(detay.kalemler, bazGram);
+        bazKg == null ? null : toplamKarisimHesapla(detay.kalemler, bazKg);
 
     return [
+      aciklama,
+      const SizedBox(height: Bosluk.b2),
       TextField(
         controller: _miktar,
         onChanged: (_) => setState(() {}),
@@ -272,29 +289,37 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
         decoration: InputDecoration(
           labelText: Metinler.bazMiktari,
           hintText: Metinler.bazMiktariOrnek,
-          helperText: Metinler.bazMiktariYardim,
-          suffixText: Metinler.gram,
+          helperText: parti == null
+              ? Metinler.bazMiktariYardim
+              : Metinler.detayPartiYardim(kgYaz(parti)),
+          helperMaxLines: 3,
+          errorMaxLines: 3,
+          suffixText: Metinler.kg,
           errorText: cozum.hata,
         ),
       ),
       const SizedBox(height: Bosluk.b2),
       for (final (i, kalem) in detay.kalemler.indexed) ...[
         if (i > 0) const Divider(height: 1),
-        _KalemSatiri(kalem: kalem, bazGram: bazGram),
+        _KalemSatiri(
+          kalem: kalem,
+          miktar: bazKg == null ? null : _kalemMiktari(kalem, bazKg, parti),
+        ),
       ],
       const Divider(height: 1),
       _ToplamSatiri(
         pigmentSayisi: detay.pigmentSayisi,
         toplamPhr: detay.toplamPhr,
-        toplamGram: toplamGram,
+        partili: parti != null,
+        toplamKg: toplamKg,
       ),
       if (karisim != null)
         Padding(
           padding: const EdgeInsets.only(top: Bosluk.b2),
-          // Ekran okuyucu "g" değil "gram" der (UI-304).
+          // Ekran okuyucu "kg" değil "kilogram" der (14.7).
           child: Semantics(
             container: true,
-            label: Metinler.toplamKarisimEtiketi(_gramEtiketi(karisim)),
+            label: Metinler.toplamKarisimEtiketi('${kgYaz(karisim)} kilogram'),
             excludeSemantics: true,
             child: Row(
               children: [
@@ -305,7 +330,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
                   ),
                 ),
                 Text(
-                  gramYaz(karisim),
+                  '${kgYaz(karisim)} ${Metinler.kg}',
                   style: tema.textTheme.bodyLarge?.copyWith(
                     fontFeatures: _tabular,
                   ),
@@ -315,6 +340,25 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           ),
         ),
     ];
+  }
+
+  /// Kalemin [bazKg] için miktarı (14.4): alan kayıtlı partiye eşitse
+  /// kayıtlı miktar + birim, yazıldığı gibi; değilse phr'den, kalemin kendi
+  /// biriminde (ölçek geçişiyle) ya da birimsizse uygun birimde.
+  ({double miktar, MiktarBirimi birim, bool yazilan}) _kalemMiktari(
+    ReceteKalemi kalem,
+    double bazKg,
+    double? parti,
+  ) {
+    final kayitli = kalem.girisMiktari;
+    final birim = kalem.girisBirimi;
+    if (kayitli != null && birim != null && parti == bazKg) {
+      return (miktar: kayitli, birim: birim, yazilan: true);
+    }
+    final m = birim == null
+        ? uygunMiktar(kalem.oranPhr * bazKg / 100)
+        : olcekliMiktar(kalem.oranPhr, bazKg, birim);
+    return (miktar: m.miktar, birim: m.birim, yazilan: false);
   }
 
   List<Widget> _bilgiler(Recete recete) {
@@ -559,22 +603,41 @@ class _YapilabilirlikKarti extends StatelessWidget {
   }
 }
 
-/// Gram metninin ekran okuyucu karşılığı: "12,50 gram", "0,01 gramdan az".
-String _gramEtiketi(double gram) {
-  final metin = gramYaz(gram);
-  if (metin == Metinler.gramCokAz) return Metinler.gramAzEtiketi;
-  return metin.endsWith(' g')
-      ? '${metin.substring(0, metin.length - 2)} gram'
-      : metin;
-}
+/// Kalemin miktar gösterimi: kayıtlı (yazılan) miktar en kısa biçimde
+/// ("350 g", "1,2 kg"), hesaplanan miktar 14.2 kurallarıyla.
+String _miktarMetni(({double miktar, MiktarBirimi birim, bool yazilan}) m) =>
+    m.yazilan
+        ? '${yazilanMiktarYaz(m.miktar)} ${Metinler.birimKisa(m.birim)}'
+        : miktarYaz(m.miktar, m.birim);
+
+String _miktarEtiketi(({double miktar, MiktarBirimi birim, bool yazilan}) m) =>
+    m.yazilan
+        ? '${yazilanMiktarYaz(m.miktar)} ${Metinler.birimAdi(m.birim)}'
+        : miktarEtiketi(m.miktar, m.birim);
+
+/// Kalemin phr gösterimi (14.2): miktarla girilmişse en çok 4 ondalık
+/// ("< 0,0001 phr" dahil), phr ile girilmişse en çok 3.
+String _phrMetni(ReceteKalemi kalem) => kalem.girisMiktari == null
+    ? '${phrYaz(kalem.oranPhr)} ${Metinler.phr}'
+    : hesaplananPhrYaz(kalem.oranPhr);
+
+String _phrEtiketi(ReceteKalemi kalem) => kalem.girisMiktari == null
+    ? '${phrYaz(kalem.oranPhr)} ${Metinler.phr}'
+    : hesaplananPhrEtiketi(kalem.oranPhr);
+
+/// Dar ekran (< 360 px) ya da büyük yazı (≥ 1,5×): miktar ve phr adın
+/// altına tek satır iner (14.7).
+bool _altAlta(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < 360 ||
+    MediaQuery.textScalerOf(context).scale(1) >= 1.5;
 
 /// Detaydaki bir pigment kalemi: solda `<kod> · <ad>` (ve gerekirse not),
-/// sağda gram (miktar girildiyse) ve phr.
+/// sağda miktar (baz girildiyse) ve phr.
 class _KalemSatiri extends StatelessWidget {
-  const _KalemSatiri({required this.kalem, required this.bazGram});
+  const _KalemSatiri({required this.kalem, required this.miktar});
 
   final ReceteKalemi kalem;
-  final double? bazGram;
+  final ({double miktar, MiktarBirimi birim, bool yazilan})? miktar;
 
   @override
   Widget build(BuildContext context) {
@@ -584,21 +647,80 @@ class _KalemSatiri extends StatelessWidget {
     final String? not = pigment.arsivlendi
         ? Metinler.kalemArsivde
         : (pigment.stokta ? null : Metinler.stoktaYok);
-    final baz = bazGram;
-    final gram = baz == null ? null : gramHesapla(kalem.oranPhr, baz);
-    final phr = phrYaz(kalem.oranPhr);
+    final m = miktar;
+    final phr = _phrMetni(kalem);
     final ikincil = tema.textTheme.bodySmall?.copyWith(
       color: renkler.onSurfaceVariant,
       fontFeatures: _tabular,
     );
+    final ad = Text(
+      '${pigment.kod} · ${pigment.ad}',
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: tema.textTheme.bodyLarge,
+    );
+
+    final Widget icerik;
+    if (_altAlta(context)) {
+      icerik = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ad,
+          if (not != null) Text(not, style: ikincil),
+          Text(
+            m == null ? phr : '${_miktarMetni(m)} · $phr',
+            style: tema.textTheme.bodyLarge?.copyWith(fontFeatures: _tabular),
+          ),
+        ],
+      );
+    } else {
+      icerik = Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ad,
+                if (not != null) Text(not, style: ikincil),
+              ],
+            ),
+          ),
+          const SizedBox(width: Bosluk.b3),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: m == null
+                ? [
+                    Text(
+                      phr,
+                      style: tema.textTheme.bodyLarge?.copyWith(
+                        fontFeatures: _tabular,
+                      ),
+                    ),
+                  ]
+                : [
+                    Text(
+                      _miktarMetni(m),
+                      style: tema.textTheme.titleSmall?.copyWith(
+                        fontFeatures: _tabular,
+                      ),
+                    ),
+                    Text(phr, style: ikincil),
+                  ],
+          ),
+        ],
+      );
+    }
 
     return Semantics(
       container: true,
       label: Metinler.detayKalemEtiketi(
         pigment.kod,
         pigment.ad,
-        gram: gram == null ? null : _gramEtiketi(gram),
-        phr: phr,
+        miktar: m == null ? null : _miktarEtiketi(m),
+        phr: _phrEtiketi(kalem),
         not: not?.toLowerCase(),
       ),
       excludeSemantics: true,
@@ -606,77 +728,47 @@ class _KalemSatiri extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: Bosluk.b2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${pigment.kod} · ${pigment.ad}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.bodyLarge,
-                    ),
-                    if (not != null) Text(not, style: ikincil),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Bosluk.b3),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: gram == null
-                    ? [
-                        Text(
-                          '$phr ${Metinler.phr}',
-                          style: tema.textTheme.bodyLarge?.copyWith(
-                            fontFeatures: _tabular,
-                          ),
-                        ),
-                      ]
-                    : [
-                        Text(
-                          gramYaz(gram),
-                          style: tema.textTheme.titleSmall?.copyWith(
-                            fontFeatures: _tabular,
-                          ),
-                        ),
-                        Text('$phr ${Metinler.phr}', style: ikincil),
-                      ],
-              ),
-            ],
-          ),
+          child: icerik,
         ),
       ),
     );
   }
 }
 
-/// "Toplam pigment (n)": toplam gram yuvarlanmamış gramların toplamıdır.
+/// "Toplam pigment (n)": toplam miktar yuvarlanmamış miktarların toplamıdır,
+/// uygun birimde (14.4).
 class _ToplamSatiri extends StatelessWidget {
   const _ToplamSatiri({
     required this.pigmentSayisi,
     required this.toplamPhr,
-    required this.toplamGram,
+    required this.partili,
+    required this.toplamKg,
   });
 
   final int pigmentSayisi;
   final double toplamPhr;
-  final double? toplamGram;
+
+  /// Reçete miktarla girilmiş: phr en çok 4 ondalıkla yazılır.
+  final bool partili;
+  final double? toplamKg;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final gram = toplamGram;
-    final phr = phrYaz(toplamPhr);
+    final kg = toplamKg;
+    final m = kg == null ? null : uygunMiktar(kg);
+    final phr = partili
+        ? hesaplananPhrYaz(toplamPhr)
+        : '${phrYaz(toplamPhr)} ${Metinler.phr}';
+    final phrEtiketi = partili
+        ? hesaplananPhrEtiketi(toplamPhr)
+        : '${phrYaz(toplamPhr)} ${Metinler.phr}';
     return Semantics(
       container: true,
       label: Metinler.toplamSatiriEtiketi(
         pigmentSayisi,
-        gram: gram == null ? null : _gramEtiketi(gram),
-        phr: phr,
+        miktar: m == null ? null : miktarEtiketi(m.miktar, m.birim),
+        phr: phrEtiketi,
       ),
       excludeSemantics: true,
       child: Padding(
@@ -694,16 +786,16 @@ class _ToplamSatiri extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (gram != null)
+                if (m != null)
                   Text(
-                    gramYaz(gram),
+                    miktarYaz(m.miktar, m.birim),
                     style: tema.textTheme.titleSmall?.copyWith(
                       fontFeatures: _tabular,
                     ),
                   ),
                 Text(
-                  '$phr ${Metinler.phr}',
-                  style: (gram == null
+                  phr,
+                  style: (m == null
                           ? tema.textTheme.titleSmall
                           : tema.textTheme.bodySmall?.copyWith(
                               color: tema.colorScheme.onSurfaceVariant,

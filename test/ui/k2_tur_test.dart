@@ -255,10 +255,10 @@ void main() {
       expect(find.text('R010'), findsWidgets);
       expect(find.text(Metinler.eklendi('R010')), findsOneWidget);
 
-      // Gram hesabı.
+      // Miktar hesabı (kg, K6).
       await _yaz(tester, _miktarAlani, '1000');
       // Kalem satırı ve (tek kalem olduğu için) toplam satırı.
-      expect(find.text('12,50 g'), findsNWidgets(2));
+      expect(find.text('12,5 kg'), findsNWidgets(2));
 
       // Düzenle → kaydet → detaya dönüş; girilen miktar sayfada korunur.
       await _dokun(tester, find.text(Metinler.duzenleButonu));
@@ -268,7 +268,7 @@ void main() {
       expect(find.byType(ReceteDetayEkrani), findsOneWidget);
       expect(find.text('Lacivert Parlak'), findsOneWidget);
       expect(find.text(Metinler.kaydedildi('R010')), findsOneWidget);
-      expect(find.text('12,50 g'), findsNWidgets(2));
+      expect(find.text('12,5 kg'), findsNWidgets(2));
 
       // Arşivle → onay → liste; liste boş, arşive giden buton.
       await _dokun(tester, find.text(Metinler.arsivle));
@@ -488,7 +488,7 @@ void main() {
       semantik.dispose();
     });
 
-    testWidgets('detay: kalem satırı ve toplam satırı gram/phr okur',
+    testWidgets('detay: kalem satırı ve toplam satırı miktar/phr okur',
         (tester) async {
       final semantik = tester.ensureSemantics();
       final d = _Depolar();
@@ -498,18 +498,18 @@ void main() {
       await _yaz(tester, _miktarAlani, '1000');
 
       expect(
-        find.bySemanticsLabel('P001 Ultramarin Mavi, 12,50 gram, 1,25 phr'),
+        find.bySemanticsLabel('P001 Ultramarin Mavi, 12,5 kilogram, 1,25 phr'),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel(
-          'P002 Titan Beyazı, 25,00 gram, 2,5 phr, stokta yok',
+          'P002 Titan Beyazı, 25 kilogram, 2,5 phr, stokta yok',
         ),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel(
-          'Toplam pigment, 2 pigment, 37,50 gram, 3,75 phr',
+          'Toplam pigment, 2 pigment, 37,5 kilogram, 3,75 phr',
         ),
         findsOneWidget,
       );
@@ -662,7 +662,7 @@ void main() {
       final id = await d.tipik();
       await _ac(tester, d, boyut: _kucukIphone, yaziOlcegi: 1.3);
       await _git(tester, Yollar.receteDetay(id));
-      await _yaz(tester, _miktarAlani, '123456');
+      await _yaz(tester, _miktarAlani, '1234,5');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.text(Metinler.arsivle));
@@ -676,7 +676,7 @@ void main() {
   // aile vermediği için TextButton/FilledButton metinleri test yazı tipinde
   // kalır (bu yüzden 2,0× form denetimi burada yok, rapordaki hesaba bakın).
   group('Gerçek yazı tipi (Roboto): taşma ve satır kırılması', () {
-    testWidgets('320x568, 2,0×: liste ve detay (1 000 000 g) taşmaz',
+    testWidgets('320x568, 2,0×: liste ve detay (10 000 kg) taşmaz',
         (tester) async {
       final roboto = await tester.runAsync(_robotoYukle) ?? false;
       if (!roboto) {
@@ -689,7 +689,7 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'liste');
 
       await _git(tester, Yollar.receteDetay(id));
-      await _yaz(tester, _miktarAlani, '1000000');
+      await _yaz(tester, _miktarAlani, '10000');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text(Metinler.toplamKarisim));
       await tester.pumpAndSettle();
@@ -898,7 +898,7 @@ void main() {
 
     testWidgets(
         'UI-304: kalem kartında pigment adı bir kez, oran alanı "Oran, phr"; '
-        '"Durum" bir kez; "Toplam karışım" gram okunur', (tester) async {
+        '"Durum" bir kez; "Toplam karışım" kilogram okunur', (tester) async {
       final semantik = tester.ensureSemantics();
       final d = _Depolar();
       final id = await d.tipik();
@@ -916,7 +916,7 @@ void main() {
       await _git(tester, Yollar.receteDetay(id));
       await _yaz(tester, _miktarAlani, '1000');
       expect(
-        find.bySemanticsLabel(RegExp('${Metinler.toplamKarisim}.*gram')),
+        find.bySemanticsLabel(RegExp('${Metinler.toplamKarisim}.*kilogram')),
         findsOneWidget,
       );
       semantik.dispose();
