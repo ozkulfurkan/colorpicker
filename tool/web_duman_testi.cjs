@@ -1,7 +1,9 @@
 // Web derlemesi duman testi (B-212): build/web gerçek bir tarayıcıda açılır,
 // Drift veritabanının worker (drift_worker.js + sqlite3.wasm) üzerinden
 // açıldığı, yazıp okuduğu, sayfa yenilenince verinin kaldığı ve kod
-// çakışmasının kullanıcıya doğru mesajla döndüğü denetlenir.
+// çakışmasının kullanıcıya doğru mesajla döndüğü denetlenir. Drift'in seçtiği
+// depolama sharedIndexedDb olmalı (inMemory: yenilemede veri kaybolur) ve
+// veritabanı IndexedDB'de bulunmalı (B-703).
 //
 // CI'da web derlemesinden sonra çalışır. Çalıştırma: tool/web_duman_testi.sh (README).
 // Doğrudan: NODE_PATH="$(npm root -g)" node tool/web_duman_testi.cjs <adres>
@@ -37,6 +39,12 @@ const ZAMAN = 60000;
 // Uygulamanın Türkçe metinleri (lib/core/l10n/metinler.dart).
 const KOD_ZATEN_VAR = /kodu başka bir kayıtta .* kullanılıyor/;
 const TOHUM_KODLARI = ['TPR', 'TPU', 'PVC-MIK', 'PVC-AIR', 'DIGER'];
+// lib/core/veri/veritabani.dart → driftDatabase(name: ...).
+const VERITABANI_ADI = 'renk_recetesi';
+// Drift eksik tarayıcı özelliğinde seçimini konsola yazar:
+// "Using WasmStorageImplementation.<tür> due to missing browser features".
+const DEPOLAMA_DESENI = /WasmStorageImplementation\.(\w+)/;
+const BEKLENEN_DEPOLAMA = 'sharedIndexedDb';
 
 function adim(metin) {
   console.log(`• ${metin}`);
@@ -116,8 +124,11 @@ async function bazFormuDoldur(sayfa, kod, ad) {
   const sayfa = await baglam.newPage();
 
   const hatalar = [];
+  const depolamalar = [];
   sayfa.on('pageerror', (e) => hatalar.push(`sayfa hatası: ${e.message}`));
   sayfa.on('console', (m) => {
+    const secilen = DEPOLAMA_DESENI.exec(m.text());
+    if (secilen) depolamalar.push(secilen[1]);
     if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) {
       hatalar.push(`konsol: ${m.text()}`);
     }
@@ -135,6 +146,27 @@ async function bazFormuDoldur(sayfa, kod, ad) {
     adim('Baz malzemeler açılıyor (Drift worker + tohumlar)');
     await ac(sayfa, '/ayarlar/baz-malzemeler');
     for (const kod of TOHUM_KODLARI) await metniBekle(sayfa, kod, `Tohum ${kod}`);
+
+    adim('Depolama: Drift sharedIndexedDb seçmeli, veritabanı IndexedDB\'de');
+    if (depolamalar.length === 0) {
+      throw new Error('Drift depolama seçimini konsola yazmadı (WasmStorageImplementation).');
+    }
+    const yanlis = depolamalar.filter((d) => d !== BEKLENEN_DEPOLAMA);
+    if (yanlis.length) {
+      throw new Error(
+        `Drift ${yanlis.join(', ')} seçti; beklenen ${BEKLENEN_DEPOLAMA} ` +
+          '(inMemory ise yenilemede veri kaybolur).',
+      );
+    }
+    const vtAdlari = await sayfa.evaluate(async () =>
+      (await indexedDB.databases()).map((d) => d.name),
+    );
+    if (!vtAdlari.some((a) => a && a.includes(VERITABANI_ADI))) {
+      throw new Error(
+        `IndexedDB'de ${VERITABANI_ADI} yok. Bulunanlar: ${vtAdlari.join(', ') || '(boş)'}`,
+      );
+    }
+    console.log(`  depolama: ${depolamalar[0]}, IndexedDB: ${vtAdlari.join(', ')}`);
 
     const kod = `DUMAN${Date.now() % 100000}`;
     adim(`Yeni baz malzeme ekleniyor (${kod})`);
