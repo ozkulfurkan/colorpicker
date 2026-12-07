@@ -55,19 +55,29 @@ void main() {
       expect(uygunMiktar(1.2).birim, MiktarBirimi.kg);
     });
 
-    test('Ölçeklenen kalem birimini korur; < 1 ya da ≥ 10000 olursa geçer', () {
-      // 1,2 kg @350 → 0,4 kg @ ~116,67 kg → "400 g".
-      final phr = phrHesapla(1.2, MiktarBirimi.kg, 350);
-      final kucuk = olcekliMiktar(phr, 350 / 3, MiktarBirimi.kg);
-      expect(kucuk.birim, MiktarBirimi.g);
-      expect(kucuk.miktar, closeTo(400, 1e-9));
-      final ayni = olcekliMiktar(phr, 700, MiktarBirimi.kg);
-      expect(ayni.birim, MiktarBirimi.kg);
-      expect(ayni.miktar, closeTo(2.4, 1e-12));
-      // 350 g @ 350 kg → 35000 g @ 35000 kg ≥ 10000 → kg.
-      final buyuk = olcekliMiktar(0.1, 10000, MiktarBirimi.g);
-      expect(buyuk.birim, MiktarBirimi.kg);
-      expect(buyuk.miktar, closeTo(10, 1e-12));
+    test('Birim yuvarlamadan sonra seçilir (B4, UI-6)', () {
+      // 9999,996 g → "10 kg".
+      final on = uygunMiktar(9.999996);
+      expect(on.birim, MiktarBirimi.kg);
+      expect(miktarYaz(on.miktar, on.birim), '10 kg');
+      // 999,996 g → g'de "1000" olurdu → kg, "1 kg".
+      final bin = uygunMiktar(0.999996);
+      expect(bin.birim, MiktarBirimi.kg);
+      expect(miktarYaz(bin.miktar, bin.birim), '1 kg');
+      // 999,96 mg → mg'de "1000" olurdu → g, "1 g".
+      final mg = uygunMiktar(0.00099996);
+      expect(mg.birim, MiktarBirimi.g);
+      expect(miktarYaz(mg.miktar, mg.birim), '1 g');
+      // 999,94 mg → "999,9 mg" kalır.
+      expect(uygunMiktar(0.00099994).birim, MiktarBirimi.mg);
+      // 750 g @ 350 kg → 500 kg: 1071,43 g değil "1,071 kg".
+      final phr = phrHesapla(750, MiktarBirimi.g, 350);
+      final olcekli = uygunMiktar(phr * 500 / 100);
+      expect(miktarYaz(olcekli.miktar, olcekli.birim), '1,071 kg');
+      // 800 mg @ 350 → 500: 1142,9 mg değil "1,14 g".
+      final phr2 = phrHesapla(800, MiktarBirimi.mg, 350);
+      final g = uygunMiktar(phr2 * 500 / 100);
+      expect(miktarYaz(g.miktar, g.birim), '1,14 g');
     });
   });
 

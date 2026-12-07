@@ -357,4 +357,88 @@ void main() {
       expect(birim.dy, greaterThanOrEqualTo(miktar.dy - 1));
     });
   }
+
+  testWidgets('parti değişince kalem eklenirse "Geri al" kapanır (UI-2)',
+      (tester) async {
+    final d = _Depolar();
+    await _ac(tester, d);
+    await _yeniForm(tester);
+    await _basligiDoldur(tester);
+    await _partiYaz(tester, '350');
+    await _pigmentEkle(tester, 'P001 · Titan Beyazı');
+    await _yaz(tester, _miktarlar.at(0), '350');
+    await _partiYaz(tester, '700');
+    expect(find.text(Metinler.partiDegisti('700')), findsOneWidget);
+
+    await _pigmentEkle(tester, 'P003 · Karbon Siyahı');
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text(Metinler.geriAl), findsNothing);
+  });
+
+  testWidgets(
+    'iOS: parti alanının dışına dokununca parti uygulanır (UI-3)',
+    (tester) async {
+      final d = _Depolar();
+      await _ac(tester, d);
+      await _yeniForm(tester);
+      await _basligiDoldur(tester);
+      await _pigmentEkle(tester, 'P001 · Titan Beyazı');
+      await _yaz(tester, _oranlar.at(0), '1,25');
+      await tester.ensureVisible(_parti);
+      await tester.tap(_parti);
+      await tester.enterText(_parti, '350');
+      await tester.pump();
+      await tester.tap(find.text(Metinler.phrAciklama));
+      await tester.pumpAndSettle();
+      expect(_metin(tester, _miktarlar.at(0)), '4,375');
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+      'düzenleme: hesaplanmış kayıtlı miktar birimin ondalığıyla açılır, '
+      'dokunmadan kaydetmek kesin phr\'yi korur (UI-4)', (tester) async {
+    final d = _Depolar();
+    const phr = 1 / 3;
+    final eklenen = await d.receteler.ekle(
+      ReceteGirdisi(
+        kod: 'R001',
+        renkAdi: 'Lacivert',
+        renkAilesi: RenkAilesi.mavi,
+        bazMalzemeId: _tpr.id,
+        partiMiktariKg: 350,
+        kalemler: [
+          ReceteKalemGirdisi(
+            pigmentId: _p1.id,
+            oranPhr: phr,
+            girisMiktari: phr * 350 / 100 * 1000,
+            girisBirimi: MiktarBirimi.g,
+          ),
+        ],
+      ),
+    );
+    final id = eklenen.recete.id;
+    await _ac(tester, d);
+    await _git(tester, Yollar.receteDuzenle(id));
+    expect(_metin(tester, _miktarlar.at(0)), '1166,67');
+    await _yaz(tester, _alan(Metinler.renkAdi), 'Gece Mavisi');
+    await _kaydet(tester);
+    final son = (await d.receteler.getir(id))!;
+    expect(son.kalemler.single.oranPhr, phr);
+  });
+
+  testWidgets('phr açıklaması ve parti yardımı satır sınırsız (UI-5)',
+      (tester) async {
+    final d = _Depolar();
+    await _ac(tester, d);
+    await _yeniForm(tester);
+    expect(
+      tester.widget<Text>(find.text(Metinler.phrAciklama)).maxLines,
+      isNull,
+    );
+    expect(
+      tester.widget<Text>(find.text(Metinler.partiMiktariYardim)).maxLines,
+      isNull,
+    );
+  });
 }

@@ -3094,7 +3094,7 @@ gram cinsinden `g < 1` → **mg**; `1 ≤ g < 1000` → **g**; `g ≥ 1000` → 
 
 | Değer | Gösterim | Örnek |
 | --- | --- | --- |
-| Kullanıcının yazdığı miktar (form alanı, detayda parti = kayıtlı parti) | Yazıldığı gibi, en kısa, virgüllü | "350 g", "1,2 kg", "800 mg" |
+| Kullanıcının yazdığı miktar (form alanı, detayda parti = kayıtlı parti) | Yazıldığı gibi, en kısa, virgüllü. Kayıtlı `giris_miktari` 3 ondalıkla tam ifade edilemiyorsa hesaplanmıştır: aşağıdaki hesaplanan miktar kuralıyla (mg 1, g 2, kg 3 ondalık) gösterilir; formda dokunulmazsa kesin phr korunur (UI-4) | "350 g", "1,2 kg", "800 mg"; "1166,67 g" |
 | Hesaplanan miktar — **mg** | en çok 1 ondalık, gereksiz sıfırsız; 0 < x < 0,1 → **"< 0,1 mg"** | "812,5 mg", "8 mg" |
 | Hesaplanan miktar — **g** | en çok 2 ondalık | "12,5 g", "349,99 g" |
 | Hesaplanan miktar — **kg** | en çok 3 ondalık | "1,2 kg", "2,45 kg" |
@@ -3105,7 +3105,8 @@ gram cinsinden `g < 1` → **mg**; `1 ≤ g < 1000` → **g**; `g ≥ 1000` → 
 | Toplam karışım | kg, en çok 3 ondalık | "351,562 kg" |
 
 - Yuvarlama yarımı yukarı (0,005 → 0,01). Toplamlar yuvarlanmamış değerlerin toplamı yuvarlanarak bulunur (9.6 ile aynı).
-- **Ölçeklenen kalemin birimi:** kalem kendi giriş birimini korur; sonuç o birimde < 1 (ör. 0,4 kg) ya da ≥ 10 000 olursa **uygun birim**e geçer ("0,4 kg" değil "400 g").
+- **Ölçeklenen / hesaplanan miktarın birimi (B4, UI-6):** **uygun birim**, gösterimdeki yuvarlamadan **sonra** seçilir: yuvarlanmış değer < 1 g → mg, < 1000 g → g, değilse kg.
+  Kalemin giriş birimi korunmaz (350 kg → 500 kg: 750 g → "1,071 kg", 800 mg → "1,14 g"); 999,996 g → "1 kg", 999,96 mg → "1 g", 9999,996 g → "10 kg".
 - Binlik ayırıcı yok (karar 6, 9). `tabularFigures` sürer.
 
 ### 14.3 Reçete formu (9.5'in üzerine)
@@ -3339,14 +3340,17 @@ Yalnız "Pigmentler" bölümü değişir; başlık alanları ve "Diğer bilgiler
 - Dokunma: parti alanı ve miktar alanı ≥ 52; birim seçici ≥ 52 (açılan öğeler ≥ 48); "Geri al" SnackBar eylemi ≥ 48.
 - **320 px veya yazı ≥ 1,5×:** kalem kartında birim seçici miktar alanının **altına** iner (sola yaslı, genişlik 120, 8 px boşluk); helper metni (phr + uyarı) serbestçe satır kırar.
   Toplam satırları serbestçe akar, kesilmez. Detayda 12.6 / 11.4'teki kural: ekran < 360 px ya da yazı ≥ 1,5× ise miktar ve phr adın altına tek satır iner ("350 g · 0,1 phr").
-  Parti `helperText`'i ve `phrAciklama` kesilmez (en çok 3 satır).
+  `phrAciklama`, formdaki parti yardım metni ve detaydaki baz alanı yardım metni **satır sınırı olmadan** kırılır, hiçbir genişlik/yazı boyunda kesilmez (UI-5; yardım `helper` widget'ıyla verilir).
 - **Klavye (web):** kart içinde Tab sırası: Kaldır → Miktar → Birim. Parti alanında Enter = "Bitti" = uygula. Birim seçici ok tuşları + Enter.
+- **iOS ondalık klavye ("Bitti" yok, UI-3):** formdaki parti alanının ve detaydaki baz alanının dışına dokunmak odağı kaldırır (`onTapOutside`); parti böylece uygulanır.
+- Detay baz alanı en çok 15 karakter (G-704).
 - `tabularFigures`: helper phr, detay miktar/phr sütunu, toplamlar.
 
 | Öğe | Etiket / davranış |
 | --- | --- |
 | `phrAciklama` | Düz metin; başlıktan hemen sonra okunur |
 | Parti alanı | "Parti miktarı, kilogram, <değer / boş>"; helper okunur |
+| Baz alanı (detay) | "Baz malzeme miktarı, kilogram, <değer / boş>" (UI-8); helper okunur |
 | Miktar alanı | "Miktar, <birim adı>" ("Miktar, gram"); helper "0,3429 phr" ve uyarı okunur |
 | Birim seçici | "Birim, <gram / kilogram / miligram>"; öğeler tam adla okunur ("gram"), görünen "g" |
 | Kalem satırı (detay) | `MergeSemantics`: "<kod> <ad>, 350 gram, 0,1 phr" ("< 0,1 mg" → "0,1 miligramdan az"; "< 0,0001 phr" → "0,0001 phr'den az") |

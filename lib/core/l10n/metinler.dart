@@ -1102,8 +1102,6 @@ abstract final class Metinler {
   static String birimSeciciEtiketi(MiktarBirimi b) => '$birim, ${birimAdi(b)}';
 
   /// Parti alanının ekran okuyucu etiketi: "Parti miktarı, kilogram, 350".
-  static String partiAlaniEtiketi(String deger) =>
-      '$partiMiktari, kilogram, ${deger.isEmpty ? 'boş' : deger}';
   static const String csvBirimBos = 'Birim boş olamaz. g, kg ya da mg yazın.';
   static const String csvPartiYok =
       "Miktar için receteler.csv'de bu reçetenin parti_miktari_kg değeri "

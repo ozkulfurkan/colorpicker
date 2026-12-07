@@ -310,6 +310,9 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   final _formAnahtari = GlobalKey<FormState>();
   final _mesajci = GlobalKey<ScaffoldMessengerState>();
 
+  /// Açık parti "Geri al" çubuğu (UI-2).
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _partiMesaji;
+
   late final TextEditingController _kod;
   late final TextEditingController _renkAdi;
   late final TextEditingController _musteri;
@@ -416,7 +419,14 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
           kayitli != null && birim != null
               ? (miktar: kayitli, birim: birim)
               : uygunMiktar(k.oranPhr * parti / 100);
-      final metin = alanMetni(m.miktar, GirdiSinirlari.miktarOndalikEnCok);
+      // Kullanıcının yazdığı (3 ondalıkla tam) olduğu gibi; hesaplanmış
+      // birimin ondalığıyla (mg 1, g 2, kg 3; UI-4). Dokunulmazsa kesin phr
+      // korunur.
+      final metin = kayitli != null &&
+              birim != null &&
+              ondalikUygunMu(kayitli, GirdiSinirlari.miktarOndalikEnCok)
+          ? alanMetni(kayitli, GirdiSinirlari.miktarOndalikEnCok)
+          : miktarAlanMetni(m.miktar, m.birim);
       final kalem = _yeniKalem(k.pigment, '', miktar: metin, birim: m.birim)
         ..kesinPhr = k.oranPhr
         ..hesaplananMetin = metin
@@ -709,13 +719,12 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         } else {
           // değer → değer: phr sabit, miktar yeni partiyle; hatalı alana
           // dokunulmaz.
-          if (_miktarDogrula(k.miktar.text, k) != null &&
-              !_dokunulmamis(k)) {
+          if (_miktarDogrula(k.miktar.text, k) != null && !_dokunulmamis(k)) {
             continue;
           }
           final phr = _kalemPhr(k);
           if (phr == null) continue;
-          final m = olcekliMiktar(phr, yeni, k.birim);
+          final m = uygunMiktar(phr * yeni / 100);
           k.hesaplananYaz(
             phr: phr,
             miktarMetni: miktarAlanMetni(m.miktar, m.birim),
@@ -727,13 +736,25 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     });
     _degisiklikDenetle();
     if (eski == null) return;
-    _mesajGoster(
+    final mesaj = _mesajGoster(
       yeni == null ? Metinler.partiSilindi : Metinler.partiDegisti(kgYaz(yeni)),
       eylem: SnackBarAction(
         label: Metinler.geriAl,
         onPressed: () => _partiGeriAl(onceki),
       ),
     );
+    _partiMesaji = mesaj;
+    mesaj?.closed.whenComplete(() {
+      if (identical(_partiMesaji, mesaj)) _partiMesaji = null;
+    });
+  }
+
+  /// Parti değişikliğinin "Geri al" çubuğu açıksa kapatır (UI-2): kalem
+  /// eklenince ya da kaldırılınca eski kalem hâline dönmek anlamsızdır.
+  void _partiGeriAliniKapat() {
+    if (_partiMesaji == null) return;
+    _partiMesaji = null;
+    _mesajci.currentState?.hideCurrentSnackBar();
   }
 
   /// "Geri al": partiyi ve kalem alanlarını bir önceki hâline getirir.
@@ -828,7 +849,10 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     if (alan != null) Scrollable.ensureVisible(alan, alignment: 0.1);
   }
 
-  void _mesajGoster(String mesaj, {SnackBarAction? eylem}) =>
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _mesajGoster(
+    String mesaj, {
+    SnackBarAction? eylem,
+  }) =>
       bilgiGoster(_mesajci.currentState, context, mesaj, eylem: eylem);
 
   // Kalemler (TASARIM 9.5.2).
@@ -845,6 +869,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     if (_kalemler.any((k) => k.pigment.id == secilen.id)) return;
     final kalem = _yeniKalem(secilen, '', birim: _sonBirim);
     setState(() => _kalemler.add(kalem));
+    _partiGeriAliniKapat();
     _degisiklikDenetle();
     // Yeni kartın oran alanı odaklı gelir ve görünür olur.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -858,6 +883,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     final yer = _kalemler.indexOf(kalem);
     if (yer < 0) return;
     setState(() => _kalemler.removeAt(yer));
+    _partiGeriAliniKapat();
     _kaldirilanlar.add(kalem);
     _degisiklikDenetle();
     _mesajGoster(
@@ -1298,7 +1324,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     );
     return [
       _bolumBasligi(context, Metinler.pigmentlerBaslik),
-      Text(Metinler.phrAciklama, style: ikincil, maxLines: 3),
+      Text(Metinler.phrAciklama, style: ikincil),
       const SizedBox(height: Bosluk.b3),
       // Parti miktarı (14.3.1): odaktan çıkınca / "Bitti" ile uygulanır.
       TextFormField(
@@ -1308,14 +1334,17 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         textInputAction: TextInputAction.done,
         inputFormatters: [LengthLimitingTextInputFormatter(15)],
+        // iOS ondalık klavyede "Bitti" yok (UI-3): dışarı dokununca odak
+        // kalkar, parti uygulanır.
+        onTapOutside: (_) => _partiOdak.unfocus(),
         decoration: const InputDecoration(
           label: Text(
             Metinler.partiMiktari,
             semanticsLabel: '${Metinler.partiMiktari}, kilogram',
           ),
           hintText: Metinler.partiMiktariOrnek,
-          helperText: Metinler.partiMiktariYardim,
-          helperMaxLines: 3,
+          // `helper` widget'ı: satır sınırı yok, kesilmez (14.7).
+          helper: Text(Metinler.partiMiktariYardim),
           errorMaxLines: 3,
           suffixText: Metinler.kg,
         ),

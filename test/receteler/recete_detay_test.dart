@@ -308,12 +308,17 @@ void main() {
     await _miktarYaz(tester, '700');
     expect(find.text('2,4 kg'), findsOneWidget);
     expect(find.text('700 g'), findsOneWidget);
-    // Birim korunur: 800 mg → 1600 mg (10000'in altında).
-    expect(find.text('1600 mg'), findsOneWidget);
+    // Birim yuvarlamadan sonra uygun birimle (B4): 1600 mg → "1,6 g".
+    expect(find.text('1,6 g'), findsOneWidget);
 
-    // Kalemin biriminde 1'in altına düşünce uygun birime geçer.
     await _miktarYaz(tester, '100');
     expect(find.text('342,86 g'), findsOneWidget); // 0,343 kg değil
+
+    // 500 kg: 1714,29 g → kg; 1142,9 mg → g (B4, UI-6).
+    await _miktarYaz(tester, '500');
+    expect(find.text('1,714 kg'), findsOneWidget);
+    expect(find.text('500 g'), findsOneWidget);
+    expect(find.text('1,14 g'), findsOneWidget);
 
     await _miktarYaz(tester, '');
     expect(find.textContaining(_miktarDeseni), findsNothing);
@@ -571,5 +576,145 @@ void main() {
     );
     expect(deger.dy, greaterThan(etiket.dy));
     expect(deger.dx, etiket.dx);
+  });
+
+  Future<String> partiliEkle(_Depolar d, double parti) async {
+    final kayit = await d.receteler.ekle(
+      ReceteGirdisi(
+        kod: 'R001',
+        renkAdi: 'Lacivert Mat',
+        renkAilesi: RenkAilesi.mavi,
+        bazMalzemeId: _tpr.id,
+        partiMiktariKg: parti,
+        kalemler: [
+          ReceteKalemGirdisi.miktarla(
+            pigmentId: _p1.id,
+            miktar: 350,
+            birim: MiktarBirimi.g,
+            partiKg: parti,
+          ),
+        ],
+      ),
+    );
+    return kayit.recete.id;
+  }
+
+  Future<void> partiyiDegistir(_Depolar d, String id, double parti) async {
+    await d.receteler.guncelle(
+      id,
+      ReceteGirdisi(
+        kod: 'R001',
+        renkAdi: 'Lacivert Mat',
+        renkAilesi: RenkAilesi.mavi,
+        bazMalzemeId: _tpr.id,
+        partiMiktariKg: parti,
+        kalemler: [
+          ReceteKalemGirdisi.miktarla(
+            pigmentId: _p1.id,
+            miktar: 350,
+            birim: MiktarBirimi.g,
+            partiKg: parti,
+          ),
+        ],
+      ),
+    );
+  }
+
+  testWidgets(
+      'kayıtlı parti değişince alan yeni partiyle dolar; elle yazılan '
+      'değer korunur (UI-1)', (tester) async {
+    final d = _Depolar();
+    final id = await partiliEkle(d, 350);
+    await _detayiAc(tester, d, id);
+    expect(tester.widget<TextField>(_miktarAlani).controller!.text, '350');
+
+    await partiyiDegistir(d, id, 500);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(_miktarAlani).controller!.text, '500');
+    expect(find.text(Metinler.detayPartiYardim('500')), findsOneWidget);
+    expect(find.text('350 g'), findsWidgets);
+
+    await _miktarYaz(tester, '700');
+    await partiyiDegistir(d, id, 600);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(_miktarAlani).controller!.text, '700');
+  });
+
+  testWidgets(
+      'kayıtlı hesaplanmış miktar birimin ondalığıyla, yazılan olduğu gibi '
+      '(UI-4)', (tester) async {
+    final d = _Depolar();
+    const phr = 1 / 3;
+    final kayit = await d.receteler.ekle(
+      ReceteGirdisi(
+        kod: 'R001',
+        renkAdi: 'Lacivert Mat',
+        renkAilesi: RenkAilesi.mavi,
+        bazMalzemeId: _tpr.id,
+        partiMiktariKg: 350,
+        kalemler: [
+          // Hesaplanmış: 1166,666… g.
+          ReceteKalemGirdisi(
+            pigmentId: _p1.id,
+            oranPhr: phr,
+            girisMiktari: phr * 350 / 100 * 1000,
+            girisBirimi: MiktarBirimi.g,
+          ),
+          ReceteKalemGirdisi.miktarla(
+            pigmentId: _p3.id,
+            miktar: 12.345,
+            birim: MiktarBirimi.g,
+            partiKg: 350,
+          ),
+        ],
+      ),
+    );
+    await _detayiAc(tester, d, kayit.recete.id);
+    expect(find.text('1166,67 g'), findsOneWidget);
+    expect(find.text('12,345 g'), findsOneWidget);
+  });
+
+  testWidgets(
+    'iOS: baz alanının dışına dokununca klavye kapanır (UI-3)',
+    (tester) async {
+      final d = _Depolar();
+      final id = await d.ekle(kalemler: [(_p1, 1)]);
+      await _detayiAc(tester, d, id);
+      await tester.tap(_miktarAlani);
+      await tester.pump();
+      final odak = tester.widget<EditableText>(find.byType(EditableText));
+      expect(odak.focusNode.hasFocus, isTrue);
+      await tester.tap(find.text(Metinler.phrAciklama));
+      await tester.pump();
+      expect(odak.focusNode.hasFocus, isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+      'baz alanı: ekran okuyucu "kilogram" der, en çok 15 karakter, '
+      'yardım metni kesilmez (UI-5, UI-8, G-704)', (tester) async {
+    final semantik = tester.ensureSemantics();
+    final d = _Depolar();
+    final id = await d.ekle(kalemler: [(_p1, 1)]);
+    await _detayiAc(tester, d, id);
+    expect(
+      find.bySemanticsLabel(RegExp('Baz malzeme miktarı, kilogram')),
+      findsOneWidget,
+    );
+    await _miktarYaz(tester, '12345678901234567890');
+    expect(
+      tester.widget<TextField>(_miktarAlani).controller!.text,
+      '123456789012345',
+    );
+    expect(
+      tester.widget<Text>(find.text(Metinler.phrAciklama)).maxLines,
+      isNull,
+    );
+    expect(
+      tester.widget<Text>(find.text(Metinler.bazMiktariYardim)).maxLines,
+      isNull,
+    );
+    semantik.dispose();
   });
 }

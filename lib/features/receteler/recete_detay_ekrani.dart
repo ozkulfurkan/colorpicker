@@ -8,6 +8,7 @@ import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
+import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
@@ -62,6 +63,10 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
 
   /// Baz miktarı alanı kayıtlı partiyle bir kez dolduruldu (14.4).
   bool _miktarDolduruldu = false;
+
+  /// Alanı en son dolduran kayıtlı parti (UI-1): düzenlemeyle parti
+  /// değişince, kullanıcı alana başka değer yazmadıysa alan yeniden dolar.
+  double? _dolduranParti;
 
   /// Arşivle / arşivden çıkar sürerken butonlar pasif (çift dokunuş).
   bool _isleniyor = false;
@@ -249,7 +254,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final ikincil = tema.textTheme.bodySmall?.copyWith(
       color: renkler.onSurfaceVariant,
     );
-    final aciklama = Text(Metinler.phrAciklama, style: ikincil, maxLines: 3);
+    final aciklama = Text(Metinler.phrAciklama, style: ikincil);
     if (detay.kalemler.isEmpty) {
       final stil = tema.textTheme.bodyLarge?.copyWith(
         color: renkler.onSurfaceVariant,
@@ -265,7 +270,14 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final parti = detay.recete.partiMiktariKg;
     if (!_miktarDolduruldu) {
       _miktarDolduruldu = true;
+      _dolduranParti = parti;
       if (parti != null) _miktar.text = kgYaz(parti);
+    } else if (parti != _dolduranParti) {
+      final onceki = _dolduranParti;
+      final dokunulmadi =
+          _miktar.text.trim() == (onceki == null ? '' : kgYaz(onceki));
+      _dolduranParti = parti;
+      if (dokunulmadi) _miktar.text = parti == null ? '' : kgYaz(parti);
     }
     final cozum = partiMetniCoz(_miktar.text);
     final bazKg = cozum.kg;
@@ -281,18 +293,26 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
       TextField(
         controller: _miktar,
         onChanged: (_) => setState(() {}),
+        // iOS ondalık klavyede "Bitti" yok (UI-3): dışarı dokununca kapanır.
+        onTapOutside: (_) => FocusScope.of(context).unfocus(),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
           FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\-]')),
+          LengthLimitingTextInputFormatter(15),
         ],
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
-          labelText: Metinler.bazMiktari,
+          label: const Text(
+            Metinler.bazMiktari,
+            semanticsLabel: '${Metinler.bazMiktari}, kilogram',
+          ),
           hintText: Metinler.bazMiktariOrnek,
-          helperText: parti == null
-              ? Metinler.bazMiktariYardim
-              : Metinler.detayPartiYardim(kgYaz(parti)),
-          helperMaxLines: 3,
+          // `helper` widget'ı: satır sınırı yok, kesilmez (14.7).
+          helper: Text(
+            parti == null
+                ? Metinler.bazMiktariYardim
+                : Metinler.detayPartiYardim(kgYaz(parti)),
+          ),
           errorMaxLines: 3,
           suffixText: Metinler.kg,
           errorText: cozum.hata,
@@ -343,8 +363,8 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
   }
 
   /// Kalemin [bazKg] için miktarı (14.4): alan kayıtlı partiye eşitse
-  /// kayıtlı miktar + birim, yazıldığı gibi; değilse phr'den, kalemin kendi
-  /// biriminde (ölçek geçişiyle) ya da birimsizse uygun birimde.
+  /// kayıtlı miktar + birim; değilse phr'den, yuvarlamadan sonra seçilen
+  /// uygun birimde (14.2).
   ({double miktar, MiktarBirimi birim, bool yazilan}) _kalemMiktari(
     ReceteKalemi kalem,
     double bazKg,
@@ -353,11 +373,15 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final kayitli = kalem.girisMiktari;
     final birim = kalem.girisBirimi;
     if (kayitli != null && birim != null && parti == bazKg) {
-      return (miktar: kayitli, birim: birim, yazilan: true);
+      // 3 ondalıkla tam ifade edilen = kullanıcının yazdığı; değilse
+      // hesaplanmış, 14.2 kuralıyla gösterilir (UI-4).
+      return (
+        miktar: kayitli,
+        birim: birim,
+        yazilan: ondalikUygunMu(kayitli, GirdiSinirlari.miktarOndalikEnCok),
+      );
     }
-    final m = birim == null
-        ? uygunMiktar(kalem.oranPhr * bazKg / 100)
-        : olcekliMiktar(kalem.oranPhr, bazKg, birim);
+    final m = uygunMiktar(kalem.oranPhr * bazKg / 100);
     return (miktar: m.miktar, birim: m.birim, yazilan: false);
   }
 

@@ -40,23 +40,20 @@ MiktarBirimi uygunBirim(double gram) {
   return MiktarBirimi.kg;
 }
 
-/// [kg] miktarını uygun birimde verir.
+/// [kg] miktarını uygun birimde verir (TASARIM 14.2): birim, gösterimdeki
+/// yuvarlamadan **sonra** seçilir — 999,996 g "1000 g" değil "1 kg",
+/// 0,99996 g "1000 mg" değil "1 g" olur. Değer yuvarlanmaz.
 ({double miktar, MiktarBirimi birim}) uygunMiktar(double kg) {
-  final birim = uygunBirim(kg * 1000);
+  var birim = uygunBirim(kg * 1000);
+  while (birim != MiktarBirimi.kg) {
+    final yuvarlanmis = double.parse(
+      ondalikYaz(kgdanBirime(kg, birim), birimOndaligi(birim))
+          .replaceAll(',', '.'),
+    );
+    if (yuvarlanmis < 1000) break;
+    birim = birim == MiktarBirimi.mg ? MiktarBirimi.g : MiktarBirimi.kg;
+  }
   return (miktar: kgdanBirime(kg, birim), birim: birim);
-}
-
-/// Ölçeklenen kalemin birimi (TASARIM 14.2): kalem kendi birimini korur;
-/// sonuç o birimde `< 1` ya da `≥ 10000` olursa uygun birime geçer.
-({double miktar, MiktarBirimi birim}) olcekliMiktar(
-  double phr,
-  double partiKg,
-  MiktarBirimi birim,
-) {
-  final kg = phr * partiKg / 100;
-  final deger = kgdanBirime(kg, birim);
-  if (deger < 1 || deger >= 10000) return uygunMiktar(kg);
-  return (miktar: deger, birim: birim);
 }
 
 /// İki phr değeri tutarlı mı: göreli fark ≤ 1e-9 (TASARIM 14.1, depo kuralı).
