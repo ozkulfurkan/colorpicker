@@ -76,6 +76,13 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Şema v5 (parti miktarı, kalem giriş birimi), form, detay, CSV
 - [x] Testler, tester turu
 
+## K7 – Dağıtım hazırlığı ve bakım (Furkan'ı beklerken, 2026-12-07)
+
+- [ ] TestFlight CI işi (Apple anahtarları yoksa atlanır; eklenince main'de otomatik yükleme)
+- [ ] Ertelenen bulgular: UI-105, UI-107, UI-202, UI-208, UI-306, B-209, B-210, B-212
+- [ ] Dependabot PR'ları (#3, #9)
+- [ ] Testler, tester turu
+
 ## Sonraki fazlar (şimdi yapılmaz)
 
 - Faz 1: spektrofotometre bağlantısı, kalibrasyon merdivenleri, Cihaz L\*a\*b\* ve spektral veri
