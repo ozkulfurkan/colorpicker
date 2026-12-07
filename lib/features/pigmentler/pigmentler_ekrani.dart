@@ -12,6 +12,7 @@ import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_liste_satiri.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
@@ -103,8 +104,7 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
     }
   }
 
-  void _arsiviAc() =>
-      TekGezinme.push<Object?>(context, Yollar.pigmentArsiv);
+  void _arsiviAc() => TekGezinme.push<Object?>(context, Yollar.pigmentArsiv);
 
   void _yenidenDene() => ref.invalidate(tumPigmentlerProvider);
 
@@ -112,6 +112,7 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
   Widget build(BuildContext context) {
     final durum = ref.watch(tumPigmentlerProvider);
     final ekranGenisligi = MediaQuery.sizeOf(context).width;
+    final yonetici = ref.watch(yoneticiMiProvider);
 
     final Widget govde;
     if (durum.hasError) {
@@ -127,8 +128,9 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
         for (final p in tumu)
           if (!p.arsivlendi) p,
       ];
-      final arsivSayisi = tumu.length - etkinler.length;
-      govde = _icerik(etkinler, arsivSayisi);
+      // Arşiv yönetim işidir; izleyiciye gösterilmez (15.3).
+      final arsivSayisi = yonetici ? tumu.length - etkinler.length : 0;
+      govde = _icerik(etkinler, arsivSayisi, yonetici: yonetici);
     }
 
     return ScaffoldMessenger(
@@ -140,27 +142,35 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
         ),
         body: IcerikAlani(child: govde),
         // Geniş ekranda FAB içerik alanının sağ alt köşesine hizalanır.
-        floatingActionButton: Padding(
-          padding: EdgeInsets.only(
-            right: IcerikAlani.kenarBoslugu(ekranGenisligi),
-          ),
-          child: FloatingActionButton.extended(
-            heroTag: null,
-            onPressed: () => _formuAc(Yollar.pigmentYeni),
-            icon: const Icon(Icons.add),
-            label: const Text(Metinler.yeniPigment),
-          ),
-        ),
+        floatingActionButton: !yonetici
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(
+                  right: IcerikAlani.kenarBoslugu(ekranGenisligi),
+                ),
+                child: FloatingActionButton.extended(
+                  heroTag: null,
+                  onPressed: () => _formuAc(Yollar.pigmentYeni),
+                  icon: const Icon(Icons.add),
+                  label: const Text(Metinler.yeniPigment),
+                ),
+              ),
       ),
     );
   }
 
-  Widget _icerik(List<Pigment> etkinler, int arsivSayisi) {
+  Widget _icerik(
+    List<Pigment> etkinler,
+    int arsivSayisi, {
+    required bool yonetici,
+  }) {
     if (etkinler.isEmpty && arsivSayisi == 0) {
-      return const BosDurum(
+      return BosDurum(
         ikon: Icons.palette_outlined,
         baslik: Metinler.pigmentlerBosBaslik,
-        aciklama: Metinler.pigmentlerBosAciklama,
+        aciklama: yonetici
+            ? Metinler.pigmentlerBosAciklama
+            : Metinler.pigmentlerIzleyiciBosAciklama,
       );
     }
     if (etkinler.isEmpty) {
@@ -186,8 +196,11 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
           key: ValueKey(pigment.id),
           pigment: pigment,
           stokta: stokta,
-          stokDegistir: () => _stokDegistir(pigment, stokta),
-          onTap: () => _formuAc(Yollar.pigmentDuzenle(pigment.id)),
+          // İzleyicide anahtar yerine metin, satır dokunulmaz (15.3).
+          stokDegistir: yonetici ? () => _stokDegistir(pigment, stokta) : null,
+          onTap: yonetici
+              ? () => _formuAc(Yollar.pigmentDuzenle(pigment.id))
+              : null,
         ),
       );
     }

@@ -17,6 +17,8 @@ String pigmentAltYazisi(Pigment pigment) => [
 ///
 /// [stokta] ve [stokDegistir] verilirse sağda stok anahtarı gösterilir
 /// (liste biçimi); verilmezse yalnız `chevron_right` (arşiv biçimi).
+/// İzleyicide (TASARIM 15.3) [onTap] ve [stokDegistir] `null`: satır
+/// dokunulmaz, anahtarın yerinde yalnız "Stokta" / "Yok" yazar.
 class PigmentListeSatiri extends StatelessWidget {
   const PigmentListeSatiri({
     super.key,
@@ -27,7 +29,7 @@ class PigmentListeSatiri extends StatelessWidget {
   });
 
   final Pigment pigment;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   /// Ekranda gösterilecek stok durumu (iyimser güncelleme için depodaki
   /// değerden farklı olabilir). `null` ise arşiv biçimi.
@@ -66,14 +68,14 @@ class PigmentListeSatiri extends StatelessWidget {
 
     final govde = Semantics(
       container: true,
-      button: true,
+      button: onTap != null,
       label: Metinler.pigmentSatiriEtiketi(
         pigment.kod,
         pigment.ad,
         altYazi,
         arsivde: _arsivBicimi,
       ),
-      onTapHint: Metinler.duzenle,
+      onTapHint: onTap == null ? null : Metinler.duzenle,
       onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
@@ -141,6 +143,20 @@ class _StokBolgesi extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final degistir = this.degistir;
+    if (degistir == null) {
+      // Salt okunur (izleyici): anahtar yok, yalnız metin.
+      return Container(
+        constraints: const BoxConstraints(minHeight: Olculer.butonYuksekligi),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.only(left: Bosluk.b2, right: Bosluk.b4),
+        child: Text(
+          stokta ? Metinler.stokta : Metinler.stokYok,
+          style: tema.textTheme.labelMedium?.copyWith(
+            color: tema.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
     return MergeSemantics(
       child: Semantics(
         label: etiket,
@@ -171,7 +187,7 @@ class _StokBolgesi extends StatelessWidget {
                 ExcludeFocus(
                   child: Switch(
                     value: stokta,
-                    onChanged: degistir == null ? null : (_) => degistir(),
+                    onChanged: (_) => degistir(),
                   ),
                 ),
               ],

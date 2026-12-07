@@ -33,6 +33,8 @@ dependencies:
   # K8: merkezi veritabanı, oturum, dosya deposu (docs/BULUT.md 5). Adres ve
   # anahtar yalnız --dart-define ile (SUPABASE_URL, SUPABASE_ANON_KEY).
   supabase_flutter: ^2.18.3
+  # K8: ağ hatası türü (ClientException) için; supabase zaten kullanıyor.
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

@@ -22,7 +22,8 @@ void main() {
       final a = _a('https://abc.supabase.co');
       expect(a.tamam, isTrue);
       expect(a.kaynak, 'https://abc.supabase.co');
-      expect(_a(' https://abc.supabase.co/ ').kaynak, 'https://abc.supabase.co');
+      expect(
+          _a(' https://abc.supabase.co/ ').kaynak, 'https://abc.supabase.co');
     });
 
     test('yerel geliştirme sunucusu http olabilir', () {

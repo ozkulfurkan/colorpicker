@@ -25,6 +25,7 @@ import 'package:renk_recetesi/features/fotograflar/fotograflar_bolumu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
@@ -112,7 +113,8 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           right: IcerikAlani.kenarBoslugu(ekranGenisligi) + Bosluk.b2,
         ),
         actions: [
-          if (detay != null)
+          // İzleyicide değiştiren düğmeler gizli (TASARIM 15.3).
+          if (detay != null && ref.watch(yoneticiMiProvider))
             _DuzenleButonu(yol: widget.konum.duzenle(widget.id)),
         ],
       ),
@@ -135,6 +137,10 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final fotoHatasi = !fotoYukleniyor && fotoDurumu.hasError;
     final fotograflar = fotoYukleniyor || fotoHatasi ? null : fotoDurumu.value;
     final anaFoto = fotograflar?.where((f) => f.ana).firstOrNull;
+    final yonetici = ref.watch(yoneticiMiProvider);
+    // İzleyicide fotoğrafı olmayan reçetede şerit hiç gösterilmez (15.3).
+    final fotoBolumu =
+        yonetici || fotograflar == null || fotograflar.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -175,18 +181,22 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           const SizedBox(height: Bosluk.b2),
           ..._pigmentler(detay),
           const SizedBox(height: Bosluk.b6),
-          FotograflarBolumu(
-            receteId: recete.id,
-            fotograflar: fotograflar,
-            yuklenemedi: fotoHatasi,
-            konum: widget.konum,
-          ),
-          const SizedBox(height: Bosluk.b6),
+          if (fotoBolumu) ...[
+            FotograflarBolumu(
+              receteId: recete.id,
+              fotograflar: fotograflar,
+              yuklenemedi: fotoHatasi,
+              konum: widget.konum,
+            ),
+            const SizedBox(height: Bosluk.b6),
+          ],
           ..._bilgiler(recete),
-          const SizedBox(height: Bosluk.b6),
-          const Divider(),
-          const SizedBox(height: Bosluk.b6),
-          ..._arsivBolumu(detay),
+          if (yonetici) ...[
+            const SizedBox(height: Bosluk.b6),
+            const Divider(),
+            const SizedBox(height: Bosluk.b6),
+            ..._arsivBolumu(detay),
+          ],
         ],
       ),
     );

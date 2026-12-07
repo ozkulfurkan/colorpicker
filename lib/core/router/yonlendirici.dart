@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
+import 'package:renk_recetesi/core/router/erisim_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/features/ana_sayfa/ana_kabuk.dart';
 import 'package:renk_recetesi/features/aktarim/disa_aktar_ekrani.dart';
@@ -16,6 +17,8 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
 import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
+import 'package:renk_recetesi/features/oturum/giris_ekrani.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/oneri/recete_onerisi_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/arsiv_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_formu_ekrani.dart';
@@ -36,14 +39,33 @@ import 'package:renk_recetesi/features/renk_bul/renk_bul_sonuc_ekrani.dart';
 /// Pigment ve reçete formları ile bütün Ayarlar sayfaları kök gezgindedir:
 /// alt menü görünmez (TASARIM 7, 8, 9). Form yollarında `onExit` kaydedilmemiş
 /// değişikliği sorar (web'de tarayıcı geri tuşu dahil, UI-101).
+///
+/// K8: oturum yoksa her yol `/giris`'e; izleyici form ve yönetim yollarına
+/// giremez (`erisimYonlendirmesi`, TASARIM 15.1–15.3). Oturum ya da rol
+/// değişince yönlendirme yeniden değerlendirilir.
 final yonlendiriciProvider = Provider<GoRouter>((ref) {
   final kokAnahtar = GlobalKey<NavigatorState>(debugLabel: 'kok');
+  final yenile = ValueNotifier<int>(0);
+  ref
+    ..listen(oturumProvider, (_, __) => yenile.value++)
+    ..listen(rolProvider, (_, __) => yenile.value++)
+    ..onDispose(yenile.dispose);
   final yonlendirici = GoRouter(
     navigatorKey: kokAnahtar,
     initialLocation: Yollar.receteler,
+    refreshListenable: yenile,
+    redirect: (context, state) => erisimYonlendirmesi(
+      konum: state.uri,
+      oturumVar: ref.read(oturumProvider).oturum != null,
+      rol: ref.read(rolProvider).value,
+    ),
     // Bilinmeyen adresler (ör. web'de elle yazılan) Reçeteler'e döner.
     onException: (context, state, router) => router.go(Yollar.receteler),
     routes: [
+      GoRoute(
+        path: Yollar.giris,
+        builder: (context, state) => const GirisEkrani(),
+      ),
       GoRoute(
         path: Yollar.kok,
         redirect: (context, state) => Yollar.receteler,

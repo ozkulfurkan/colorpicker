@@ -1,6 +1,9 @@
 /// Uygulamanın yolları (go_router).
 abstract final class Yollar {
   static const String kok = '/';
+
+  /// Giriş ekranı (kök gezginde, alt menüsüz; TASARIM 15.1).
+  static const String giris = '/giris';
   static const String receteler = '/receteler';
   static const String pigmentler = '/pigmentler';
   static const String renkBul = '/renk-bul';

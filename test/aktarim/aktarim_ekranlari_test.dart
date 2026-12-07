@@ -107,7 +107,8 @@ void main() {
   group('Ayarlar (13.1)', () {
     testWidgets('üç satır; İçe ve Dışa aktar sayfaları açılır', (tester) async {
       await _ac(tester, Yollar.ayarlar);
-      expect(find.byType(ListTile), findsNWidgets(3));
+      // Üç ayar satırı + Hesap (TASARIM 15.2).
+      expect(find.byType(ListTile), findsNWidgets(4));
       expect(find.text(Metinler.iceAktarAciklama), findsOneWidget);
       expect(find.text(Metinler.disaAktarAciklama), findsOneWidget);
       expect(find.byIcon(Icons.download_outlined), findsOneWidget);

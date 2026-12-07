@@ -22,6 +22,7 @@ import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 
 /// Fotoğraf detayı (docs/TASARIM.md 10.7): fotoğrafı ve ölçülen bölgeyi
 /// görmek (salt okunur). "Ana fotoğraf yap" onaysız; ana olmayan fotoğraf
@@ -96,6 +97,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
   }
 
   Widget _icerik(Fotograf foto) {
+    final yonetici = ref.watch(yoneticiMiProvider);
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     final ikincil = tema.textTheme.bodySmall?.copyWith(
@@ -180,7 +182,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
                 ],
               ),
             )
-          else
+          else if (yonetici)
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
@@ -189,12 +191,15 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
                 label: const Text(Metinler.anaFotografYap),
               ),
             ),
-          if (!foto.arsivlendi) ...[
+          // İzleyicide "Ana fotoğraf yap" ve arşivleme yok (15.3).
+          if (yonetici && !foto.arsivlendi) ...[
             const SizedBox(height: Bosluk.b6),
             const Divider(),
             const SizedBox(height: Bosluk.b6),
           ],
-          if (foto.ana)
+          if (!yonetici)
+            const SizedBox.shrink()
+          else if (foto.ana)
             Text(Metinler.anaArsivlenemez, style: ikincil)
           else if (!foto.arsivlendi) ...[
             Align(

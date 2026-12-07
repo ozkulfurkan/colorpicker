@@ -10,12 +10,14 @@ import 'package:renk_recetesi/features/fotograflar/fotograf_alani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_secme.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 
 /// Şerit öğesi boyutu (TASARIM 10.1).
 const double _ogeBoyutu = 96;
 
 /// Reçete detayındaki "Fotoğraflar (n)" bölümü (TASARIM 10.1): yatay şerit
-/// (ana ilk, "Ana" rozeti), "Fotoğraf ekle" ve çekim ipucu.
+/// (ana ilk, "Ana" rozeti), "Fotoğraf ekle" ve çekim ipucu. İzleyicide
+/// "Fotoğraf ekle" ve ipucu yok (15.3).
 class FotograflarBolumu extends ConsumerWidget {
   const FotograflarBolumu({
     super.key,
@@ -42,6 +44,7 @@ class FotograflarBolumu extends ConsumerWidget {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     final liste = fotograflar;
+    final yonetici = ref.watch(yoneticiMiProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -108,15 +111,17 @@ class FotograflarBolumu extends ConsumerWidget {
               ),
             ),
           ),
-        const SizedBox(height: Bosluk.b3),
-        FotografEkleButonu(receteId: receteId, konum: konum),
-        const SizedBox(height: Bosluk.b2),
-        Text(
-          Metinler.fotografIpucu,
-          style: tema.textTheme.bodySmall?.copyWith(
-            color: renkler.onSurfaceVariant,
+        if (yonetici) ...[
+          const SizedBox(height: Bosluk.b3),
+          FotografEkleButonu(receteId: receteId, konum: konum),
+          const SizedBox(height: Bosluk.b2),
+          Text(
+            Metinler.fotografIpucu,
+            style: tema.textTheme.bodySmall?.copyWith(
+              color: renkler.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

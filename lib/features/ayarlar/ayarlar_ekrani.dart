@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/tek_gezinme.dart';
@@ -7,14 +8,19 @@ import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
 import 'package:renk_recetesi/core/widgets/geri_butonu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
+import 'package:renk_recetesi/features/oturum/hesap_bolumu.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 
 /// Ayarlar (docs/TASARIM.md 8.2, 13.1): "Baz malzemeler", "İçe aktar",
-/// "Dışa aktar". Kök gezgindedir; alt menü görünmez.
-class AyarlarEkrani extends StatelessWidget {
+/// "Dışa aktar" (yalnız yönetici) ve en altta Hesap bölümü (15.2).
+/// İzleyicide yalnız Hesap bölümü vardır (15.3). Kök gezgindedir; alt menü
+/// görünmez.
+class AyarlarEkrani extends ConsumerWidget {
   const AyarlarEkrani({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final yonetici = ref.watch(yoneticiMiProvider);
     return Scaffold(
       appBar: AppBar(
         leading: const UstSayfaGeriButonu(ustYol: Yollar.receteler),
@@ -24,28 +30,32 @@ class AyarlarEkrani extends StatelessWidget {
       body: IcerikAlani(
         child: ListView(
           padding: const EdgeInsets.only(top: Bosluk.b2),
-          children: const [
-            _AyarSatiri(
-              ikon: Icons.layers_outlined,
-              baslik: Metinler.bazMalzemeler,
-              aciklama: Metinler.bazMalzemelerAciklama,
-              yol: Yollar.bazMalzemeler,
-            ),
-            Divider(indent: Bosluk.b4),
-            _AyarSatiri(
-              ikon: Icons.download_outlined,
-              baslik: Metinler.iceAktar,
-              aciklama: Metinler.iceAktarAciklama,
-              yol: Yollar.iceAktar,
-            ),
-            Divider(indent: Bosluk.b4),
-            _AyarSatiri(
-              ikon: Icons.upload_outlined,
-              baslik: Metinler.disaAktar,
-              aciklama: Metinler.disaAktarAciklama,
-              yol: Yollar.disaAktar,
-            ),
-            Divider(indent: Bosluk.b4),
+          children: [
+            if (yonetici) ...const [
+              _AyarSatiri(
+                ikon: Icons.layers_outlined,
+                baslik: Metinler.bazMalzemeler,
+                aciklama: Metinler.bazMalzemelerAciklama,
+                yol: Yollar.bazMalzemeler,
+              ),
+              Divider(indent: Bosluk.b4),
+              _AyarSatiri(
+                ikon: Icons.download_outlined,
+                baslik: Metinler.iceAktar,
+                aciklama: Metinler.iceAktarAciklama,
+                yol: Yollar.iceAktar,
+              ),
+              Divider(indent: Bosluk.b4),
+              _AyarSatiri(
+                ikon: Icons.upload_outlined,
+                baslik: Metinler.disaAktar,
+                aciklama: Metinler.disaAktarAciklama,
+                yol: Yollar.disaAktar,
+              ),
+              Divider(indent: Bosluk.b4),
+              SizedBox(height: Bosluk.b6),
+            ],
+            const HesapBolumu(),
           ],
         ),
       ),

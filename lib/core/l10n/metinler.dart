@@ -1155,4 +1155,49 @@ abstract final class Metinler {
   static const String yapilandirmaEksikAciklama =
       'Bu sürüm sunucu bilgileri olmadan derlenmiş; kayıtlara ulaşamaz. '
       'Furkan’a başvurun.';
+
+  // K8 giriş (TASARIM 15.1)
+  static const String girisAciklama = 'Furkan’ın verdiği hesapla giriş yapın.';
+  static const String eposta = 'E-posta';
+  static const String parola = 'Parola';
+  static const String goster = 'Göster';
+  static const String gizle = 'Gizle';
+  static const String parolayiGoster = 'Parolayı göster';
+  static const String parolayiGizle = 'Parolayı gizle';
+  static const String girisYap = 'Giriş yap';
+  static const String parolaUnutulduysa =
+      'Parolanızı unuttuysanız Furkan’dan sıfırlamasını isteyin.';
+  static const String epostaBos = 'E-posta adresinizi yazın.';
+  static const String epostaGecersiz = 'Geçerli bir e-posta adresi yazın.';
+  static const String parolaBos = 'Parolanızı yazın.';
+  static const String girisYanlisBilgi =
+      'E-posta ya da parola yanlış. Parolanızı unuttuysanız Furkan’dan '
+      'sıfırlamasını isteyin.';
+  static const String girisBaglantiYok =
+      'İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.';
+  static const String girisHesapEtkinDegil =
+      'Bu hesapla giriş yapılamıyor. Furkan’a başvurun.';
+  static const String girisCokFazlaDeneme =
+      'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.';
+  static const String girisDiger =
+      'Giriş yapılamadı. Lütfen biraz sonra tekrar deneyin.';
+  static const String oturumSonaErdi =
+      'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
+
+  // K8 hesap (TASARIM 15.2)
+  static const String hesap = 'Hesap';
+  static const String yonetici = 'Yönetici';
+  static const String izleyici = 'İzleyici (yalnız görüntüleme)';
+  static const String cikisYap = 'Çıkış yap';
+  static const String cikisYapilsinMi = 'Çıkış yapılsın mı?';
+  static const String cikisAciklama =
+      'Tekrar girmek için e-posta ve parolanız gerekir.';
+
+  // K8 izleyici (TASARIM 15.3)
+  static const String recetelerIzleyiciBosAciklama =
+      'Reçeteler eklendiğinde burada listelenecek.';
+  static const String pigmentlerIzleyiciBosAciklama =
+      'Pigmentler eklendiğinde burada listelenecek.';
+  static const String sunucuyaUlasilamadi =
+      'Sunucuya ulaşılamadı. Lütfen biraz sonra tekrar deneyin.';
 }

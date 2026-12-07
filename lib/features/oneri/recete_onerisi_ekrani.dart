@@ -17,6 +17,7 @@ import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/oneri/kaynak_satiri.dart';
 import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/oneri/veri/recete_onerisi.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 import 'package:renk_recetesi/features/renk_bul/renk_bul_saglayicilari.dart';
@@ -120,7 +121,8 @@ class _ReceteOnerisiEkraniState extends ConsumerState<ReceteOnerisiEkrani> {
       }
     }
 
-    final kaydedilecek = oneri;
+    // İzleyici öneriyi görür ama kaydedemez (TASARIM 15.3).
+    final kaydedilecek = ref.watch(yoneticiMiProvider) ? oneri : null;
     return Scaffold(
       appBar: AppBar(
         leading: const UstSayfaGeriButonu(ustYol: Yollar.renkBulSonuc),
