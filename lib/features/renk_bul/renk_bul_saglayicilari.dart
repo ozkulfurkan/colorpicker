@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
 
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
@@ -53,4 +57,43 @@ AsyncValue<T> _birlestir<T>(
   }
   if (!receteler.hasValue || !fotolar.hasValue) return const AsyncLoading();
   return AsyncData(hesapla(receteler.requireValue, fotolar.requireValue));
+}
+
+/// Son arama (TASARIM 11.5): yalnız bellekte, uygulama açık kaldıkça
+/// tutulur (otomatik silinmez). "Yeni arama" ile silinir, yeni aramayla
+/// üzerine yazılır; uygulama kapanınca / sayfa yenilenince kaybolur.
+final sonAramaProvider =
+    NotifierProvider<SonAramaDenetcisi, RenkBulAramasi?>(SonAramaDenetcisi.new);
+
+class SonAramaDenetcisi extends Notifier<RenkBulAramasi?> {
+  @override
+  RenkBulAramasi? build() => null;
+
+  void koy(RenkBulAramasi arama) => state = arama;
+
+  void temizle() => state = null;
+}
+
+/// "Fotoğraftan" akışında seçilmiş ve hazırlanmış fotoğraf. Yalnız
+/// bellekte, sihirbaz açıkken taşınır; arama bitince silinir (hiçbir şey
+/// kaydedilmez, TASARIM 11.3).
+final class RenkBulFotografi {
+  const RenkBulFotografi({required this.bayt, required this.pikseller});
+
+  final Uint8List bayt;
+  final FotografPikselleri pikseller;
+}
+
+final renkBulFotografiProvider =
+    NotifierProvider<RenkBulFotografiDenetcisi, RenkBulFotografi?>(
+  RenkBulFotografiDenetcisi.new,
+);
+
+class RenkBulFotografiDenetcisi extends Notifier<RenkBulFotografi?> {
+  @override
+  RenkBulFotografi? build() => null;
+
+  void koy(RenkBulFotografi fotograf) => state = fotograf;
+
+  void temizle() => state = null;
 }

@@ -46,6 +46,7 @@ final class RenkBulSonucu {
     required this.fotoLab,
     required this.deltaE,
     required this.duzeltmeUyumsuz,
+    this.pigmentYok = false,
   });
 
   final String receteId;
@@ -68,6 +69,17 @@ final class RenkBulSonucu {
 
   /// Hedef düzeltmesiz, reçetenin fotoğrafı düzeltmeli (ya da tersi).
   final bool duzeltmeUyumsuz;
+
+  /// Reçetenin hiç pigment kalemi yok ("Pigment yok", B5 / TASARIM 9.2).
+  final bool pigmentYok;
+
+  /// Satırın yapılabilirlik sözcüğü (TASARIM 11.4): "Şu an yapılabilir",
+  /// "Pigment eksik" ya da "Pigment yok".
+  String get yapilabilirlikSozcugu => pigmentYok
+      ? Metinler.pigmentYok
+      : yapilabilir
+          ? Metinler.yapilabilirBaslik
+          : Metinler.pigmentEksik;
 }
 
 /// Arama sonucu: en yakın en çok [RenkBulOzeti.enCok] reçete ve sayılar.
@@ -145,6 +157,7 @@ RenkBulOzeti enYakinReceteleriBul({
           fotoLab: foto.fotoLab,
           deltaE: deltaE,
           duzeltmeUyumsuz: (foto.duzeltme is Duzeltmesiz) != hedefDuzeltmesiz,
+          pigmentYok: detay.kalemler.isEmpty,
         ),
     ],
     karsilastirilan: adaylar.length,
@@ -292,3 +305,42 @@ String yakinlikSozcugu(YakinlikBandi bant) => switch (bant) {
       YakinlikBandi.farkEdilir => Metinler.yakinlikFarkEdilir,
       YakinlikBandi.uzak => Metinler.yakinlikUzak,
     };
+
+/// [lab] ekranda (sRGB, D65) tam gösterilemiyor mu? Gösterim kanal başına
+/// 0–255'e yuvarlanıp kırpılır; kırpma gerekiyorsa `true` (TASARIM 11.2,
+/// "Bu renk ekranda tam gösterilemiyor.").
+bool ekranDisinda(Lab lab) {
+  final s = lab.srgb;
+  bool disinda(double c) => !c.isFinite || c * 255 < -0.5 || c * 255 > 255.5;
+  return disinda(s.r) || disinda(s.g) || disinda(s.b);
+}
+
+/// Hedefin kaynağı (TASARIM 11.4: kaynak satırı).
+enum HedefKaynagi { fotograf, elle }
+
+/// Bellekteki son arama (TASARIM 11.5): hedef değer, kaynak ve fotoğrafta
+/// zemin türü. Diske, veritabanına ya da adrese yazılmaz.
+final class RenkBulAramasi {
+  const RenkBulAramasi.elle(this.lab)
+      : kaynak = HedefKaynagi.elle,
+        zemin = null;
+
+  /// Fotoğraftan; [zemin] `null` ise "Referans yok" (düzeltmesiz).
+  const RenkBulAramasi.fotograf(this.lab, {required this.zemin})
+      : kaynak = HedefKaynagi.fotograf;
+
+  /// Hedef L\*a\*b\* (fotoğraftansa düzeltilmiş Foto L\*a\*b\*; elle
+  /// girilense girilen tam değer).
+  final Lab lab;
+  final HedefKaynagi kaynak;
+  final ZeminTuru? zemin;
+
+  /// Düzeltme farkı için: elle girilen hedef düzeltilmiş sayılır (KARARLAR
+  /// K4 tasarım onayları).
+  RenkBulHedefi get hedef => RenkBulHedefi(
+        lab: lab,
+        duzeltme: kaynak == HedefKaynagi.fotograf && zemin == null
+            ? HedefDuzeltmesi.duzeltmesiz
+            : HedefDuzeltmesi.duzeltmeli,
+      );
+}

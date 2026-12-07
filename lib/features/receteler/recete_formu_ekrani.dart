@@ -40,10 +40,17 @@ import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 /// düzenlenir. Kök gezgindedir: alt menü görünmez. Arşivleme formda değil,
 /// detaydadır (TASARIM 9, karar 4).
 class ReceteFormuEkrani extends ConsumerWidget {
-  const ReceteFormuEkrani({super.key, this.id});
+  const ReceteFormuEkrani({
+    super.key,
+    this.id,
+    this.konum = ReceteKonumu.receteler,
+  });
 
   /// Düzenlenecek reçete; `null` ise yeni reçete.
   final String? id;
+
+  /// Düzenlenen reçetenin detayının açıldığı sekme (geri yolu).
+  final ReceteKonumu konum;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,7 +58,7 @@ class ReceteFormuEkrani extends ConsumerWidget {
     final bazlar = ref.watch(tumBazMalzemelerProvider);
     final pigmentler = ref.watch(tumPigmentlerProvider);
     final recete = id == null ? null : ref.watch(receteProvider(id));
-    final ustYol = id == null ? Yollar.receteler : Yollar.receteDetay(id);
+    final ustYol = id == null ? Yollar.receteler : konum.detay(id);
     final baslik = id == null ? Metinler.yeniRecete : Metinler.receteyiDuzenle;
 
     // Önce eldeki veri: akış sonradan hata verse de açık form kaybolmasın.
@@ -75,6 +82,7 @@ class ReceteFormuEkrani extends ConsumerWidget {
       return _ReceteFormu(
         key: ValueKey(detay?.recete.id),
         baslangic: detay,
+        ustYol: ustYol,
         bazlar: bazListesi,
         pigmentler: pigmentListesi,
       );
@@ -179,12 +187,16 @@ class _ReceteFormu extends ConsumerStatefulWidget {
   const _ReceteFormu({
     super.key,
     required this.baslangic,
+    required this.ustYol,
     required this.bazlar,
     required this.pigmentler,
   });
 
   /// Düzenlenen reçete; `null` ise yeni reçete.
   final ReceteDetayi? baslangic;
+
+  /// Geri okunun yığın boşken gideceği yol.
+  final String ustYol;
 
   /// Arşivliler dahil bütün baz malzemeler, koda göre.
   final List<BazMalzeme> bazlar;
@@ -645,8 +657,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
 
   @override
   Widget build(BuildContext context) {
-    final baslik =
-        _duzenleme ? Metinler.receteyiDuzenle : Metinler.yeniRecete;
+    final baslik = _duzenleme ? Metinler.receteyiDuzenle : Metinler.yeniRecete;
     return PopScope<Object?>(
       canPop: !_degisti && !_isleniyor,
       onPopInvokedWithResult: _geriIstendi,
@@ -655,11 +666,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         child: Scaffold(
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
-            leading: UstSayfaGeriButonu(
-              ustYol: _duzenleme
-                  ? Yollar.receteDetay(widget.baslangic!.recete.id)
-                  : Yollar.receteler,
-            ),
+            leading: UstSayfaGeriButonu(ustYol: widget.ustYol),
             title: EkranBasligi(baslik),
             titleSpacing: IcerikAlani.baslikBoslugu(context),
           ),

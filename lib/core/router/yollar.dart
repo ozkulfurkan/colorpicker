@@ -15,8 +15,7 @@ abstract final class Yollar {
   static const String renkBulSonuc = '/renk-bul/sonuc';
 
   /// Sonuçlardan açılan reçete detayı (Renk bul sekmesinde; geri sonuçlara).
-  static String renkBulReceteDetay(String id) =>
-      ReceteKonumu.renkBul.detay(id);
+  static String renkBulReceteDetay(String id) => ReceteKonumu.renkBul.detay(id);
 
   /// Arşivlenen reçeteler (Reçeteler sekmesinin dalında).
   static const String receteArsiv = '/receteler/arsiv';
@@ -28,8 +27,7 @@ abstract final class Yollar {
   static String receteDetay(String id) => ReceteKonumu.receteler.detay(id);
 
   /// Reçete düzenleme formu (kök gezginde, alt menüsüz).
-  static String receteDuzenle(String id) =>
-      ReceteKonumu.receteler.duzenle(id);
+  static String receteDuzenle(String id) => ReceteKonumu.receteler.duzenle(id);
 
   /// Fotoğraf ekle sihirbazı (kök gezginde, alt menüsüz; TASARIM 10.3).
   static String fotografEkle(String receteId) =>

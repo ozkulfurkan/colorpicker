@@ -1,16 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
-import 'package:renk_recetesi/core/widgets/onay_diyalogu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_alani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
-import 'package:renk_recetesi/features/fotograflar/fotograf_secici.dart';
+import 'package:renk_recetesi/features/fotograflar/fotograf_secme.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 
 /// Şerit öğesi boyutu (TASARIM 10.1).
@@ -24,9 +22,13 @@ class FotograflarBolumu extends ConsumerWidget {
     required this.receteId,
     required this.fotograflar,
     this.yuklenemedi = false,
+    this.konum = ReceteKonumu.receteler,
   });
 
   final String receteId;
+
+  /// Detayın açıldığı sekme (fotoğraf yolları bu sekmede kalır).
+  final ReceteKonumu konum;
 
   /// Arşivlenmemiş fotoğraflar (ana ilk); yükleniyorsa ya da
   /// yüklenemediyse `null`.
@@ -100,13 +102,14 @@ class FotograflarBolumu extends ConsumerWidget {
                   const SizedBox(width: Bosluk.b2),
               itemBuilder: (context, i) => _SeritOgesi(
                 receteId: receteId,
+                konum: konum,
                 foto: liste[i],
                 sira: i + 1,
               ),
             ),
           ),
         const SizedBox(height: Bosluk.b3),
-        FotografEkleButonu(receteId: receteId),
+        FotografEkleButonu(receteId: receteId, konum: konum),
         const SizedBox(height: Bosluk.b2),
         Text(
           Metinler.fotografIpucu,
@@ -122,11 +125,13 @@ class FotograflarBolumu extends ConsumerWidget {
 class _SeritOgesi extends ConsumerWidget {
   const _SeritOgesi({
     required this.receteId,
+    required this.konum,
     required this.foto,
     required this.sira,
   });
 
   final String receteId;
+  final ReceteKonumu konum;
   final Fotograf foto;
   final int sira;
 
@@ -138,7 +143,7 @@ class _SeritOgesi extends ConsumerWidget {
     final veri = bayt.value;
     void ac() => TekGezinme.push<Object?>(
           context,
-          Yollar.fotografDetay(receteId, foto.id),
+          konum.fotografDetay(receteId, foto.id),
         );
 
     final Widget gorsel;
@@ -222,9 +227,14 @@ class _SeritOgesi extends ConsumerWidget {
 /// doğrudan dosya seçici. Seçilen dosya hazırlanırken buton içi bekleme;
 /// hazır olunca sihirbaz açılır. Hatalar SnackBar (10.9); iptal sessiz.
 class FotografEkleButonu extends ConsumerStatefulWidget {
-  const FotografEkleButonu({super.key, required this.receteId});
+  const FotografEkleButonu({
+    super.key,
+    required this.receteId,
+    this.konum = ReceteKonumu.receteler,
+  });
 
   final String receteId;
+  final ReceteKonumu konum;
 
   @override
   ConsumerState<FotografEkleButonu> createState() => _FotografEkleButonuState();
@@ -261,154 +271,35 @@ class _FotografEkleButonuState extends ConsumerState<FotografEkleButonu> {
     );
   }
 
-  Future<FotografKaynagi?> _kaynakSor(FotografSecici secici) {
-    final kameraVar = secici.kameraVar;
-    return showModalBottomSheet<FotografKaynagi>(
-      context: context,
-      showDragHandle: true,
-      useRootNavigator: true,
-      // UI-403: küçük ekran + büyük yazıda yükseklik 9/16 sınırına takılmasın;
-      // içerik sığmazsa kaydırılır.
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Kose.kLg)),
-      ),
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Bosluk.b4,
-                  0,
-                  Bosluk.b4,
-                  Bosluk.b2,
-                ),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    Metinler.fotografEkle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ),
-              if (kameraVar)
-                ListTile(
-                  minTileHeight: 56,
-                  leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text(Metinler.kameraIleCek),
-                  onTap: () =>
-                      Navigator.of(context).pop(FotografKaynagi.kamera),
-                ),
-              ListTile(
-                minTileHeight: 56,
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text(Metinler.galeridenSec),
-                onTap: () => Navigator.of(context).pop(FotografKaynagi.galeri),
-              ),
-              const SizedBox(height: Bosluk.b2),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _bas() async {
     if (_hazirlaniyor) return;
-    final secici = ref.read(fotografSeciciProvider);
-    final hazirlayici = ref.read(fotografHazirlayiciProvider);
     final bekleyen = ref.read(bekleyenFotografProvider.notifier);
     final mesajci = ScaffoldMessenger.maybeOf(context);
-
-    var kaynak = FotografKaynagi.galeri;
-    if (secici.kaynakSecimiVar) {
-      final secilen = await _kaynakSor(secici);
-      if (secilen == null || !mounted) return;
-      kaynak = secilen;
-    }
-
-    final XFile? dosya;
-    try {
-      dosya = await secici.sec(kaynak);
-    } on KameraIzniHatasi {
-      if (mounted) {
-        await _izinSor(
-            secici, Metinler.kameraIzniBaslik, Metinler.kameraIzniAciklama);
-      }
-      return;
-    } on GaleriIzniHatasi {
-      if (mounted) {
-        await _izinSor(
-            secici, Metinler.galeriIzniBaslik, Metinler.galeriIzniAciklama);
-      }
-      return;
-    } catch (_) {
-      if (mounted) bilgiGoster(mesajci, context, Metinler.fotografAcilamadi);
-      return;
-    }
-    // İptal hata değildir: mesaj yok.
-    if (dosya == null || !mounted) return;
-
-    setState(() => _hazirlaniyor = true);
-    String? hata;
-    BekleyenFotograf? hazir;
-    try {
-      // 30 MB'tan büyük dosya belleğe okunmadan reddedilir.
-      if (await dosya.length() > FotografSinirlari.girdiBaytEnCok) {
-        throw const FotografIslemeHatasi(FotografHatasi.cokBuyuk);
-      }
-      final (h, p) = await hazirlayici(await dosya.readAsBytes());
-      hazir = BekleyenFotograf(
-        receteId: widget.receteId,
-        hazir: h,
-        pikseller: p,
-      );
-    } on FotografIslemeHatasi catch (h) {
-      hata = h.mesaj;
-    } catch (_) {
-      hata = Metinler.fotografHazirlanamadi;
-    }
-    if (!mounted) return;
-    setState(() => _hazirlaniyor = false);
-    if (hata != null || hazir == null) {
-      bilgiGoster(mesajci, context, hata ?? Metinler.fotografHazirlanamadi);
-      return;
-    }
+    final secilen = await fotografSecVeHazirla(
+      this,
+      baslik: Metinler.fotografEkle,
+      hazirlaniyor: (h) => setState(() => _hazirlaniyor = h),
+    );
+    if (secilen == null || !mounted) return;
+    final (h, p) = secilen;
+    final hazir = BekleyenFotograf(
+      receteId: widget.receteId,
+      hazir: h,
+      pikseller: p,
+    );
 
     bekleyen.koy(hazir);
     bool? eklendi;
     try {
       eklendi = await TekGezinme.push<bool>(
         context,
-        Yollar.fotografEkle(widget.receteId),
+        widget.konum.fotografEkle(widget.receteId),
       );
     } finally {
       bekleyen.temizle();
     }
     if (eklendi == true && mesajci != null && mesajci.mounted) {
       bilgiGoster(mesajci, mesajci.context, Metinler.fotografEklendi);
-    }
-  }
-
-  Future<void> _izinSor(
-      FotografSecici secici, String baslik, String aciklama) async {
-    final ayarlar = await showDialog<bool>(
-      context: context,
-      builder: (context) => OnayDiyalogu(
-        baslik: baslik,
-        icerik: [aciklama],
-        onayMetni: Metinler.ayarlariAc,
-      ),
-    );
-    if (ayarlar == true) {
-      try {
-        await secici.ayarlariAc();
-      } catch (_) {
-        // Ayarlar açılamazsa yapılacak bir şey yok.
-      }
     }
   }
 }

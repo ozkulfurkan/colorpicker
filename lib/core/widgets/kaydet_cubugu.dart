@@ -17,6 +17,7 @@ class KaydetCubugu extends StatelessWidget {
     required this.onPressed,
     this.metin = Metinler.kaydet,
     this.ikincil,
+    this.beklemeEtiketi = Metinler.kaydediliyor,
   });
 
   final bool kaydediliyor;
@@ -27,6 +28,9 @@ class KaydetCubugu extends StatelessWidget {
 
   /// Verilirse butonun solunda gösterilir (ör. `TextButton`).
   final Widget? ikincil;
+
+  /// Bekleme göstergesinin ekran okuyucu etiketi (Renk bul: "Hesaplanıyor").
+  final String beklemeEtiketi;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +64,7 @@ class KaydetCubugu extends StatelessWidget {
                     onPressed: kaydediliyor ? null : onPressed,
                     child: kaydediliyor
                         ? Semantics(
-                            label: Metinler.kaydediliyor,
+                            label: beklemeEtiketi,
                             child: SizedBox(
                               width: 20,
                               height: 20,

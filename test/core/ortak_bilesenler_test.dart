@@ -49,13 +49,13 @@ void main() {
         tester,
         const BosDurum(
           ikon: Icons.colorize_outlined,
-          baslik: Metinler.renkBulBosBaslik,
-          aciklama: Metinler.renkBulBosAciklama,
+          baslik: Metinler.fotografliReceteYokBaslik,
+          aciklama: Metinler.fotografliReceteYokAciklama,
         ),
       );
 
       final aciklama =
-          tester.widget<Text>(find.text(Metinler.renkBulBosAciklama));
+          tester.widget<Text>(find.text(Metinler.fotografliReceteYokAciklama));
       expect(aciklama.maxLines, isNull);
       expect(aciklama.overflow, isNull);
     });
@@ -63,7 +63,7 @@ void main() {
     test('Renk bul açıklaması 320 px / 1,3× yazıda 3 satıra sığacak kısalıkta',
         () {
       // 256 px alan, 20,8 px yazı: satıra ~24 karakter (rapor UI-02).
-      expect(Metinler.renkBulBosAciklama.length, lessThanOrEqualTo(72));
+      expect(Metinler.fotografliReceteYokAciklama.length, lessThanOrEqualTo(72));
     });
   });
 

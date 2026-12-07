@@ -40,9 +40,17 @@ const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 /// değişince sayfa kendiliğinden güncellenir. Baz malzeme miktarı
 /// kaydedilmez; sayfadan çıkınca silinir (karar 5).
 class ReceteDetayEkrani extends ConsumerStatefulWidget {
-  const ReceteDetayEkrani({super.key, required this.id});
+  const ReceteDetayEkrani({
+    super.key,
+    required this.id,
+    this.konum = ReceteKonumu.receteler,
+  });
 
   final String id;
+
+  /// Detayın açıldığı sekme: Reçeteler ya da Renk bul sonuçları (TASARIM
+  /// 11.4). Geri, arşivleme ve alt sayfa yolları bu sekmede kalır.
+  final ReceteKonumu konum;
 
   @override
   ConsumerState<ReceteDetayEkrani> createState() => _ReceteDetayEkraniState();
@@ -87,13 +95,16 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final ekranGenisligi = MediaQuery.sizeOf(context).width;
     return Scaffold(
       appBar: AppBar(
-        leading: const UstSayfaGeriButonu(ustYol: Yollar.receteler),
+        leading: UstSayfaGeriButonu(ustYol: widget.konum.ust),
         title: EkranBasligi(detay?.recete.kod ?? Metinler.recete),
         titleSpacing: IcerikAlani.baslikBoslugu(context),
         actionsPadding: EdgeInsets.only(
           right: IcerikAlani.kenarBoslugu(ekranGenisligi) + Bosluk.b2,
         ),
-        actions: [if (detay != null) _DuzenleButonu(id: widget.id)],
+        actions: [
+          if (detay != null)
+            _DuzenleButonu(yol: widget.konum.duzenle(widget.id)),
+        ],
       ),
       body: detay == null
           ? IcerikAlani(child: govde)
@@ -158,6 +169,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
             receteId: recete.id,
             fotograflar: fotograflar,
             yuklenemedi: fotoHatasi,
+            konum: widget.konum,
           ),
           const SizedBox(height: Bosluk.b6),
           ..._bilgiler(recete),
@@ -398,7 +410,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     if (gezgin.canPop()) {
       gezgin.pop();
     } else {
-      context.go(Yollar.receteler);
+      context.go(widget.konum.ust);
     }
   }
 
@@ -444,17 +456,17 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
 
 /// AppBar'daki "Düzenle" (TASARIM 9.6; Ayarlar butonunun biçimi, 8.1).
 class _DuzenleButonu extends StatelessWidget {
-  const _DuzenleButonu({required this.id});
+  const _DuzenleButonu({required this.yol});
 
-  final String id;
+  /// Düzenleme formunun yolu.
+  final String yol;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     return TextButton.icon(
-      onPressed: () =>
-          TekGezinme.push<Object?>(context, Yollar.receteDuzenle(id)),
+      onPressed: () => TekGezinme.push<Object?>(context, yol),
       style: TextButton.styleFrom(
         foregroundColor: renkler.onSurface,
         iconColor: renkler.onSurfaceVariant,

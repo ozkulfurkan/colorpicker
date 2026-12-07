@@ -113,8 +113,7 @@ class NumuneOlcumu extends ChangeNotifier {
       genislik: pikseller.genislik,
       yukseklik: pikseller.yukseklik,
     );
-    if (kesin ||
-        DateTime.now().difference(_sonOnizleme) >= _onizlemeAraligi) {
+    if (kesin || DateTime.now().difference(_sonOnizleme) >= _onizlemeAraligi) {
       bolgeyiOlc();
     } else {
       notifyListeners();
