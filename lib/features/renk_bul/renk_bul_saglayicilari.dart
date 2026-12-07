@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
@@ -108,7 +109,21 @@ class RenkBulFotografiDenetcisi extends Notifier<RenkBulFotografi?> {
   @override
   RenkBulFotografi? build() => null;
 
-  void koy(RenkBulFotografi fotograf) => state = fotograf;
+  void koy(RenkBulFotografi fotograf) {
+    if (!identical(state?.bayt, fotograf.bayt)) _onbellektenAt();
+    state = fotograf;
+  }
 
-  void temizle() => state = null;
+  /// Fotoğrafı bellekten siler; sihirbazın gösterdiği görüntü de
+  /// görüntü önbelleğinden atılır (G-502). `Image.memory` ile aynı
+  /// anahtar: `MemoryImage(bayt)`.
+  void temizle() {
+    _onbellektenAt();
+    state = null;
+  }
+
+  void _onbellektenAt() {
+    final bayt = state?.bayt;
+    if (bayt != null) MemoryImage(bayt).evict();
+  }
 }

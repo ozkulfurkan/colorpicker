@@ -100,7 +100,8 @@ class _LabGirisEkraniState extends ConsumerState<LabGirisEkrani> {
             decimal: true,
             signed: true,
           ),
-          inputFormatters: [_izinli],
+          // Uzun girdi ayrıştırıcıya ulaşmaz (G-503).
+          inputFormatters: [_izinli, LengthLimitingTextInputFormatter(10)],
           textInputAction: son ? TextInputAction.done : TextInputAction.next,
           onSubmitted: son ? (_) => _renkBul() : null,
           onChanged: (_) => setState(() {}),

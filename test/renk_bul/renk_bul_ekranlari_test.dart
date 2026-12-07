@@ -2,6 +2,7 @@
 // fotoğraftan (K3 sihirbazının Bölge + Zemin adımları), sonuçlar, son
 // arama, yönlendirme, erişilebilirlik ve dar ekran.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
@@ -293,6 +295,29 @@ void main() {
       expect(find.text(Metinler.labAbAralik('b*')), findsOneWidget);
       // Kaydedilmez, hiçbir arama yazılmadı.
       expect(_kap(tester).read(sonAramaProvider), isNull);
+    });
+
+    testWidgets('alanlar en çok 10 karakter alır (G-503)', (tester) async {
+      final d = await _arsiv();
+      await _renkBulAc(tester, d);
+      await metneDokun(tester, Metinler.labGir);
+      final alanlar = find.byType(TextField);
+      for (var i = 0; i < 3; i++) {
+        final alan = tester.widget<TextField>(alanlar.at(i));
+        expect(
+          alan.inputFormatters!
+              .whereType<LengthLimitingTextInputFormatter>()
+              .single
+              .maxLength,
+          10,
+        );
+      }
+      await tester.enterText(alanlar.at(0), '12345678901234');
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(alanlar.at(0)).controller!.text,
+        '1234567890',
+      );
     });
 
     testWidgets('önizleme: ekranda gösterilebilir / gösterilemez notu',
@@ -603,6 +628,64 @@ void main() {
       expect(find.byType(RenkBulEkrani), findsOneWidget);
       expect(_kap(tester).read(renkBulFotografiProvider), isNull);
       expect(_kap(tester).read(sonAramaProvider), isNull);
+    });
+
+    testWidgets(
+        'sihirbaz kapanınca ve arama bitince görüntü önbellekten atılır '
+        '(G-502)', (tester) async {
+      final d = await _arsiv();
+      await _renkBulAc(tester, d);
+      await _fotografSec(tester, d);
+      final onbellek = PaintingBinding.instance.imageCache;
+      var bayt = _kap(tester).read(renkBulFotografiProvider)!.bayt;
+      expect(onbellek.containsKey(MemoryImage(bayt)), isTrue);
+      // Geri: sihirbaz kapanır.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RenkBulEkrani), findsOneWidget);
+      expect(onbellek.containsKey(MemoryImage(bayt)), isFalse);
+
+      // Arama biter: sihirbaz fotoğrafı siler.
+      await _fotografSec(tester, d);
+      bayt = _kap(tester).read(renkBulFotografiProvider)!.bayt;
+      expect(onbellek.containsKey(MemoryImage(bayt)), isTrue);
+      await tester.tap(find.widgetWithText(FilledButton, Metinler.devam));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Metinler.referansYok));
+      await tester.pumpAndSettle();
+      expect(find.byType(RenkBulSonucEkrani), findsOneWidget);
+      expect(onbellek.containsKey(MemoryImage(bayt)), isFalse);
+    });
+
+    test('temizle ve yeni koy önceki görüntüyü önbellekten atar', () {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final kap = ProviderContainer();
+      addTearDown(kap.dispose);
+      final onbellek = PaintingBinding.instance.imageCache;
+      Uint8List yer(int n) {
+        final b = Uint8List.fromList([n, 1, 2, 3]);
+        onbellek.putIfAbsent(
+          MemoryImage(b),
+          () => OneFrameImageStreamCompleter(Completer<ImageInfo>().future),
+        );
+        return b;
+      }
+
+      final ilk = yer(1);
+      final pikseller = FotografPikselleri(
+        genislik: 1,
+        yukseklik: 1,
+        rgb: Uint8List(3),
+      );
+      final denetci = kap.read(renkBulFotografiProvider.notifier)
+        ..koy(RenkBulFotografi(bayt: ilk, pikseller: pikseller));
+      expect(onbellek.containsKey(MemoryImage(ilk)), isTrue);
+      final ikinci = yer(2);
+      denetci.koy(RenkBulFotografi(bayt: ikinci, pikseller: pikseller));
+      expect(onbellek.containsKey(MemoryImage(ilk)), isFalse);
+      expect(onbellek.containsKey(MemoryImage(ikinci)), isTrue);
+      denetci.temizle();
+      expect(onbellek.containsKey(MemoryImage(ikinci)), isFalse);
     });
 
     testWidgets('Enter ile adımlar; zemin hatası adımı geçirmez',
