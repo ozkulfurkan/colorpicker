@@ -12,7 +12,7 @@
 
 ## Furkan'dan beklenenler
 
-- [ ] **Supabase (K8):** 1–5 tamam (proje Frankfurt, kayıt kapalı, `supabase` ortamı + `SUPABASE_DB_URL`, `YEDEK_PAROLASI`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`); şema kuruldu (2026-12-07). Bekleyen: `docs/BULUT.md` 9 adım 6–8 (kendi kullanıcısı, SQL ile yönetici, çalışan hesapları). Veritabanı parolası yalnız harf/rakam olmalı (KARARLAR olay satırı).
+- [ ] **Supabase (K8):** 1–5 tamam (proje Frankfurt, kayıt kapalı, `supabase` ortamı + `SUPABASE_DB_URL`, `YEDEK_PAROLASI`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`); şema kuruldu (2026-12-07). Furkan kendi kullanıcısını açtı ve yönetici yaptı (adım 6–7, 2026-12-07). Bekleyen: çalışan hesapları (adım 8, istediği zaman) ve yeni sürüm gelince "Buluta taşı" (adım 9). Veritabanı parolası yalnız harf/rakam olmalı (KARARLAR olay satırı).
 - [x] **Web yayını – Cloudflare Pages (tamam, 2026-12-07; adres renk-recetesi.pages.dev):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
   Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
   1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).
