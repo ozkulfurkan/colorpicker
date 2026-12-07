@@ -46,6 +46,28 @@ class PigmentTablosu extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  /// Veritabanı düzeyi kurallar (v4, B-206). Depo (`normallestir`) aynı
+  /// kuralları zaten uygular; bunlar CSV, senkronizasyon ya da elle
+  /// düzeltmeyle gelebilecek bozuk satıra karşı ikinci savunmadır. Değerler
+  /// `GirdiSinirlari` ve `sabit_listeler.dart` ile aynıdır (testle korunur);
+  /// değişirse yeni şema sürümü ve göç gerekir. Şema dökümünde düz metin
+  /// kalsın diye sabit yazılır. Kod: 1–20 karakter, yalnız `A-Z 0-9 . _ -`
+  /// (trim + büyük harf, B4).
+  @override
+  List<String> get customConstraints => const [
+        """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*')""",
+        'CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad))',
+        "CHECK (renk_ailesi IN ('beyaz', 'siyah', 'gri', 'kirmizi', "
+            "'turuncu', 'sari', 'yesil', 'mavi', 'mor', 'pembe', "
+            "'kahverengi', 'bej', 'seffaf', 'diger'))",
+        "CHECK (tip IN ('toz', 'masterbatch', 'pasta', 'boya'))",
+        'CHECK (tedarikci IS NULL OR (length(tedarikci) BETWEEN 1 AND 80 '
+            'AND tedarikci = trim(tedarikci)))',
+        'CHECK (kg_fiyati IS NULL OR kg_fiyati BETWEEN 0 AND 1000000)',
+        'CHECK (isi_dayanimi_c IS NULL OR isi_dayanimi_c BETWEEN 0 AND 500)',
+        'CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar)))',
+      ];
 }
 
 /// `baz_malzeme` tablosu (şartname "Veri modeli", KARARLAR B3, B4, B8, B9).
@@ -72,6 +94,15 @@ class BazMalzemeTablosu extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  /// Veritabanı düzeyi kurallar (v4, B-206; bkz. `PigmentTablosu`).
+  @override
+  List<String> get customConstraints => const [
+        """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*')""",
+        'CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad))',
+        "CHECK (tip IN ('tpr', 'pvc_mikrolayt', 'pvc_airblow', 'tpu', 'diger'))",
+        'CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar)))',
+      ];
 }
 
 /// `recete` tablosu (şartname "Veri modeli", KARARLAR B1, B2, B4, B5, B8, v2).
@@ -162,6 +193,22 @@ class ReceteTablosu extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  /// Veritabanı düzeyi kurallar (v4, B-206; bkz. `PigmentTablosu`).
+  /// Cihaz L\*a\*b\* aralıkları B12 ile aynıdır.
+  @override
+  List<String> get customConstraints => const [
+        """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*')""",
+        'CHECK (length(renk_adi) BETWEEN 1 AND 80 AND renk_adi = trim(renk_adi))',
+        'CHECK (numune_kalinligi_mm IS NULL OR '
+            '(numune_kalinligi_mm > 0 AND numune_kalinligi_mm <= 50))',
+        'CHECK (musteri IS NULL OR (length(musteri) BETWEEN 1 AND 80 '
+            'AND musteri = trim(musteri)))',
+        'CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar)))',
+        'CHECK (cihaz_l IS NULL OR cihaz_l BETWEEN 0 AND 100)',
+        'CHECK (cihaz_a IS NULL OR cihaz_a BETWEEN -128 AND 127)',
+        'CHECK (cihaz_b IS NULL OR cihaz_b BETWEEN -128 AND 127)',
+      ];
 }
 
 /// `recete_kalem` tablosu: reçetedeki bir pigment ve oranı (B5, B6, v2).
@@ -198,6 +245,14 @@ class ReceteKalemTablosu extends Table {
   @override
   List<Set<Column>> get uniqueKeys => [
         {receteId, pigmentId},
+      ];
+
+  /// Veritabanı düzeyi kurallar (v4, B-206): oran en çok 1000 phr
+  /// (`GirdiSinirlari.oranPhrEnCok`), sıra 0'dan başlar.
+  @override
+  List<String> get customConstraints => const [
+        'CHECK (oran_phr <= 1000)',
+        'CHECK (sira >= 0)',
       ];
 }
 
@@ -310,8 +365,8 @@ class FotografDosyaTablosu extends Table {
 }
 
 /// Varsayılan baz malzemeler (B9). Yalnız veritabanı ilk oluşturulurken eklenir.
-const List<(String kod, String ad, BazMalzemeTipi tip)> varsayilanBazMalzemeler =
-    [
+const List<(String kod, String ad, BazMalzemeTipi tip)>
+    varsayilanBazMalzemeler = [
   ('TPR', 'TPR', BazMalzemeTipi.tpr),
   ('PVC-MIK', 'PVC Mikrolayt', BazMalzemeTipi.pvc_mikrolayt),
   ('PVC-AIR', 'PVC Airblow', BazMalzemeTipi.pvc_airblow),
@@ -348,7 +403,7 @@ class Veritabani extends _$Veritabani {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -368,9 +423,21 @@ class Veritabani extends _$Veritabani {
           // Adım adım göç: her sürüm artışı ayrı bir adımdır. Bütün adımlar
           // tek işlemdedir: biri başarısız olursa önceki adımlar da geri
           // alınır, veritabanı eski sürümünde aynen kalır.
+          //
+          // Yabancı anahtarlar işlem DIŞINDA kapatılır (işlem içinde PRAGMA
+          // etkisizdir): v4 adımı tabloları yeniden kurar (B-206). Bağlar
+          // işlem sonunda denetlenir; `beforeOpen` yeniden açar.
+          await customStatement('PRAGMA foreign_keys = OFF');
           await transaction(() async {
             for (var surum = from; surum < to; surum++) {
-              await _gocAdimi(m, surum);
+              await _gocAdimi(surum);
+            }
+            final kopuk = await customSelect('PRAGMA foreign_key_check').get();
+            if (kopuk.isNotEmpty) {
+              throw StateError(
+                'Göç sonrası ${kopuk.length} kopuk yabancı anahtar var: '
+                '${kopuk.first.data}',
+              );
             }
           });
         },
@@ -381,14 +448,14 @@ class Veritabani extends _$Veritabani {
       );
 
   /// `eskiSurum` → `eskiSurum + 1` göçü. Yeni sürümde buraya bir `case`
-  /// eklenir (ör. `case 3:` v3 → v4).
+  /// eklenir (ör. `case 4:` v4 → v5).
   ///
   /// Her adım o sürümün SABİT biçimini kurar: `createTable` tablonun GÜNCEL
   /// tanımını kurduğu için eski adımlar ham SQL kullanır (şema dökümleriyle
   /// birebir; göç testleri v1 → vN ve v2 → vN'yi denetler). Yalnız en son
   /// adım güncel tanımı kullanabilir; yeni sürüm eklenince o da sabit SQL'e
   /// çevrilir.
-  Future<void> _gocAdimi(Migrator m, int eskiSurum) async {
+  Future<void> _gocAdimi(int eskiSurum) async {
     switch (eskiSurum) {
       case 1:
         // v1 → v2: yalnız reçete tabloları eklenir (K2), v2 biçimiyle.
@@ -396,13 +463,51 @@ class Veritabani extends _$Veritabani {
         await customStatement(_v2ReceteKalemSql);
       case 2:
         // v2 → v3: fotoğraf tabloları eklenir (K3). Eski tablolar değişmez.
-        await m.createTable(fotografTablosu);
-        await m.createIndex(fotografReceteId);
-        await m.createTable(fotografDosyaTablosu);
+        await customStatement(_v3FotografSql);
+        await customStatement(_v3FotografDizinSql);
+        await customStatement(_v3FotografDosyaSql);
+      case 3:
+        // v3 → v4: pigment, baz_malzeme, recete, recete_kalem tablolarına
+        // veritabanı düzeyi CHECK'ler (B-206). SQLite var olan tabloya CHECK
+        // ekleyemez: tablolar yeniden kurulur (SQLite "12 adımlı ALTER":
+        // yeni tablo, kopyala, eskiyi sil, yeniden adlandır). Yabancı
+        // anahtarlar `onUpgrade`'de işlem dışında kapatılır; bağlar sonda
+        // `foreign_key_check` ile denetlenir. Dizin ve tetikleyici yoktur
+        // (UNIQUE dizinleri tabloyla kurulur; `fotograf_recete_id`
+        // fotograf tablosundadır ve değişmez).
+        await _v4Goc();
       default:
         throw StateError(
           'Tanımsız şema göçü: v$eskiSurum → v${eskiSurum + 1}',
         );
+    }
+  }
+
+  /// v3 → v4 adımı (B-206). Ön düzeltmelerden sonra kurala uymayan satır
+  /// kalırsa kopyalama CHECK hatasıyla durur; işlem geri alınır ve
+  /// veritabanı v3'te aynen kalır (veri kaybı yok, uygulama açılmaz).
+  Future<void> _v4Goc() async {
+    final fk = await customSelect('PRAGMA foreign_keys').getSingle();
+    if (fk.data.values.single != 0) {
+      throw StateError('v4 göçü yabancı anahtarlar kapalıyken çalışmalı.');
+    }
+    for (final sql in _v4OnDuzeltmeSql) {
+      await customStatement(sql);
+    }
+    for (final (tablo, sql, sutunlar) in _v4Tablolar) {
+      await customStatement(sql);
+      try {
+        await customStatement(
+          'INSERT INTO "${tablo}_v4" ($sutunlar) SELECT $sutunlar FROM "$tablo"',
+        );
+      } catch (hata) {
+        throw StateError(
+          'v4 göçü: "$tablo" tablosunda yeni kurallara uymayan eski satır '
+          'var; veritabanı v3\'te bırakıldı. $hata',
+        );
+      }
+      await customStatement('DROP TABLE "$tablo"');
+      await customStatement('ALTER TABLE "${tablo}_v4" RENAME TO "$tablo"');
     }
   }
 
@@ -433,6 +538,193 @@ class Veritabani extends _$Veritabani {
       '"sira" INTEGER NOT NULL, "olusturma_zamani" TEXT NOT NULL, '
       '"guncelleme_zamani" TEXT NOT NULL, PRIMARY KEY ("id"), '
       'UNIQUE ("recete_id", "pigment_id"))';
+
+  /// v3'teki `fotograf` tablosu (drift_schemas/drift_schema_v3.json).
+  static const String _v3FotografSql =
+      'CREATE TABLE IF NOT EXISTS "fotograf" ("id" TEXT NOT NULL, '
+      '"recete_id" TEXT NOT NULL REFERENCES recete (id) ON DELETE RESTRICT, '
+      '"cekim_tarihi" TEXT NOT NULL, '
+      '"bolge_x" REAL NOT NULL CHECK("bolge_x" BETWEEN 0.0 AND 1.0), '
+      '"bolge_y" REAL NOT NULL CHECK("bolge_y" BETWEEN 0.0 AND 1.0), '
+      '"bolge_gen" REAL NOT NULL CHECK("bolge_gen" > 0.0 AND "bolge_gen" <= 1.0), '
+      '"bolge_yuk" REAL NOT NULL CHECK("bolge_yuk" > 0.0 AND "bolge_yuk" <= 1.0), '
+      '"duzeltme_bilgisi" TEXT NOT NULL, '
+      '"ham_r" REAL NOT NULL CHECK("ham_r" BETWEEN 0.0 AND 1.0), '
+      '"ham_g" REAL NOT NULL CHECK("ham_g" BETWEEN 0.0 AND 1.0), '
+      '"ham_b" REAL NOT NULL CHECK("ham_b" BETWEEN 0.0 AND 1.0), '
+      '"foto_l" REAL NOT NULL CHECK("foto_l" BETWEEN 0.0 AND 100.0), '
+      '"foto_a" REAL NOT NULL CHECK("foto_a" BETWEEN -128.0 AND 127.0), '
+      '"foto_b" REAL NOT NULL CHECK("foto_b" BETWEEN -128.0 AND 127.0), '
+      '"arsivlendi" INTEGER NOT NULL DEFAULT 0 CHECK ("arsivlendi" IN (0, '
+      '1)), "olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, PRIMARY KEY ("id"))';
+
+  /// v3'teki `fotograf_recete_id` dizini.
+  static const String _v3FotografDizinSql =
+      'CREATE INDEX IF NOT EXISTS fotograf_recete_id ON fotograf (recete_id)';
+
+  /// v3'teki `fotograf_dosya` tablosu (drift_schemas/drift_schema_v3.json).
+  static const String _v3FotografDosyaSql =
+      'CREATE TABLE IF NOT EXISTS "fotograf_dosya" ("id" TEXT NOT NULL, '
+      '"fotograf_id" TEXT NOT NULL UNIQUE REFERENCES fotograf (id) ON DELETE RESTRICT, '
+      '"bayt" BLOB NOT NULL, '
+      '"genislik" INTEGER NOT NULL CHECK("genislik" > 0), '
+      '"yukseklik" INTEGER NOT NULL CHECK("yukseklik" > 0), '
+      """"mime" TEXT NOT NULL CHECK("mime" IN ('image/jpeg')), """
+      '"olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, PRIMARY KEY ("id"))';
+
+  /// v4'teki `pigment` tablosu, geçici `pigment_v4` adıyla
+  /// (drift_schemas/drift_schema_v4.json).
+  static const String _v4PigmentSql =
+      'CREATE TABLE "pigment_v4" ("id" TEXT NOT NULL, '
+      '"kod" TEXT NOT NULL UNIQUE, "ad" TEXT NOT NULL, '
+      '"renk_ailesi" TEXT NOT NULL, "tip" TEXT NOT NULL, '
+      '"tedarikci" TEXT NULL, "kg_fiyati" REAL NULL, '
+      '"stokta" INTEGER NOT NULL DEFAULT 1 CHECK ("stokta" IN (0, '
+      '1)), "isi_dayanimi_c" INTEGER NULL, "notlar" TEXT NULL, '
+      '"arsivlendi" INTEGER NOT NULL DEFAULT 0 CHECK ("arsivlendi" IN (0, '
+      '1)), "olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, PRIMARY KEY ("id"), '
+      """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*'), """
+      'CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad)), '
+      """CHECK (renk_ailesi IN ('beyaz', 'siyah', 'gri', 'kirmizi', """
+      """'turuncu', 'sari', 'yesil', 'mavi', 'mor', 'pembe', """
+      """'kahverengi', 'bej', 'seffaf', 'diger')), """
+      """CHECK (tip IN ('toz', 'masterbatch', 'pasta', 'boya')), """
+      'CHECK (tedarikci IS NULL OR (length(tedarikci) BETWEEN 1 AND 80 AND tedarikci = trim(tedarikci))), '
+      'CHECK (kg_fiyati IS NULL OR kg_fiyati BETWEEN 0 AND 1000000), '
+      'CHECK (isi_dayanimi_c IS NULL OR isi_dayanimi_c BETWEEN 0 AND 500), '
+      'CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar))))';
+
+  /// v4'teki `baz_malzeme` tablosu, geçici `baz_malzeme_v4` adıyla
+  /// (drift_schemas/drift_schema_v4.json).
+  static const String _v4BazMalzemeSql =
+      'CREATE TABLE "baz_malzeme_v4" ("id" TEXT NOT NULL, '
+      '"kod" TEXT NOT NULL UNIQUE, "ad" TEXT NOT NULL, '
+      '"tip" TEXT NOT NULL, "notlar" TEXT NULL, '
+      '"arsivlendi" INTEGER NOT NULL DEFAULT 0 CHECK ("arsivlendi" IN (0, '
+      '1)), "olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, PRIMARY KEY ("id"), '
+      """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*'), """
+      'CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad)), '
+      """CHECK (tip IN ('tpr', 'pvc_mikrolayt', 'pvc_airblow', 'tpu', """
+      """'diger')), """
+      'CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar))))';
+
+  /// v4'teki `recete` tablosu, geçici `recete_v4` adıyla
+  /// (drift_schemas/drift_schema_v4.json).
+  static const String _v4ReceteSql =
+      'CREATE TABLE "recete_v4" ("id" TEXT NOT NULL, '
+      '"kod" TEXT NOT NULL UNIQUE, "renk_adi" TEXT NOT NULL, '
+      """"renk_ailesi" TEXT NOT NULL CHECK("renk_ailesi" IN ('beyaz', """
+      """'siyah', 'gri', 'kirmizi', 'turuncu', 'sari', 'yesil', """
+      """'mavi', 'mor', 'pembe', 'kahverengi', 'bej', 'seffaf', """
+      """'diger')), """
+      '"baz_malzeme_id" TEXT NOT NULL REFERENCES baz_malzeme (id) ON DELETE RESTRICT, '
+      '"numune_kalinligi_mm" REAL NULL, '
+      """"durum" TEXT NOT NULL DEFAULT 'deneme' CHECK("durum" IN ('onayli', """
+      """'deneme', 'iptal')), "musteri" TEXT NULL, "tarih" TEXT NULL, """
+      '"notlar" TEXT NULL, '
+      '"arsivlendi" INTEGER NOT NULL DEFAULT 0 CHECK ("arsivlendi" IN (0, '
+      '1)), "ana_fotograf_id" TEXT NULL, "cihaz_l" REAL NULL, '
+      '"cihaz_a" REAL NULL, "cihaz_b" REAL NULL, '
+      '"olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, PRIMARY KEY ("id"), '
+      """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*'), """
+      'CHECK (length(renk_adi) BETWEEN 1 AND 80 AND renk_adi = trim(renk_adi)), '
+      'CHECK (numune_kalinligi_mm IS NULL OR (numune_kalinligi_mm > 0 AND numune_kalinligi_mm <= 50)), '
+      'CHECK (musteri IS NULL OR (length(musteri) BETWEEN 1 AND 80 AND musteri = trim(musteri))), '
+      'CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar))), '
+      'CHECK (cihaz_l IS NULL OR cihaz_l BETWEEN 0 AND 100), '
+      'CHECK (cihaz_a IS NULL OR cihaz_a BETWEEN -128 AND 127), '
+      'CHECK (cihaz_b IS NULL OR cihaz_b BETWEEN -128 AND 127))';
+
+  /// v4'teki `recete_kalem` tablosu, geçici `recete_kalem_v4` adıyla
+  /// (drift_schemas/drift_schema_v4.json).
+  static const String _v4ReceteKalemSql =
+      'CREATE TABLE "recete_kalem_v4" ("id" TEXT NOT NULL, '
+      '"recete_id" TEXT NOT NULL REFERENCES recete (id) ON DELETE RESTRICT, '
+      '"pigment_id" TEXT NOT NULL REFERENCES pigment (id) ON DELETE RESTRICT, '
+      '"oran_phr" REAL NOT NULL CHECK("oran_phr" > 0.0), '
+      '"sira" INTEGER NOT NULL, "olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, PRIMARY KEY ("id"), '
+      'UNIQUE ("recete_id", "pigment_id"), CHECK (oran_phr <= 1000), '
+      'CHECK (sira >= 0))';
+
+  /// v4 göçünden önce eski satırları yeni kurallara uyduran güvenli
+  /// düzeltmeler (B-206). Depo her zaman normalleştirdiği için gerçek veride
+  /// bunlar hiçbir şeyi değiştirmez; yalnız elle ya da başka yoldan girmiş
+  /// satırlar içindir. Kurallar:
+  /// - kod: kenar boşlukları silinir, büyük harfe çevrilir;
+  /// - zorunlu metin: kenar boşlukları silinir;
+  /// - isteğe bağlı metin: kenar boşlukları silinir, boşsa `NULL`;
+  /// - sabit liste: küçük harf + kırpma; renk ailesi ve baz tipi listede
+  ///   yoksa `diger`;
+  /// - isteğe bağlı sayı (kg fiyatı, ısı, numune kalınlığı, cihaz L\*a\*b\*)
+  ///   sınır dışındaysa `NULL`.
+  /// Bunlardan sonra hâlâ kurala uymayan satır (boş ad, çok uzun metin,
+  /// geçersiz karakterli kod, kod çakışması, listede olmayan pigment tipi,
+  /// 1000 phr üstü oran, negatif sıra) göçü durdurur.
+  static const List<String> _v4OnDuzeltmeSql = [
+    'UPDATE pigment SET kod = upper(trim(kod)), ad = trim(ad), '
+        "renk_ailesi = CASE WHEN lower(trim(renk_ailesi)) IN ("
+        "'beyaz', 'siyah', 'gri', 'kirmizi', 'turuncu', 'sari', "
+        "'yesil', 'mavi', 'mor', 'pembe', 'kahverengi', 'bej', "
+        "'seffaf', 'diger') "
+        "THEN lower(trim(renk_ailesi)) ELSE 'diger' END, "
+        'tip = lower(trim(tip)), '
+        "tedarikci = nullif(trim(tedarikci), ''), "
+        'kg_fiyati = CASE WHEN kg_fiyati BETWEEN 0 AND 1000000 '
+        'THEN kg_fiyati END, '
+        'isi_dayanimi_c = CASE WHEN isi_dayanimi_c BETWEEN 0 AND 500 '
+        'THEN isi_dayanimi_c END, '
+        "notlar = nullif(trim(notlar), '')",
+    'UPDATE baz_malzeme SET kod = upper(trim(kod)), ad = trim(ad), '
+        "tip = CASE WHEN lower(trim(tip)) IN ('tpr', 'pvc_mikrolayt', "
+        "'pvc_airblow', 'tpu', 'diger') THEN lower(trim(tip)) "
+        "ELSE 'diger' END, "
+        "notlar = nullif(trim(notlar), '')",
+    'UPDATE recete SET kod = upper(trim(kod)), renk_adi = trim(renk_adi), '
+        'numune_kalinligi_mm = CASE WHEN numune_kalinligi_mm > 0 '
+        'AND numune_kalinligi_mm <= 50 THEN numune_kalinligi_mm END, '
+        "musteri = nullif(trim(musteri), ''), "
+        "notlar = nullif(trim(notlar), ''), "
+        'cihaz_l = CASE WHEN cihaz_l BETWEEN 0 AND 100 THEN cihaz_l END, '
+        'cihaz_a = CASE WHEN cihaz_a BETWEEN -128 AND 127 THEN cihaz_a END, '
+        'cihaz_b = CASE WHEN cihaz_b BETWEEN -128 AND 127 THEN cihaz_b END',
+  ];
+
+  /// v4'te yeniden kurulan tablolar ve sütunları (eski ve yeni sütunlar
+  /// aynıdır; yalnız CHECK'ler eklenir).
+  static const List<(String tablo, String sql, String sutunlar)> _v4Tablolar = [
+    (
+      'pigment',
+      _v4PigmentSql,
+      'id, kod, ad, renk_ailesi, tip, tedarikci, kg_fiyati, stokta, '
+          'isi_dayanimi_c, notlar, arsivlendi, olusturma_zamani, '
+          'guncelleme_zamani',
+    ),
+    (
+      'baz_malzeme',
+      _v4BazMalzemeSql,
+      'id, kod, ad, tip, notlar, arsivlendi, olusturma_zamani, '
+          'guncelleme_zamani',
+    ),
+    (
+      'recete',
+      _v4ReceteSql,
+      'id, kod, renk_adi, renk_ailesi, baz_malzeme_id, numune_kalinligi_mm, '
+          'durum, musteri, tarih, notlar, arsivlendi, ana_fotograf_id, '
+          'cihaz_l, cihaz_a, cihaz_b, olusturma_zamani, guncelleme_zamani',
+    ),
+    (
+      'recete_kalem',
+      _v4ReceteKalemSql,
+      'id, recete_id, pigment_id, oran_phr, sira, olusturma_zamani, '
+          'guncelleme_zamani',
+    ),
+  ];
 
   /// Varsayılan baz malzemeleri tek bir işlemde (transaction) ekler (B-204).
   /// İlk kurulum yarıda kesilmişse var olan kodlar atlanır; açılış kilitlenmez.

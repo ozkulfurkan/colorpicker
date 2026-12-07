@@ -1,0 +1,1366 @@
+{
+  "_meta": {
+    "description": "This file contains a serialized version of schema entities for drift.",
+    "version": "1.3.0"
+  },
+  "options": {
+    "store_date_time_values_as_text": true
+  },
+  "entities": [
+    {
+      "id": 0,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "pigment",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kod",
+            "getter_name": "kod",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "ad",
+            "getter_name": "ad",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "renk_ailesi",
+            "getter_name": "renkAilesi",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<RenkAilesi>(RenkAilesi.values)",
+              "dart_type_name": "RenkAilesi"
+            }
+          },
+          {
+            "name": "tip",
+            "getter_name": "tip",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<PigmentTipi>(PigmentTipi.values)",
+              "dart_type_name": "PigmentTipi"
+            }
+          },
+          {
+            "name": "tedarikci",
+            "getter_name": "tedarikci",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kg_fiyati",
+            "getter_name": "kgFiyati",
+            "moor_type": "double",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "stokta",
+            "getter_name": "stokta",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"stokta\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"stokta\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('1')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "isi_dayanimi_c",
+            "getter_name": "isiDayanimiC",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "notlar",
+            "getter_name": "notlar",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "arsivlendi",
+            "getter_name": "arsivlendi",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"arsivlendi\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"arsivlendi\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "olusturma_zamani",
+            "getter_name": "olusturmaZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "guncelleme_zamani",
+            "getter_name": "guncellemeZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*')",
+          "CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad))",
+          "CHECK (renk_ailesi IN ('beyaz', 'siyah', 'gri', 'kirmizi', 'turuncu', 'sari', 'yesil', 'mavi', 'mor', 'pembe', 'kahverengi', 'bej', 'seffaf', 'diger'))",
+          "CHECK (tip IN ('toz', 'masterbatch', 'pasta', 'boya'))",
+          "CHECK (tedarikci IS NULL OR (length(tedarikci) BETWEEN 1 AND 80 AND tedarikci = trim(tedarikci)))",
+          "CHECK (kg_fiyati IS NULL OR kg_fiyati BETWEEN 0 AND 1000000)",
+          "CHECK (isi_dayanimi_c IS NULL OR isi_dayanimi_c BETWEEN 0 AND 500)",
+          "CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar)))"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "baz_malzeme",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kod",
+            "getter_name": "kod",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "ad",
+            "getter_name": "ad",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "tip",
+            "getter_name": "tip",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<BazMalzemeTipi>(BazMalzemeTipi.values)",
+              "dart_type_name": "BazMalzemeTipi"
+            }
+          },
+          {
+            "name": "notlar",
+            "getter_name": "notlar",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "arsivlendi",
+            "getter_name": "arsivlendi",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"arsivlendi\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"arsivlendi\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "olusturma_zamani",
+            "getter_name": "olusturmaZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "guncelleme_zamani",
+            "getter_name": "guncellemeZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*')",
+          "CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad))",
+          "CHECK (tip IN ('tpr', 'pvc_mikrolayt', 'pvc_airblow', 'tpu', 'diger'))",
+          "CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar)))"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "references": [
+        1
+      ],
+      "type": "table",
+      "data": {
+        "name": "recete",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kod",
+            "getter_name": "kod",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "renk_adi",
+            "getter_name": "renkAdi",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "renk_ailesi",
+            "getter_name": "renkAilesi",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "renkAilesi",
+                        "tag": "renkAilesi"
+                      },
+                      ".isIn(const ['beyaz','siyah','gri','kirmizi','turuncu','sari','yesil','mavi','mor','pembe','kahverengi','bej','seffaf','diger'])"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<RenkAilesi>(RenkAilesi.values)",
+              "dart_type_name": "RenkAilesi"
+            }
+          },
+          {
+            "name": "baz_malzeme_id",
+            "getter_name": "bazMalzemeId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES baz_malzeme (id) ON DELETE RESTRICT",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "baz_malzeme",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "restrict"
+                }
+              }
+            ]
+          },
+          {
+            "name": "numune_kalinligi_mm",
+            "getter_name": "numuneKalinligiMm",
+            "moor_type": "double",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "durum",
+            "getter_name": "durum",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'deneme\\'')",
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "durum",
+                        "tag": "durum"
+                      },
+                      ".isIn(const ['onayli','deneme','iptal'])"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<ReceteDurumu>(ReceteDurumu.values)",
+              "dart_type_name": "ReceteDurumu"
+            }
+          },
+          {
+            "name": "musteri",
+            "getter_name": "musteri",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "tarih",
+            "getter_name": "tarih",
+            "moor_type": "dateTime",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "notlar",
+            "getter_name": "notlar",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "arsivlendi",
+            "getter_name": "arsivlendi",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"arsivlendi\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"arsivlendi\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "ana_fotograf_id",
+            "getter_name": "anaFotografId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cihaz_l",
+            "getter_name": "cihazL",
+            "moor_type": "double",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cihaz_a",
+            "getter_name": "cihazA",
+            "moor_type": "double",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "cihaz_b",
+            "getter_name": "cihazB",
+            "moor_type": "double",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "olusturma_zamani",
+            "getter_name": "olusturmaZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "guncelleme_zamani",
+            "getter_name": "guncellemeZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*')",
+          "CHECK (length(renk_adi) BETWEEN 1 AND 80 AND renk_adi = trim(renk_adi))",
+          "CHECK (numune_kalinligi_mm IS NULL OR (numune_kalinligi_mm > 0 AND numune_kalinligi_mm <= 50))",
+          "CHECK (musteri IS NULL OR (length(musteri) BETWEEN 1 AND 80 AND musteri = trim(musteri)))",
+          "CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar)))",
+          "CHECK (cihaz_l IS NULL OR cihaz_l BETWEEN 0 AND 100)",
+          "CHECK (cihaz_a IS NULL OR cihaz_a BETWEEN -128 AND 127)",
+          "CHECK (cihaz_b IS NULL OR cihaz_b BETWEEN -128 AND 127)"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "references": [
+        2,
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "recete_kalem",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "recete_id",
+            "getter_name": "receteId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES recete (id) ON DELETE RESTRICT",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "recete",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "restrict"
+                }
+              }
+            ]
+          },
+          {
+            "name": "pigment_id",
+            "getter_name": "pigmentId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES pigment (id) ON DELETE RESTRICT",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "pigment",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "restrict"
+                }
+              }
+            ]
+          },
+          {
+            "name": "oran_phr",
+            "getter_name": "oranPhr",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "oranPhr",
+                        "tag": "oranPhr"
+                      },
+                      ").isBiggerThanValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "sira",
+            "getter_name": "sira",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "olusturma_zamani",
+            "getter_name": "olusturmaZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "guncelleme_zamani",
+            "getter_name": "guncellemeZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (oran_phr <= 1000)",
+          "CHECK (sira >= 0)"
+        ],
+        "explicit_pk": [
+          "id"
+        ],
+        "unique_keys": [
+          [
+            "recete_id",
+            "pigment_id"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "references": [
+        2
+      ],
+      "type": "table",
+      "data": {
+        "name": "fotograf",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "recete_id",
+            "getter_name": "receteId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL REFERENCES recete (id) ON DELETE RESTRICT",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "recete",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "restrict"
+                }
+              }
+            ]
+          },
+          {
+            "name": "cekim_tarihi",
+            "getter_name": "cekimTarihi",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "bolge_x",
+            "getter_name": "bolgeX",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "bolgeX",
+                        "tag": "bolgeX"
+                      },
+                      ").isBetweenValues(0,1)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "bolge_y",
+            "getter_name": "bolgeY",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "bolgeY",
+                        "tag": "bolgeY"
+                      },
+                      ").isBetweenValues(0,1)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "bolge_gen",
+            "getter_name": "bolgeGen",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "bolgeGen",
+                        "tag": "bolgeGen"
+                      },
+                      ").isBiggerThanValue(0) & ",
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "bolgeGen",
+                        "tag": "bolgeGen"
+                      },
+                      ").isSmallerOrEqualValue(1)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "bolge_yuk",
+            "getter_name": "bolgeYuk",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "bolgeYuk",
+                        "tag": "bolgeYuk"
+                      },
+                      ").isBiggerThanValue(0) & ",
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "bolgeYuk",
+                        "tag": "bolgeYuk"
+                      },
+                      ").isSmallerOrEqualValue(1)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "duzeltme_bilgisi",
+            "getter_name": "duzeltmeBilgisi",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "ham_r",
+            "getter_name": "hamR",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "hamR",
+                        "tag": "hamR"
+                      },
+                      ").isBetweenValues(0,1)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "ham_g",
+            "getter_name": "hamG",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "hamG",
+                        "tag": "hamG"
+                      },
+                      ").isBetweenValues(0,1)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "ham_b",
+            "getter_name": "hamB",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "hamB",
+                        "tag": "hamB"
+                      },
+                      ").isBetweenValues(0,1)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "foto_l",
+            "getter_name": "fotoL",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "fotoL",
+                        "tag": "fotoL"
+                      },
+                      ").isBetweenValues(0,100)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "foto_a",
+            "getter_name": "fotoA",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "fotoA",
+                        "tag": "fotoA"
+                      },
+                      ").isBetweenValues(-128,127)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "foto_b",
+            "getter_name": "fotoB",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "fotoB",
+                        "tag": "fotoB"
+                      },
+                      ").isBetweenValues(-128,127)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "arsivlendi",
+            "getter_name": "arsivlendi",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"arsivlendi\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"arsivlendi\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "olusturma_zamani",
+            "getter_name": "olusturmaZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "guncelleme_zamani",
+            "getter_name": "guncellemeZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "references": [
+        4
+      ],
+      "type": "table",
+      "data": {
+        "name": "fotograf_dosya",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "fotograf_id",
+            "getter_name": "fotografId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": "NOT NULL UNIQUE REFERENCES fotograf (id) ON DELETE RESTRICT",
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique",
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "fotograf",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "restrict"
+                }
+              }
+            ]
+          },
+          {
+            "name": "bayt",
+            "getter_name": "bayt",
+            "moor_type": "blob",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "genislik",
+            "getter_name": "genislik",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "genislik",
+                        "tag": "genislik"
+                      },
+                      ").isBiggerThanValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "yukseklik",
+            "getter_name": "yukseklik",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "yukseklik",
+                        "tag": "yukseklik"
+                      },
+                      ").isBiggerThanValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "mime",
+            "getter_name": "mime",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "mime",
+                        "tag": "mime"
+                      },
+                      ".isIn(const ['image/jpeg'])"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "olusturma_zamani",
+            "getter_name": "olusturmaZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "guncelleme_zamani",
+            "getter_name": "guncellemeZamani",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "references": [
+        4
+      ],
+      "type": "index",
+      "data": {
+        "on": 4,
+        "name": "fotograf_recete_id",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "recete_id",
+            "order_by": null
+          }
+        ]
+      }
+    }
+  ],
+  "fixed_sql": [
+    {
+      "name": "pigment",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"pigment\" (\"id\" TEXT NOT NULL, \"kod\" TEXT NOT NULL UNIQUE, \"ad\" TEXT NOT NULL, \"renk_ailesi\" TEXT NOT NULL, \"tip\" TEXT NOT NULL, \"tedarikci\" TEXT NULL, \"kg_fiyati\" REAL NULL, \"stokta\" INTEGER NOT NULL DEFAULT 1 CHECK (\"stokta\" IN (0, 1)), \"isi_dayanimi_c\" INTEGER NULL, \"notlar\" TEXT NULL, \"arsivlendi\" INTEGER NOT NULL DEFAULT 0 CHECK (\"arsivlendi\" IN (0, 1)), \"olusturma_zamani\" TEXT NOT NULL, \"guncelleme_zamani\" TEXT NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*'), CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad)), CHECK (renk_ailesi IN ('beyaz', 'siyah', 'gri', 'kirmizi', 'turuncu', 'sari', 'yesil', 'mavi', 'mor', 'pembe', 'kahverengi', 'bej', 'seffaf', 'diger')), CHECK (tip IN ('toz', 'masterbatch', 'pasta', 'boya')), CHECK (tedarikci IS NULL OR (length(tedarikci) BETWEEN 1 AND 80 AND tedarikci = trim(tedarikci))), CHECK (kg_fiyati IS NULL OR kg_fiyati BETWEEN 0 AND 1000000), CHECK (isi_dayanimi_c IS NULL OR isi_dayanimi_c BETWEEN 0 AND 500), CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar))));"
+        }
+      ]
+    },
+    {
+      "name": "baz_malzeme",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"baz_malzeme\" (\"id\" TEXT NOT NULL, \"kod\" TEXT NOT NULL UNIQUE, \"ad\" TEXT NOT NULL, \"tip\" TEXT NOT NULL, \"notlar\" TEXT NULL, \"arsivlendi\" INTEGER NOT NULL DEFAULT 0 CHECK (\"arsivlendi\" IN (0, 1)), \"olusturma_zamani\" TEXT NOT NULL, \"guncelleme_zamani\" TEXT NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*'), CHECK (length(ad) BETWEEN 1 AND 80 AND ad = trim(ad)), CHECK (tip IN ('tpr', 'pvc_mikrolayt', 'pvc_airblow', 'tpu', 'diger')), CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar))));"
+        }
+      ]
+    },
+    {
+      "name": "recete",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"recete\" (\"id\" TEXT NOT NULL, \"kod\" TEXT NOT NULL UNIQUE, \"renk_adi\" TEXT NOT NULL, \"renk_ailesi\" TEXT NOT NULL CHECK(\"renk_ailesi\" IN ('beyaz', 'siyah', 'gri', 'kirmizi', 'turuncu', 'sari', 'yesil', 'mavi', 'mor', 'pembe', 'kahverengi', 'bej', 'seffaf', 'diger')), \"baz_malzeme_id\" TEXT NOT NULL REFERENCES baz_malzeme (id) ON DELETE RESTRICT, \"numune_kalinligi_mm\" REAL NULL, \"durum\" TEXT NOT NULL DEFAULT 'deneme' CHECK(\"durum\" IN ('onayli', 'deneme', 'iptal')), \"musteri\" TEXT NULL, \"tarih\" TEXT NULL, \"notlar\" TEXT NULL, \"arsivlendi\" INTEGER NOT NULL DEFAULT 0 CHECK (\"arsivlendi\" IN (0, 1)), \"ana_fotograf_id\" TEXT NULL, \"cihaz_l\" REAL NULL, \"cihaz_a\" REAL NULL, \"cihaz_b\" REAL NULL, \"olusturma_zamani\" TEXT NOT NULL, \"guncelleme_zamani\" TEXT NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*'), CHECK (length(renk_adi) BETWEEN 1 AND 80 AND renk_adi = trim(renk_adi)), CHECK (numune_kalinligi_mm IS NULL OR (numune_kalinligi_mm > 0 AND numune_kalinligi_mm <= 50)), CHECK (musteri IS NULL OR (length(musteri) BETWEEN 1 AND 80 AND musteri = trim(musteri))), CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar))), CHECK (cihaz_l IS NULL OR cihaz_l BETWEEN 0 AND 100), CHECK (cihaz_a IS NULL OR cihaz_a BETWEEN -128 AND 127), CHECK (cihaz_b IS NULL OR cihaz_b BETWEEN -128 AND 127));"
+        }
+      ]
+    },
+    {
+      "name": "recete_kalem",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"recete_kalem\" (\"id\" TEXT NOT NULL, \"recete_id\" TEXT NOT NULL REFERENCES recete (id) ON DELETE RESTRICT, \"pigment_id\" TEXT NOT NULL REFERENCES pigment (id) ON DELETE RESTRICT, \"oran_phr\" REAL NOT NULL CHECK(\"oran_phr\" > 0.0), \"sira\" INTEGER NOT NULL, \"olusturma_zamani\" TEXT NOT NULL, \"guncelleme_zamani\" TEXT NOT NULL, PRIMARY KEY (\"id\"), UNIQUE (\"recete_id\", \"pigment_id\"), CHECK (oran_phr <= 1000), CHECK (sira >= 0));"
+        }
+      ]
+    },
+    {
+      "name": "fotograf",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"fotograf\" (\"id\" TEXT NOT NULL, \"recete_id\" TEXT NOT NULL REFERENCES recete (id) ON DELETE RESTRICT, \"cekim_tarihi\" TEXT NOT NULL, \"bolge_x\" REAL NOT NULL CHECK(\"bolge_x\" BETWEEN 0.0 AND 1.0), \"bolge_y\" REAL NOT NULL CHECK(\"bolge_y\" BETWEEN 0.0 AND 1.0), \"bolge_gen\" REAL NOT NULL CHECK(\"bolge_gen\" > 0.0 AND \"bolge_gen\" <= 1.0), \"bolge_yuk\" REAL NOT NULL CHECK(\"bolge_yuk\" > 0.0 AND \"bolge_yuk\" <= 1.0), \"duzeltme_bilgisi\" TEXT NOT NULL, \"ham_r\" REAL NOT NULL CHECK(\"ham_r\" BETWEEN 0.0 AND 1.0), \"ham_g\" REAL NOT NULL CHECK(\"ham_g\" BETWEEN 0.0 AND 1.0), \"ham_b\" REAL NOT NULL CHECK(\"ham_b\" BETWEEN 0.0 AND 1.0), \"foto_l\" REAL NOT NULL CHECK(\"foto_l\" BETWEEN 0.0 AND 100.0), \"foto_a\" REAL NOT NULL CHECK(\"foto_a\" BETWEEN -128.0 AND 127.0), \"foto_b\" REAL NOT NULL CHECK(\"foto_b\" BETWEEN -128.0 AND 127.0), \"arsivlendi\" INTEGER NOT NULL DEFAULT 0 CHECK (\"arsivlendi\" IN (0, 1)), \"olusturma_zamani\" TEXT NOT NULL, \"guncelleme_zamani\" TEXT NOT NULL, PRIMARY KEY (\"id\"));"
+        }
+      ]
+    },
+    {
+      "name": "fotograf_dosya",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"fotograf_dosya\" (\"id\" TEXT NOT NULL, \"fotograf_id\" TEXT NOT NULL UNIQUE REFERENCES fotograf (id) ON DELETE RESTRICT, \"bayt\" BLOB NOT NULL, \"genislik\" INTEGER NOT NULL CHECK(\"genislik\" > 0), \"yukseklik\" INTEGER NOT NULL CHECK(\"yukseklik\" > 0), \"mime\" TEXT NOT NULL CHECK(\"mime\" IN ('image/jpeg')), \"olusturma_zamani\" TEXT NOT NULL, \"guncelleme_zamani\" TEXT NOT NULL, PRIMARY KEY (\"id\"));"
+        }
+      ]
+    },
+    {
+      "name": "fotograf_recete_id",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX fotograf_recete_id ON fotograf (recete_id)"
+        }
+      ]
+    }
+  ]
+}
