@@ -3,7 +3,7 @@
 Bu dosyanın sahibi grafikerdir. Yazılımcı tema kodunu (`lib/core/theme/`) bu belgeden **birebir** üretir.
 Burada yazmayan bir değer gerekiyorsa uydurma; grafikerden iste, önce bu belgeye eklensin.
 
-Sürüm: 6 (K4½ – Reçete öner ekranları eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
+Sürüm: 7 (K5 – İçe / dışa aktarma eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
 
 ## İlkeler
 
@@ -723,7 +723,7 @@ Gerekçe (tek satır): Ayarlar nadiren açılır, günlük iş olan üç sekmeni
   başlık `titleMedium` "Baz malzemeler"; alt yazı `bodySmall` `onSurfaceVariant` "TPR, PVC, TPU gibi ana hammaddeler";
   `trailing` `chevron_right` 24 px `onSurfaceVariant`. Dokununca `context.push(Yollar.bazMalzemeler)`. Altında 1 px ayırıcı (indent 16).
 - Sürüm numarası, hakkında, tema seçimi vb. **yok**.
-- **K5 notu (şimdi kodlanmaz):** İçe/dışa aktar geldiğinde aynı listeye, "Baz malzemeler" satırının altına aynı biçimde iki satır eklenir:
+- **K5 notu (K5'te bölüm 13.1 geçerlidir):** İçe/dışa aktar geldiğinde aynı listeye, "Baz malzemeler" satırının altına aynı biçimde iki satır eklenir:
   `Icons.download_outlined` "İçe aktar" (alt yazı "CSV dosyasından kayıt ekleyin") ve `Icons.upload_outlined` "Dışa aktar"
   (alt yazı "Kayıtları CSV dosyası olarak alın"). Satırlar üç taneyi geçerse bölüm başlıkları ("Veriler", "Liste") o zaman düşünülür; şimdi eklenmez.
 
@@ -2516,10 +2516,539 @@ Seçilen bazda öneri hesaplanamıyorsa (alt sayfa açıkken uygun görünüp so
 - Başlangıç ekranından (11.1) ya da Reçeteler sekmesinden öneri girişi.
 - Deneme sonucunu (laboratuvar numunesi) öneriyle otomatik karşılaştırma / düzeltme döngüsü (Faz 2+).
 
+## 13. İçe / dışa aktarma (K5)
+
+Bölüm 8'in (Ayarlar) ve 9–12'nin kalıbı izlenir (SnackBar, 1,3× / 2,0× yazı, geniş ekran 640 px, `IcerikAlani`, `KaydetCubugu`, `BosDurum`,
+`HataDurumu`, `Yukleniyor`, `UstSayfaGeriButonu`, `bilgiGoster`). Dart kodu yok. Şartname madde 7: "şablon tablodaki üç sayfanın CSV'si içe alınır
+(Reçeteler, Reçete Pigmentleri, Pigmentler); tüm veri CSV olarak dışa verilir." Dışa aktarma aynı zamanda yerel verinin **yedeğidir** (G-207;
+Supabase ücretsiz planında yedek yok, KARARLAR). Hedef kullanım: Furkan'ın ≥ 200 renklik arşivinin Excel'den toplu girişi.
+
+| Ekran | Yol (go_router) | Gezgin | Ana iş | Ana eylem |
+| --- | --- | --- | --- | --- |
+| Ayarlar (değişen) | `/ayarlar` | Kök | Bölüm seçmek | (yok; satıra dokunulur) |
+| İçe aktar | `/ayarlar/ice-aktar` | Kök (alt menü yok) | CSV dosyalarındaki kayıtları eklemek | Duruma göre tek `FilledButton`: "Dosya seç" → "Kayıtları ekle" → "Reçetelere git" |
+| Dışa aktar | `/ayarlar/disa-aktar` | Kök (alt menü yok) | Tüm kayıtları tek dosyada almak | `FilledButton` "Dışa aktar" |
+
+- Yeni `Yollar` sabitleri: `iceAktar = '/ayarlar/ice-aktar'`, `disaAktar = '/ayarlar/disa-aktar'` (8'deki gibi `/ayarlar` altında, kök gezgin).
+  Doğrudan adres (web) açılırsa geri oku `/ayarlar`'a `go` eder (8'deki kural).
+- İçe aktarma **tek ekran, sırayla değişen durumlar** (13.3): ayrı sihirbaz sayfaları yok; geri oku her durumda Ayarlar'a döner
+  (ön izleme belleği atılır, hiçbir şey yazılmamıştır).
+
+**Temel kararlar (grafiker, 2026-12-07; KARARLAR'a yazılmak üzere):**
+
+1. **Giriş Ayarlar'da iki ayrı satır:** "İçe aktar" ve "Dışa aktar" (8.2'deki K5 notu). Araya "Veri aktarımı" gibi bir ara sayfa **konmaz**
+   (bir dokunuş fazlası, ana iş değişmez). Ayarlar'da üç satır olur; bölüm başlığı yine eklenmez.
+2. **Çakışma kuralı: aynı kod varsa atlanır, var olan kayda dokunulmaz.** Güncelleme yok, sorulmaz.
+   Gerekçe: içe aktarma geri alınamaz (silme yok, B5); uygulamada düzeltilmiş bir kaydın Excel'deki eski hâliyle sessizce ezilmesi
+   en pahalı hatadır. Kural aynı dosyayı tekrar yüklemeyi de güvenli yapar: hatalı satırlar Excel'de düzeltilip **aynı dosya** yeniden seçilir,
+   önceden eklenenler "zaten var" olarak atlanır, yalnız düzeltilenler eklenir. Var olan kaydı değiştirmek için uygulamadaki form kullanılır.
+3. **Reçete ile pigment satırları birlikte gelir:** reçete pigmenti satırı yalnız **aynı içe aktarmada eklenen** reçeteye eklenir.
+   Reçete atlanırsa (zaten var) ya da hatalıysa, onun bütün pigment satırları da atlanır. Bir reçetenin pigment satırlarından **biri** hatalıysa
+   reçete hiç eklenmez (yarım reçete olmasın) — reçete ve satırları birlikte hatalı sayılır.
+4. **Hatalı satır diğerlerini durdurmaz:** geçerli satırlar eklenir, hatalılar raporlanır (2'deki kural sayesinde düzeltip yeniden yüklemek kolay).
+   Ekleme tek veritabanı işleminde (transaction) yapılır: ya ön izlemede söylenenlerin hepsi eklenir ya hiçbiri.
+5. **Önce ön izleme, sonra onay:** dosya seçilince hiçbir şey yazılmaz; sayılar ve hatalar gösterilir, "Kayıtları ekle" ile yazılır.
+6. **Biçim Türkçe Excel'in kendi biçimi:** ayırıcı `;`, ondalık virgül, UTF-8 BOM'lu (13.5). Türkçe Excel'de "Farklı Kaydet → CSV UTF-8"
+   tam olarak bunu üretir; dışa aktarılan dosya çift tıklayınca Türkçe Excel'de sütunlarına ayrılmış ve Türkçe harfleri doğru açılır.
+7. **Fotoğraflar CSV ile gelmez, gitmez.** İçe aktarılan reçeteler fotoğrafsızdır; fotoğraf reçete detayından eklenir (10).
+   Dışa aktarmada reçetenin ana fotoğrafının Foto L\*a\*b\*'i **bilgi amaçlı** `foto_l/a/b` sütunlarına yazılır; içe aktarmada bu sütunlar **okunmaz**.
+8. **`cihaz_*` hiç yok:** ne şablonda ne dışa aktarmada. İçe aktarılan dosyada `cihaz_*` sütunu varsa **okunmaz** ve ön izlemede bir uyarı satırı çıkar.
+   Gerekçe: Faz 0'da cihaz değeri yok, B2 "cihaz_* alanlarına Faz 1'e kadar hiçbir kod yazmaz"; foto/cihaz ayrımı kuralı CSV yolundan da delinmesin.
+9. **Dışa aktarma tek dosya (ZIP):** dört CSV + açıklama dosyası tek ZIP'te. Web'de birden çok indirme tarayıcı izni ister; iOS'ta tek dosya paylaşmak daha basit.
+   İçe aktarma bu ZIP'i de kabul eder → aynı dosya hem yedek hem yeni cihaza taşıma yoludur (boş uygulamaya yüklenince her şey eklenir; kural 2).
+
+### 13.1 Ayarlar — K5 hâli (8.2'nin üzerine)
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Ayarlar"                       │
+├──────────────────────────────────────────┤
+│ ▤  Baz malzemeler                       > │  (8.2, değişmez)
+│    TPR, PVC, TPU gibi ana hammaddeler     │
+│ ──────────────────────────────────────── │
+│ ⤓  İçe aktar                            > │  ListTile ≥ 72
+│    CSV dosyasından kayıt ekleyin          │
+│ ──────────────────────────────────────── │
+│ ⤒  Dışa aktar                           > │  ListTile ≥ 72
+│    Tüm kayıtların yedeğini alın           │
+│ ──────────────────────────────────────── │
+└──────────────────────────────────────────┘
+```
+
+- Satırlar 8.2'deki satırın birebir biçimi (`leading` ikon 24 px `onSurfaceVariant`, `titleMedium` başlık, `bodySmall` alt yazı, `chevron_right`, ayırıcı indent 16).
+- İkonlar: İçe aktar `Icons.download_outlined`, Dışa aktar `Icons.upload_outlined` (8.2 notundaki karar; anlamı metin taşır).
+- Dışa aktar alt yazısı 8.2 notundaki "Kayıtları CSV dosyası olarak alın" yerine **"Tüm kayıtların yedeğini alın"**: kullanıcı için asıl amaç yedek.
+
+### 13.2 İçe aktar — başlangıç durumu
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "İçe aktar"                     │
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ Excel'de hazırladığınız CSV dosyalarından │  bodyLarge
+│ pigment ve reçete ekleyin.                │
+│ ↕ 16                                      │
+│ Dosyalar                                  │  titleMedium, header
+│ ↕ 8                                       │
+│ • pigmentler.csv — Pigmentler             │  bodyLarge, 3 satır
+│ • receteler.csv — Reçeteler               │
+│ • recete_pigmentleri.csv — Reçetelerdeki  │
+│   pigmentler ve oranları (phr)            │
+│ Birini, ikisini ya da üçünü birlikte      │  bodySmall onSurfaceVariant
+│ seçebilirsiniz. Yedek ZIP dosyası da      │
+│ seçilebilir.                              │
+│ ↕ 12                                      │
+│ [⤓ Şablonu indir]                         │  OutlinedButton.icon, 48
+│ ↕ 24                                      │
+│ ┌ ⓘ Bilmeniz gerekenler ─────────────────┐ │  Card surfaceContainerLow (11.4 uyarı kartı biçimi)
+│ │ • Aynı kodlu kayıt uygulamada varsa     │ │  bodyLarge
+│ │   değiştirilmez, atlanır.               │ │
+│ │ • Fotoğraflar dosyayla gelmez; reçete   │ │
+│ │   detayından eklenir.                   │ │
+│ │ • Baz malzemeler uygulamada olmalı      │ │
+│ │   (Ayarlar > Baz malzemeler).           │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤
+│ [          📄 Dosya seç                ]  │  KaydetCubugu biçimi, FilledButton
+└──────────────────────────────────────────┘
+```
+
+- Gövde `ListView`, yatay kenar 16; alt çubuk sabit (`KaydetCubugu` biçimi, alt menü yok, `SafeArea`).
+- Madde işaretli listeler `Row(• + Expanded(Text))`, maddeler arası 4 px; ekran okuyucu her maddeyi ayrı okur.
+- **"Şablonu indir"** (`OutlinedButton.icon`, `Icons.download_outlined`): `renk-recetesi-sablon.zip` dosyasını 13.7'deki paylaşım yoluyla verir.
+  İçinde yalnız başlık satırı olan üç CSV (13.5) ve `OKU-BENI.txt` (sütunların anlamı, zorunlu olanlar, izinli değerler, 13.5'teki tabloların düz metni).
+  Örnek veri satırı **konmaz** (unutulup içe aktarılmasın). Başarıda SnackBar yok (paylaşım sayfası / indirme kendisi geri bildirimdir);
+  hata → SnackBar "Şablon hazırlanamadı. Lütfen tekrar deneyin."
+- **"Dosya seç"** (`FilledButton.icon`, `Icons.description_outlined`): sistem dosya seçicisi, **çoklu seçim**, uzantı `.csv` ve `.zip`
+  (iOS: Dosyalar uygulaması, iCloud Drive dahil — UTI `public.comma-separated-values-text`, `public.plain-text`, `public.zip-archive`;
+  web: tarayıcı seçicisi `accept=".csv,.zip,text/csv"`). Seçim iptal edilirse hiçbir şey olmaz.
+- Paket önerisi (yazılımcı + siber tester onaylar): seçici `file_selector` (yayıncı flutter.dev, iOS + web). Kamera/galeri seçicisi (`image_picker`) CSV için kullanılmaz.
+
+### 13.3 İçe aktar — durumlar
+
+Aynı ekranda gövde ve alt çubuk duruma göre değişir:
+
+| Durum | Gövde | Alt çubuk (`FilledButton`) | Geri oku |
+| --- | --- | --- | --- |
+| Başlangıç | 13.2 | "Dosya seç" | Ayarlar |
+| Okunuyor | `Yukleniyor`, metin "Dosyalar okunuyor…" | gizli | Ayarlar (okuma iptal) |
+| Dosya hatası | 13.4.1 | "Başka dosya seç" | Ayarlar |
+| Ön izleme | 13.4 | "Kayıtları ekle" (eklenecek yoksa gizli) | Ayarlar |
+| Ekleniyor | ön izleme yerinde, pasif | bekleme hâli (4.6), "Ekleniyor" | **pasif** (`PopScope(canPop: false)`) |
+| Sonuç | 13.6 | "Reçetelere git" | Ayarlar |
+
+- Okuma (ayrıştırma + doğrulama) isolate'te yapılır (K3'teki dosya hazırlama gibi); 300 ms'den kısa sürerse `Yukleniyor` görünmeyebilir (4.6).
+- Ekleme hatası (transaction başarısız) → ön izleme durumuna dönülür, SnackBar "Kayıtlar eklenemedi. Hiçbir kayıt değiştirilmedi. Lütfen tekrar deneyin."
+- Ön izleme ile onay arasında veri başka yerden değişirse (web'de ikinci sekme) ekleme anında kurallar yeniden uygulanır; sonuç ekranı **gerçekte** eklenen sayıları yazar.
+
+### 13.4 Ön izleme / doğrulama özeti
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "İçe aktar"                     │
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ Seçilen dosyalar                          │  titleMedium, header
+│ ↕ 8                                       │
+│ 📄 pigmentler.csv                         │  bodyLarge (dosya adı, en çok 2 satır)
+│    Pigmentler · 42 satır                  │  bodySmall onSurfaceVariant
+│ 📄 receteler.csv                          │
+│    Reçeteler · 212 satır                  │
+│ 📄 recete_pigmentleri.csv                 │
+│    Reçete pigmentleri · 655 satır         │
+│ ↕ 24                                      │
+│ Özet                                      │  titleMedium, header
+│ ↕ 8                                       │
+│ ┌────────────────────────────────────────┐ │  Card surfaceContainerLow, iç boşluk 16
+│ │ Pigmentler                             │ │  titleSmall
+│ │ 40 eklenecek · 1 zaten var · 1 hatalı  │ │  bodyLarge, tabularFigures
+│ │ ↕ 12                                   │ │
+│ │ Reçeteler                              │ │
+│ │ 205 eklenecek · 4 zaten var · 3 hatalı │ │
+│ │ ↕ 12                                   │ │
+│ │ Reçete pigmentleri                     │ │
+│ │ 630 eklenecek · 15 atlanacak ·         │ │
+│ │ 10 hatalı                              │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 12                                      │
+│ ┌ ⓘ cihaz_l, cihaz_a, cihaz_b sütunları ┐ │  uyarı kartı, yalnız gerekiyorsa (13.5.6)
+│ │   okunmadı. Cihaz ölçümleri Faz 0'da  │ │
+│ │   yok.                                │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 24                                      │
+│ Hatalı satırlar (14)                      │  titleMedium, header
+│ Bu satırlar eklenmez. Excel'de düzeltip   │  bodySmall onSurfaceVariant
+│ aynı dosyayı yeniden seçebilirsiniz.      │
+│ ↕ 8                                       │
+│ pigmentler.csv · Satır 7                  │  titleSmall
+│ kg_fiyati: Sayı olmalı. Örn. 125,50       │  bodyLarge
+│ ─────────────────────────────────────── │
+│ receteler.csv · Satır 15                  │
+│ baz_kod: “PVC-X” adlı baz malzeme yok.    │
+│ ─────────────────────────────────────── │
+│ receteler.csv · Satır 31                  │
+│ Bu reçetenin pigment satırlarından biri   │
+│ hatalı (recete_pigmentleri.csv satır 96). │
+│ ─────────────────────────────────────── │
+│ …                                         │
+│ ↕ 8                                       │
+│ [⤒ Raporu kaydet]                         │  TextButton.icon
+│ ↕ 12                                      │
+│ [📄 Başka dosya seç]                      │  OutlinedButton.icon
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤
+│ [           Kayıtları ekle             ]  │  KaydetCubugu biçimi
+└──────────────────────────────────────────┘
+```
+
+- **Seçilen dosyalar:** her dosya için `leading` `Icons.description_outlined` 24 px `onSurfaceVariant`; başlık dosya adı (seçicideki ad), alt yazı
+  "<tür adı> · <n> satır" (n = başlık hariç veri satırı; boş satırlar sayılmaz). ZIP seçildiyse içindeki her CSV ayrı satır, adı "yedek.zip › receteler.csv".
+  Dosya türü **adından değil, başlık satırından** tanınır (13.5.1); iOS'un "pigmentler 2.csv" gibi yeniden adlandırması sorun olmaz.
+- **Özet kartı:** yalnız seçilen türler listelenir; sıra her zaman Pigmentler → Baz malzemeler (yalnız yedekte) → Reçeteler → Reçete pigmentleri.
+  Sıfır olan parça yazılmaz ("40 eklenecek · 1 hatalı"). Reçete pigmentlerinde "zaten var" yerine **"atlanacak"** (reçetesi zaten var olduğu için, karar 3).
+  Hiçbir parça yoksa (dosya yalnız başlık satırı) "Satır yok". Renk yok; sayılar `tabularFigures`.
+- **Uyarı kartları** (11.4 uyarı kartı biçimi, `Icons.info_outline`), yalnız gerekince, özet kartının altında, aralarında 8 px:
+  - `cihaz_*` sütunu varsa: "cihaz_l, cihaz_a, cihaz_b sütunları okunmadı. Cihaz ölçümleri Faz 0'da yok." (yalnız bulunan sütun adları yazılır)
+  - `foto_*` sütunu varsa: "foto_l, foto_a, foto_b sütunları okunmadı. Foto L\*a\*b\* yalnız fotoğraftan hesaplanır."
+  - Tanınmayan başka sütun varsa: "Şu sütunlar tanınmadı ve okunmadı: <ad>, <ad>." (en çok 5 ad, sonra "ve <n> sütun daha")
+  - Yalnız reçete pigmentleri dosyası seçildiyse: "Pigment satırları yalnız aynı anda eklenen reçetelere eklenir. receteler.csv dosyasını da seçin."
+- **Hatalı satırlar:** dosya sırası (özetteki sıra), sonra satır numarası. **Satır numarası Excel'deki satır numarasıdır** (başlık = 1, ilk veri = 2).
+  Her hata ayrı öğe: 1. satır `titleSmall` "<dosya adı> · Satır <n>"; 2. satır `bodyLarge` "<sütun>: <neden>" (sütuna bağlı olmayan hatada yalnız neden).
+  Öğe en az 56 px, iç boşluk 12 dikey, ayırıcı 1 px indent 0. Bir satırda birden çok hata varsa her biri ayrı öğe (aynı başlıkla).
+  Ekranda **ilk 100** hata gösterilir; fazlası varsa altında `bodyLarge` "ve <n> hata daha. Tamamı için raporu kaydedin."
+  Hata yoksa bu bölüm hiç görünmez.
+- **"Raporu kaydet"** (`TextButton.icon`, `Icons.upload_outlined`): `ice-aktarma-raporu-2026-12-07.csv` — sütunlar `dosya;satir;sutun;durum;neden`,
+  hatalı **ve** atlanan ("Zaten var") bütün satırlar; biçim 13.5 ile aynı (Excel'de açılır, satır numarasıyla düzeltilir). Paylaşım yolu 13.7.
+  Yalnız hatalı ya da atlanan satır varsa görünür.
+- **"Başka dosya seç"** (`OutlinedButton.icon`): seçiciyi yeniden açar; seçim yapılırsa ön izleme yenisiyle değişir, iptal edilirse ön izleme kalır.
+- **"Kayıtları ekle"**: yalnız en az bir eklenecek kayıt varsa görünür. Onay diyaloğu **yok** (ön izleme zaten onay adımıdır).
+  Hiç eklenecek kayıt yoksa alt çubuk gizlenir ve özet kartının üstünde `bodyLarge` "Eklenecek yeni kayıt yok." yazılır; "Başka dosya seç" kalır.
+
+#### 13.4.1 Dosya düzeyi hatalar
+
+Dosyanın tamamı okunamıyorsa satır raporu yerine ön izlemede o dosyanın satırı hata gösterir; diğer dosyalar yine işlenir. Hiçbir dosya okunamazsa
+gövde `HataDurumu` biçiminde (ikon `error_outline`, başlık "Dosya okunamadı", açıklama aşağıdaki neden), buton yerine alt çubukta "Başka dosya seç".
+
+| Durum | Metin (dosya satırının alt yazısı) | Sabit |
+| --- | --- | --- |
+| Türü tanınmadı | Bu dosya tanınmadı. Şablondaki sütun adlarını kullanın. | `dosyaTaninmadi` |
+| Zorunlu sütun yok | “<sütun>” sütunu yok. | `sutunYok(s)` |
+| Aynı türde iki dosya | Aynı türde iki dosya seçildi; yalnız ilki okundu. | `ayniTurIkiDosya` |
+| Boyut sınırı | Dosya çok büyük (en çok 5 MB). | `dosyaCokBuyuk` |
+| Satır sınırı | Dosyada çok fazla satır var (en çok 20.000). | `satirCokFazla` |
+| CSV değil / bozuk | Dosya CSV olarak okunamadı. | `csvOkunamadi` |
+| Başlık tekrarı | “<sütun>” sütunu iki kez var. | `sutunTekrar(s)` |
+| ZIP bozuk ya da içinde CSV yok | ZIP dosyası açılamadı ya da içinde CSV yok. | `zipOkunamadi` |
+
+- Sınırlar (siber tester kesinleştirir): CSV ≤ 5 MB ve ≤ 20.000 veri satırı; ZIP ≤ 20 MB, açılmış toplam ≤ 50 MB, yalnız kökteki `.csv` dosyaları okunur
+  (klasör yolu, `..` ve diğer dosyalar yok sayılır).
+
+### 13.5 CSV biçimi
+
+#### 13.5.1 Genel kurallar
+
+| Konu | Karar | Gerekçe |
+| --- | --- | --- |
+| Kodlama | UTF-8, **BOM'lu** yazılır. Okurken BOM varsa atılır; BOM yoksa UTF-8 denenir, geçersizse **Windows-1254** (Türkçe) olarak okunur | Türkçe Excel BOM'suz UTF-8'i bozuk açar; eski "CSV (virgülle ayrılmış)" seçeneği Windows-1254 yazar |
+| Ayırıcı | Yazarken `;`. Okurken başlık satırından tanınır: `;` varsa `;`, yoksa `,`, yoksa sekme | Türkçe Windows'ta liste ayırıcısı `;`; İngilizce Excel'den gelen dosya da okunur |
+| Ondalık | `;` ve sekme dosyalarında **virgül** (`1,25`); `,` dosyalarında nokta (`1.25`). Binlik ayırıcı **yok** (`1250`, `1.250` değil) | Türkçe Excel'in yazdığı ve okuduğu biçim; binlik ayırıcı phr/fiyatta yanlış okumaya yol açar |
+| Tırnak | RFC 4180: ayırıcı, tırnak ya da satır sonu içeren alan `"…"` içinde, içteki `"` → `""`. Notlarda çok satır olabilir | Excel uyumu |
+| Satır sonu | Yazarken CRLF; okurken CRLF ve LF | Excel uyumu |
+| Başlık | İlk satır zorunlu başlık. Sütun adları Türkçe snake_case, ASCII. Okurken trim, büyük/küçük harf ve Türkçe harf duyarsız (`Renk_Adı` = `renk_adi`). Sütun sırası serbest | Elle düzenlenen dosyada küçük farklar sorun olmasın |
+| Boş satır | Tamamen boş (ya da yalnız ayırıcılardan oluşan) satır atlanır, hata sayılmaz | Excel sonda boş satır bırakır |
+| Boş hücre | İsteğe bağlı alanda boş = değer yok; zorunlu alanda hata | — |
+| Metin | Baştaki/sondaki boşluklar kırpılır; `metinTemizle` (G-301) uygulanır; uzunluk sınırları formla aynı (ad 80, notlar 2000, kod 1–20) | Formla aynı kurallar |
+| Kod | Formla aynı: trim + büyük harf + Türkçe harf → ASCII, yalnız `A-Z 0-9 - _ .` (B4, girdi sınırları kararı) | CSV eşleştirmesi güvenli olsun |
+| Tarih | **`GG.AA.YYYY`** (07.12.2026); okurken `G.A.YYYY` ve ISO `YYYY-AA-GG` de kabul. Yıl 2000 … bu yıl + 5 (G-303). Saat yok | Türkçe Excel tarih hücresini böyle yazar |
+| Evet/hayır | `evet` / `hayır`; okurken `e`, `h`, `1`, `0`, `true`, `false`, `hayir` de kabul | Okunaklı |
+| Sabit listeler | Türkçe adlar (`Metinler`'deki görünen ad, ör. `Kırmızı`, `Masterbatch`, `PVC Mikrolayt`, `Onaylı`); okurken ASCII anahtar da kabul (`kirmizi`, `pvc_mikrolayt`, `onayli`), büyük/küçük harf ve Türkçe harf duyarsız | Excel'de elle yazmak kolay olsun; B8 anahtarları da geçerli |
+| Formül koruması | Dışa aktarmada **metin** hücresi `=`, `+`, `-`, `@`, sekme ya da CR ile başlıyorsa başına `'` eklenir; içe aktarmada metin alanının başındaki tek `'` bu karakterlerden biri izliyorsa atılır. Sayı sütunlarına uygulanmaz (`-28,0`) | CSV formül enjeksiyonu (siber tester onaylar) |
+| Kimlik, zaman damgası | `id`, `olusturma_zamani`, `guncelleme_zamani` **yazılmaz, okunmaz**; kayıtlar kodla eşleşir, içe aktarmada yeni UUID ve şimdiki zaman | Kod benzersiz (B4); dosya elle düzenlenebilir kalsın |
+
+**Dosya türü tanıma** (zorunlu sütun kümesiyle; dosya adı önemsiz):
+
+| Tür | Şablon dosya adı | Tanıyan sütunlar |
+| --- | --- | --- |
+| Pigmentler | `pigmentler.csv` | `kod`, `ad`, `renk_ailesi`, `tip` (ve `renk_adi`, `baz_kod` yok) |
+| Baz malzemeler (yalnız yedek) | `baz_malzemeler.csv` | `kod`, `ad`, `tip` (ve `renk_ailesi` yok) |
+| Reçeteler | `receteler.csv` | `kod`, `renk_adi`, `baz_kod` |
+| Reçete pigmentleri | `recete_pigmentleri.csv` | `recete_kod`, `pigment_kod`, `oran_phr` |
+
+#### 13.5.2 `pigmentler.csv`
+
+| Sütun | Zorunlu | Biçim / izinli değer | Boşsa |
+| --- | --- | --- | --- |
+| `kod` | Evet | Kod kuralı, ör. `P001` | hata |
+| `ad` | Evet | ≤ 80 | hata |
+| `renk_ailesi` | Evet | Beyaz, Siyah, Gri, Kırmızı, Turuncu, Sarı, Yeşil, Mavi, Mor, Pembe, Kahverengi, Bej, Şeffaf, Diğer | hata |
+| `tip` | Evet | Toz, Masterbatch, Pasta, Boya | hata |
+| `tedarikci` | Hayır | ≤ 80 | yok |
+| `kg_fiyati` | Hayır | TL/kg, 0 … 1.000.000, en çok 2 ondalık | yok |
+| `stokta` | Hayır | evet / hayır | **evet** |
+| `isi_dayanimi_c` | Hayır | Tam sayı, 0 … 500 | yok |
+| `notlar` | Hayır | ≤ 2000, çok satır olabilir | yok |
+| `arsivlendi` | Hayır | evet / hayır | hayır |
+
+#### 13.5.3 `baz_malzemeler.csv` (yalnız dışa aktarma / yedek; şablonda yok)
+
+`kod`, `ad`, `tip` (TPR, PVC Mikrolayt, PVC Airblow, TPU, Diğer), `notlar`, `arsivlendi` — kurallar 8.6 ile aynı. İçe aktarmada okunur (yedekten geri yükleme
+için); aynı kod varsa atlanır (B9 tohumları bu yüzden çoğalmaz).
+
+#### 13.5.4 `receteler.csv`
+
+| Sütun | Zorunlu | Biçim / izinli değer | Boşsa |
+| --- | --- | --- | --- |
+| `kod` | Evet | Kod kuralı, ör. `R001` | hata |
+| `renk_adi` | Evet | ≤ 80 | hata |
+| `renk_ailesi` | Evet | Pigmentlerle aynı liste | hata |
+| `baz_kod` | Evet | Uygulamadaki ya da aynı içe aktarmadaki `baz_malzemeler.csv`'deki **baz kodu** (ör. `TPR`, `PVC-MIK`); ad değil | hata |
+| `durum` | Hayır | Onaylı, Deneme, İptal | **Deneme** |
+| `musteri` | Hayır | ≤ 80 | yok |
+| `tarih` | Hayır | `GG.AA.YYYY` | **yok** (formdaki "bugün" varsayılanı uygulanmaz; tarih bilinmiyorsa boş kalır) |
+| `numune_kalinligi_mm` | Hayır | 0 < x ≤ 50, en çok 2 ondalık | yok |
+| `notlar` | Hayır | ≤ 2000 | yok |
+| `arsivlendi` | Hayır | evet / hayır | hayır |
+| `foto_l`, `foto_a`, `foto_b` | — | **Yalnız dışa aktarmada yazılır**: ana fotoğrafın Foto L\*a\*b\*'i, 1 ondalık; fotoğraf yoksa ya da düzeltme bilgisi okunamıyorsa boş. İçe aktarmada okunmaz (uyarı kartı) | — |
+
+#### 13.5.5 `recete_pigmentleri.csv`
+
+| Sütun | Zorunlu | Biçim | Boşsa |
+| --- | --- | --- | --- |
+| `recete_kod` | Evet | Aynı içe aktarmada **eklenen** reçetenin kodu (karar 3) | hata |
+| `pigment_kod` | Evet | Uygulamadaki ya da aynı içe aktarmadaki pigmentin kodu | hata |
+| `oran_phr` | Evet | 0 < x ≤ 1000, en çok 3 ondalık | hata |
+
+- Bir reçetenin satırları **dosyadaki sırayla** `sira` alır (0'dan). Satırların ardışık olması gerekmez.
+- Dışa aktarmada reçete koduna, sonra `sira`'ya göre yazılır.
+
+#### 13.5.6 Foto / cihaz ayrımı (özet)
+
+| Sütun | Şablon | Dışa aktarma | İçe aktarma |
+| --- | --- | --- | --- |
+| `foto_l/a/b` | yok | var (bilgi; ana fotoğraftan) | okunmaz, uyarı |
+| `cihaz_l/a/b` | yok | **yok** | okunmaz, uyarı |
+
+Foto değeri hiçbir zaman cihaz sütununa, cihaz değeri hiçbir zaman foto sütununa yazılmaz; içe aktarma ikisine de **hiç yazmaz**. Faz 1'de cihaz ölçümü
+gelince `cihaz_*` dışa aktarmaya ayrı sütun olarak eklenir; içe aktarma kararı o fazda verilir.
+
+#### 13.5.7 Satır hataları (nedenler)
+
+Her hata: dosya + satır no + sütun + neden. Metinler "siz" dilinde, kısa, düzeltmeyi söyler.
+
+| Durum | Neden metni | Sabit |
+| --- | --- | --- |
+| Zorunlu boş | Boş olamaz. | `csvBos` |
+| Kod karakteri | Yalnız harf, rakam ve - _ . kullanılabilir. | `csvKodKarakter` |
+| Uzun metin | En çok <n> karakter olabilir. | `csvCokUzun(n)` |
+| Sayı değil | Sayı olmalı. Örn. <örnek> (`kg_fiyati` 125,50 · `oran_phr` 1,25 · `numune_kalinligi_mm` 2,5 · `isi_dayanimi_c` 220) | `csvSayiDegil(ornek)` |
+| Yanlış ondalık ayırıcı | Ondalık ayırıcı virgül olmalı. Örn. 1,25 (`,` ayırıcılı dosyada: "nokta olmalı. Örn. 1.25") | `csvOndalikVirgul` / `csvOndalikNokta` |
+| Aralık dışı | <alt> ile <üst> arasında olmalı. | `csvAralik(alt, ust)` |
+| Sıfır ya da negatif oran | Sıfırdan büyük olmalı. | `csvSifirdanBuyuk` |
+| Fazla ondalık | En çok <n> ondalık basamak olabilir. | `csvOndalikSayisi(n)` |
+| Tam sayı değil | Tam sayı olmalı. | `csvTamSayi` |
+| Tanınmayan liste değeri | “<değer>” geçerli değil. Şunlardan biri olmalı: <liste>. | `csvGecersizDeger(d, liste)` |
+| Evet/hayır değil | “evet” ya da “hayır” olmalı. | `csvEvetHayir` |
+| Tarih | Tarih GG.AA.YYYY biçiminde olmalı. Örn. 07.12.2026 | `csvTarihBicim` |
+| Tarih aralığı | Yıl 2000 ile <üst> arasında olmalı. | `csvTarihAralik(ust)` |
+| Dosyada tekrar eden kod | Bu kod dosyada daha önce geçti (satır <n>). | `csvKodTekrar(n)` |
+| Baz yok | “<kod>” kodlu baz malzeme yok. Önce Ayarlar > Baz malzemeler bölümünden ekleyin. | `csvBazYok(kod)` |
+| Baz arşivde (uygulamada) | “<kod>” arşivde. Önce arşivden çıkarın. | `csvArsivde(kod)` |
+| Pigment yok | “<kod>” kodlu pigment ne uygulamada ne pigmentler dosyasında var. | `csvPigmentYok(kod)` |
+| Pigment arşivde (uygulamada) | “<kod>” arşivde. Önce arşivden çıkarın. | `csvArsivde(kod)` |
+| Pigment satırı hatalı | Bu pigment hatalı olduğu için eklenmez (pigmentler.csv satır <n>). | `csvPigmentHatali(n)` |
+| Reçete yok | “<kod>” kodlu reçete bu içe aktarmada yok. | `csvReceteYok(kod)` |
+| Reçete hatalı | Reçete hatalı olduğu için eklenmez (receteler.csv satır <n>). | `csvReceteHatali(n)` |
+| Reçetenin bir pigment satırı hatalı | Bu reçetenin pigment satırlarından biri hatalı (recete_pigmentleri.csv satır <n>). | `csvKalemHatali(n)` |
+| Aynı reçetede aynı pigment | Bu pigment bu reçetede daha önce geçti (satır <n>). | `csvKalemTekrar(n)` |
+| Zaten var (rapor dosyasında `durum` = "Atlandı") | Uygulamada aynı kodlu kayıt var; değiştirilmedi. | `csvZatenVar` |
+| Reçetesi zaten var (pigment satırı) | Reçete uygulamada zaten var; pigment satırı eklenmedi. | `csvReceteZatenVar` |
+
+- **Arşiv bayrağı:** içe aktarmada önce bütün kayıtlar etkin olarak eklenir, `arsivlendi = evet` olanlar **en sonda** (aynı işlemde) arşivlenir. Böylece
+  yedekteki arşivli pigmenti kullanan reçete de geri yüklenir ve B5 depo kuralı (yeni kalemde arşivli pigment olmaz) delinmez.
+  **Uygulamada zaten arşivde olan** baz/pigmente başvuran satır ise hatadır (yukarıdaki tablo) — formdaki kuralla aynı.
+
+### 13.6 Sonuç durumu
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "İçe aktar"                     │
+├──────────────────────────────────────────┤
+│ ↕ 48                                      │
+│              [task_alt 48 px]             │  onSurfaceVariant (renk yok)
+│                  ↕ 16                     │
+│        İçe aktarma tamamlandı             │  headlineSmall, header
+│                  ↕ 8                      │
+│   40 pigment, 205 reçete ve 630 reçete    │  bodyLarge onSurfaceVariant, ortalı
+│   pigmenti eklendi.                       │
+│   34 satır eklenmedi (hatalı ya da        │
+│   zaten var).                             │
+│                  ↕ 16                     │
+│   Fotoğrafları reçete detayından          │  bodySmall onSurfaceVariant, ortalı
+│   ekleyebilirsiniz.                       │
+│                  ↕ 24                     │
+│           [⤒ Raporu kaydet]               │  TextButton.icon, yalnız eklenmeyen satır varsa
+├──────────────────────────────────────────┤
+│ [           Reçetelere git             ]  │  KaydetCubugu biçimi
+└──────────────────────────────────────────┘
+```
+
+- `BosDurum` yerleşimi (4.4) ama açıklama 3 satırla sınırlı değil (sayılar uzayabilir); gövde kaydırılır.
+- Sayı cümlesi yalnız sıfır olmayan türleri sayar, Türkçe birleştirme: "A, B ve C eklendi." / "A ve B eklendi." / "A eklendi." Baz malzeme de varsa onun da adı geçer.
+- Hiç eklenmeyen satır yoksa ikinci cümle ve "Raporu kaydet" yok. Rapor ön izlemedekiyle aynı dosyadır.
+- "Reçetelere git" → `go('/receteler')` (Reçeteler sekmesi, liste yeni kayıtlarla canlı). Geri oku → Ayarlar.
+- Ayrıca SnackBar **yok** (sonuç ekranı zaten geri bildirim).
+
+### 13.7 Dışa aktar
+
+```
+┌──────────────────────────────────────────┐
+│ ← AppBar: "Dışa aktar"                    │
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ Kayıtlarınız yalnız bu cihazda (web'de    │  bodyLarge
+│ bu tarayıcıda) saklanır. Düzenli olarak   │
+│ yedek alın.                               │
+│ ↕ 24                                      │
+│ Yedekte olacaklar                         │  titleMedium, header
+│ ↕ 8                                       │
+│ Pigmentler                            42  │  bodyLarge, sağda tabularFigures
+│ Baz malzemeler                         5  │  satır ≥ 48, ayırıcısız
+│ Reçeteler                            212  │
+│ Reçete pigmentleri                   655  │
+│ Arşivdekiler dahildir.                    │  bodySmall onSurfaceVariant
+│ ↕ 16                                      │
+│ ┌ ⓘ Fotoğraflar yedeğe eklenmez. ────────┐ │  uyarı kartı (11.4 biçimi)
+│ │   Reçetelerin Foto L*a*b* değerleri    │ │
+│ │   yazılır.                             │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 16                                      │
+│ Dosyada müşteri adları da bulunur;        │  bodySmall onSurfaceVariant
+│ güvenli bir yerde saklayın.               │
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤
+│ [          ⤒ Dışa aktar                ]  │  KaydetCubugu biçimi, FilledButton.icon
+└──────────────────────────────────────────┘
+```
+
+- Sayılar depodan canlı okunur (`Yukleniyor` / `HataDurumu(tekrarDene)`); 0 olan tür de yazılır ("0"). Hepsi 0 olsa bile buton etkindir (baz tohumları vardır).
+- **Dosya:** `renk-recetesi-yedek-YYYY-AA-GG.zip` (ör. `renk-recetesi-yedek-2026-12-07.zip`; ISO tarih dosya listesinde sıralı dursun, aynı gün ikinci yedekte
+  iOS/tarayıcı kendisi ad ekler). İçinde: `pigmentler.csv`, `baz_malzemeler.csv`, `receteler.csv`, `recete_pigmentleri.csv` (13.5 biçimi, kod sırasıyla)
+  ve `OKU-BENI.txt` (şablondakiyle aynı açıklama + "Bu dosya <tarih> tarihinde Renk Reçetesi uygulamasından alındı. Fotoğraflar dahil değildir.").
+  `pubspec`: ZIP için `archive` (zaten `image` paketinin bağımlılığı; doğrudan bağımlılık olarak eklenir — yazılımcı/siber tester onaylar).
+- **Paylaşım (ortak yardımcı `dosyaPaylas(ad, bayt)`; şablon, yedek ve hata raporu aynı yolu kullanır):**
+  - **iOS:** sistem paylaşım sayfası (Dosyalar'a Kaydet, AirDrop, Mail…). iPad için kaynak dikdörtgeni butonun konumu. Paket önerisi `share_plus`.
+  - **Web:** tarayıcı indirmesi (`Blob` + `<a download>`); paylaşım sayfası yok.
+- **Bekleme:** dosya hazırlanırken buton bekleme hâli "Hazırlanıyor" (4.6), geri oku etkin kalır. Hazırlama isolate'te.
+- **Başarı:** iOS'ta paylaşım sayfası kendisi geri bildirimdir; kullanıcı kaydettiyse ya da paylaştıysa SnackBar "Yedek dosyası hazırlandı." Paylaşım iptal edilirse mesaj yok.
+  Web'de indirme başladıktan sonra SnackBar "Yedek dosyası indirildi." Ekranda kalınır.
+- **Hata:** SnackBar "Yedek dosyası hazırlanamadı. Lütfen tekrar deneyin."
+- "Son yedek tarihi", otomatik/zamanlı yedek, yedek hatırlatıcısı **yok** (13.10).
+
+### 13.8 Erişilebilirlik, 320 px / 2,0× yazı, klavye
+
+- Dokunma alanları: Ayarlar satırları ≥ 72; tüm butonlar 48; hata öğesi ≥ 56; dışa aktarma sayı satırları ≥ 48 (salt metin, odak almaz).
+- **320 px ve 2,0× yazı:** hiçbir metin kesilmez, yatay kaydırma yok. Dosya adı en çok 2 satır + `…` (orta kısaltma yok). Özet satırı ("40 eklenecek · 1 zaten var · 1 hatalı")
+  serbestçe satır kırar. Dışa aktarmadaki "Pigmentler … 42" satırında yazı ≥ 1,5× ya da ekran < 360 px ise sayı adın altına iner (11.4 / 12.6 kuralı).
+  Buton metinleri yazıyla yükselir, kesilmez.
+- **Klavye (web):** Tab sırası görünüm sırası: İçe aktar başlangıçta geri → "Şablonu indir" → "Dosya seç"; ön izlemede geri → "Raporu kaydet" → "Başka dosya seç" → "Kayıtları ekle".
+  Hata öğeleri salt metindir, odak almaz (okuyucu ok tuşlarıyla okur). Odak çerçevesi 2 px `primary`. Ekran açılınca odak platform varsayılanı (KARARLAR).
+- **Durum değişimi duyurusu:** okuma bitince özet kartı **bir kez** `SemanticsService.announce` ile okunur: "Dosyalar okundu. <n> kayıt eklenecek, <m> satır hatalı."
+  Sonuç durumunda "İçe aktarma tamamlandı." duyurulur. Başka canlı bölge yok.
+
+| Öğe | Etiket / davranış |
+| --- | --- |
+| Ayarlar satırları | `ListTile` varsayılanı: "İçe aktar, CSV dosyasından kayıt ekleyin" / "Dışa aktar, Tüm kayıtların yedeğini alın", `button` |
+| Dosya satırı | `MergeSemantics`: "<dosya adı>, <tür>, <n> satır" (ya da hata metni) |
+| Özet kartı | Her tür `MergeSemantics`: "Pigmentler: 40 eklenecek, 1 zaten var, 1 hatalı" |
+| Uyarı kartları | `container`, metin |
+| "Hatalı satırlar (n)", "Seçilen dosyalar", "Özet", "Yedekte olacaklar" | `header: true` |
+| Hata öğesi | `MergeSemantics`: "<dosya>, satır <n>, <sütun>: <neden>" |
+| "Kayıtları ekle" bekleme | "Ekleniyor" |
+| "Dışa aktar" bekleme | "Hazırlanıyor" |
+| Sayı satırı (dışa aktar) | `MergeSemantics`: "Reçeteler, 212" |
+
+### 13.9 Yeni metinler (`Metinler`)
+
+**Yeniden kullanılanlar:** `ayarlar`, `bazMalzemeler`, `tekrarDene`, `yukleniyor`, 4.5 hata metinleri, renk ailesi / tip / durum / baz tipi adları (`…Adi`).
+
+| Sabit | Metin |
+| --- | --- |
+| `iceAktar` | İçe aktar |
+| `iceAktarAciklama` | CSV dosyasından kayıt ekleyin |
+| `disaAktar` | Dışa aktar |
+| `disaAktarAciklama` | Tüm kayıtların yedeğini alın |
+| `iceAktarGiris` | Excel'de hazırladığınız CSV dosyalarından pigment ve reçete ekleyin. |
+| `dosyalar` | Dosyalar |
+| `dosyaPigmentler` | pigmentler.csv — Pigmentler |
+| `dosyaReceteler` | receteler.csv — Reçeteler |
+| `dosyaRecetePigmentleri` | recete_pigmentleri.csv — Reçetelerdeki pigmentler ve oranları (phr) |
+| `dosyaSecimAciklama` | Birini, ikisini ya da üçünü birlikte seçebilirsiniz. Yedek ZIP dosyası da seçilebilir. |
+| `sablonuIndir` | Şablonu indir |
+| `sablonHazirlanamadi` | Şablon hazırlanamadı. Lütfen tekrar deneyin. |
+| `bilmenizGerekenler` | Bilmeniz gerekenler |
+| `iceAktarKuralKod` | Aynı kodlu kayıt uygulamada varsa değiştirilmez, atlanır. |
+| `iceAktarKuralFoto` | Fotoğraflar dosyayla gelmez; reçete detayından eklenir. |
+| `iceAktarKuralBaz` | Baz malzemeler uygulamada olmalı (Ayarlar > Baz malzemeler). |
+| `dosyaSec` | Dosya seç |
+| `baskaDosyaSec` | Başka dosya seç |
+| `dosyalarOkunuyor` | Dosyalar okunuyor… |
+| `dosyaOkunamadiBaslik` | Dosya okunamadı |
+| `secilenDosyalar` | Seçilen dosyalar |
+| `dosyaTurSatir(tur, n)` | <tür> · <n> satır |
+| `turPigmentler` / `turBazMalzemeler` / `turReceteler` / `turRecetePigmentleri` | Pigmentler / Baz malzemeler / Reçeteler / Reçete pigmentleri |
+| `ozet` | Özet |
+| `eklenecek(n)` / `zatenVar(n)` / `atlanacak(n)` / `hatali(n)` | <n> eklenecek / <n> zaten var / <n> atlanacak / <n> hatalı (" · " ile birleşir) |
+| `satirYok` | Satır yok |
+| `eklenecekKayitYok` | Eklenecek yeni kayıt yok. |
+| `cihazSutunlariOkunmadi(adlar)` | <adlar> sütunları okunmadı. Cihaz ölçümleri Faz 0'da yok. |
+| `fotoSutunlariOkunmadi(adlar)` | <adlar> sütunları okunmadı. Foto L\*a\*b\* yalnız fotoğraftan hesaplanır. |
+| `taninmayanSutunlar(adlar)` | Şu sütunlar tanınmadı ve okunmadı: <adlar>. |
+| `yalnizKalemDosyasi` | Pigment satırları yalnız aynı anda eklenen reçetelere eklenir. receteler.csv dosyasını da seçin. |
+| `hataliSatirlar(n)` | Hatalı satırlar (<n>) |
+| `hataliSatirlarAciklama` | Bu satırlar eklenmez. Excel'de düzeltip aynı dosyayı yeniden seçebilirsiniz. |
+| `dosyaSatir(dosya, n)` | <dosya> · Satır <n> |
+| `sutunNeden(sutun, neden)` | <sütun>: <neden> |
+| `dahaFazlaHata(n)` | ve <n> hata daha. Tamamı için raporu kaydedin. |
+| `raporuKaydet` | Raporu kaydet |
+| `kayitlariEkle` | Kayıtları ekle |
+| `ekleniyor` | Ekleniyor |
+| `kayitlarEklenemedi` | Kayıtlar eklenemedi. Hiçbir kayıt değiştirilmedi. Lütfen tekrar deneyin. |
+| `iceAktarmaTamamlandi` | İçe aktarma tamamlandı |
+| `eklendiOzeti(…)` | <A>, <B> ve <C> eklendi. (ör. "40 pigment, 205 reçete ve 630 reçete pigmenti eklendi.") |
+| `eklenmeyenSatir(n)` | <n> satır eklenmedi (hatalı ya da zaten var). |
+| `fotograflariDetaydanEkleyin` | Fotoğrafları reçete detayından ekleyebilirsiniz. |
+| `recetelereGit` | Reçetelere git |
+| `dosyalarOkunduDuyuru(n, m)` | Dosyalar okundu. <n> kayıt eklenecek, <m> satır hatalı. |
+| `disaAktarGiris` | Kayıtlarınız yalnız bu cihazda (web'de bu tarayıcıda) saklanır. Düzenli olarak yedek alın. |
+| `yedekteOlacaklar` | Yedekte olacaklar |
+| `arsivdekilerDahil` | Arşivdekiler dahildir. |
+| `fotograflarYedekteYokBaslik` / `fotograflarYedekteYokGovde` | Fotoğraflar yedeğe eklenmez. / Reçetelerin Foto L\*a\*b\* değerleri yazılır. |
+| `yedekMusteriUyari` | Dosyada müşteri adları da bulunur; güvenli bir yerde saklayın. |
+| `hazirlaniyor` | Hazırlanıyor |
+| `yedekHazirlandi` / `yedekIndirildi` | Yedek dosyası hazırlandı. / Yedek dosyası indirildi. |
+| `yedekHazirlanamadi` | Yedek dosyası hazırlanamadı. Lütfen tekrar deneyin. |
+| (rapor başlık satırı) | dosya;satir;sutun;durum;neden — `durum` değerleri "Hatalı" / "Atlandı" |
+| 13.4.1 ve 13.5.7 tablolarındaki bütün `dosya…` / `csv…` sabitleri | tablolardaki metinler |
+
+İkonlar (Flutter `Icons`): İçe aktar satırı ve "Şablonu indir" `download_outlined`; Dışa aktar satırı, "Dışa aktar" ve "Raporu kaydet" `upload_outlined`;
+"Dosya seç", "Başka dosya seç" ve dosya satırı `description_outlined`; uyarı kartları `info_outline`; sonuç `task_alt`; dosya hatası `error_outline`.
+
+### 13.10 Kapsam dışı (K5'te yapılmaz)
+
+- Var olan kaydı CSV ile güncelleme, "üzerine yaz" seçeneği, satır satır karar verme; içe aktarmayı geri alma (silme yok).
+- Fotoğrafların (JPEG) içe/dışa aktarılması; fotoğrafsız reçeteye toplu fotoğraf eşleştirme.
+- `cihaz_*` değerleri (Faz 1); `id` ve zaman damgalarının korunması.
+- Excel (`.xlsx`) dosyası okuma/yazma; sütun eşleştirme ekranı (sütun adı şablondaki gibi olmalı).
+- Otomatik / zamanlı yedek, "son yedek" hatırlatıcısı, buluta yedek (Supabase fazı).
+- Ön izlemede satır düzeltme; hatalı satırları uygulamada düzenleme.
+- Filtreli ya da tek reçete dışa aktarma; PDF/yazdırma.
+
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği
 - [x] Bileşenler: renk kutucuğu, reçete satırı, pigment satırı, boş durum, hata durumu, yükleniyor durumu
-- [ ] Her ekranın metin tabanlı yerleşim taslağı — ana sayfa + alt menü, sekme boş durumları, pigment ekranları (bölüm 7) Ayarlar + baz malzeme ekranları (bölüm 8) ve reçete listesi/formu/detayı (bölüm 9) yapıldı; fotoğraf ekle ve fotoğraf detayı (bölüm 10) ve renk bul (bölüm 11) ve reçete öner (bölüm 12) yapıldı; içe/dışa aktar (K5) ekran geldikçe eklenecek
+- [x] Her ekranın metin tabanlı yerleşim taslağı — bölüm 5, 7–13 (Faz 0 ekranlarının tamamı)
 - [x] Uygulama simgesi (`assets/ikon/`)
 - [ ] Koyu tema (sonraki sürüm)
