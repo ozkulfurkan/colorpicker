@@ -113,10 +113,14 @@ class _BekleyenPigmentDeposu extends BellekPigmentDeposu {
   Completer<void>? kayitBekletici;
 
   @override
-  Future<Pigment> guncelle(String id, PigmentGirdisi girdi) async {
+  Future<Pigment> guncelle(
+    String id,
+    PigmentGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     final bekletici = kayitBekletici;
     if (bekletici != null) await bekletici.future;
-    return super.guncelle(id, girdi);
+    return super.guncelle(id, girdi, beklenen: beklenen);
   }
 }
 

@@ -230,6 +230,30 @@ void main() {
         );
       });
 
+      test('aynı kimlikle yeniden ekle yinelenen kayıt üretmez', () async {
+        final id = yeniKimlik();
+        await depo.ekle(_pGirdi('P001'), id: id);
+        expect((await depo.ekle(_pGirdi('P001'), id: id)).id, id);
+        expect(await depo.listele(arsivlilerDahil: true), hasLength(1));
+      });
+
+      test('B-211: stok listeden değiştiyse formun eski kaydı reddedilir',
+          () async {
+        final p = await depo.ekle(_pGirdi('P001'));
+        await depo.stokDegistir(p.id, stokta: false);
+        await expectLater(
+          depo.guncelle(p.id, _pGirdi('P001', ad: 'Yeni'),
+              beklenen: p.guncellemeZamani),
+          throwsA(isA<CakismaHatasi>()),
+        );
+        final guncel = (await depo.getir(p.id))!;
+        expect(guncel.stokta, isFalse);
+        expect(guncel.ad, 'Pigment');
+        final sonra = await depo.guncelle(p.id, _pGirdi('P001', ad: 'Yeni'),
+            beklenen: guncel.guncellemeZamani);
+        expect(sonra.ad, 'Yeni');
+      });
+
       test('stokDegistir kalıcı', () async {
         final p = await depo.ekle(_pGirdi('P001'));
         await depo.stokDegistir(p.id, stokta: false);

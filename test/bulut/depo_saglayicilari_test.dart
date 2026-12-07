@@ -6,6 +6,8 @@ import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
+import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu_provider.dart';
+import 'package:renk_recetesi/features/pigmentler/veri/supabase_pigment_deposu.dart';
 
 import '../yardimcilar/sahte_bulut.dart';
 
@@ -30,6 +32,7 @@ void main() {
   test('depo sağlayıcıları Supabase uygulamasını verir', () {
     final k = kapsayici();
     expect(k.read(bazMalzemeDeposuProvider), isA<SupabaseBazMalzemeDeposu>());
+    expect(k.read(pigmentDeposuProvider), isA<SupabasePigmentDeposu>());
   });
 
   test('çıkışta depolar yeniden kurulur (bellekteki veri atılır)', () async {

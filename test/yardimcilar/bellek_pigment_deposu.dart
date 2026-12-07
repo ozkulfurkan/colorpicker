@@ -112,12 +112,15 @@ class BellekPigmentDeposu implements PigmentDeposu {
   }
 
   @override
-  Future<Pigment> ekle(PigmentGirdisi girdi) async {
+  Future<Pigment> ekle(PigmentGirdisi girdi, {String? id}) async {
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final g = girdi.normallestir();
+    final kimlik = id ?? yeniKimlik();
+    final mevcut = _pigmentler[kimlik];
+    if (mevcut != null) return mevcut;
     _kodBosMu(g.kod);
     final simdi = _simdi();
-    final p = _yeni(yeniKimlik(), g,
+    final p = _yeni(kimlik, g,
         arsivlendi: false, olusturma: simdi, guncelleme: simdi);
     _pigmentler[p.id] = p;
     _bildir();
@@ -125,10 +128,15 @@ class BellekPigmentDeposu implements PigmentDeposu {
   }
 
   @override
-  Future<Pigment> guncelle(String id, PigmentGirdisi girdi) async {
+  Future<Pigment> guncelle(
+    String id,
+    PigmentGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final eski = _pigmentler[id];
     if (eski == null) throw KayitBulunamadiHatasi();
+    beklenenZamaniDenetle(eski.guncellemeZamani, beklenen);
     final g = girdi.normallestir();
     _kodBosMu(g.kod, haricId: id);
     final p = _yeni(id, g,

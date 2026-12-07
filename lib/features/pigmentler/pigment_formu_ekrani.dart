@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -170,6 +171,10 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
 
   /// `GoRoute.onExit` için kaydedilen soru (UI-101).
   late final CikisSorusu _cikisSorusu = _cikisSor;
+
+  /// Yeni kaydın kimliği formda bir kez üretilir: bağlantı koparken
+  /// "Kaydet"e yeniden basılırsa yinelenen kayıt oluşmaz (TASARIM 15.4).
+  final String _yeniId = yeniKimlik();
 
   bool get _duzenleme => widget.baslangic != null;
   bool get _arsivde => widget.baslangic?.arsivlendi ?? false;
@@ -342,8 +347,12 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
     setState(() => _isleniyor = true);
     try {
       final pigment = duzenlenen == null
-          ? await depo.ekle(girdi)
-          : await depo.guncelle(duzenlenen.id, girdi);
+          ? await depo.ekle(girdi, id: _yeniId)
+          : await depo.guncelle(
+              duzenlenen.id,
+              girdi,
+              beklenen: duzenlenen.guncellemeZamani,
+            );
       if (!mounted) return;
       _kapat(
         PigmentFormSonucu(
@@ -369,10 +378,14 @@ class _PigmentFormuState extends ConsumerState<_PigmentFormu> {
       if (!mounted) return;
       setState(() => _isleniyor = false);
       _mesajGoster(hata.mesaj);
-    } catch (_) {
+    } catch (hata) {
       if (!mounted) return;
       setState(() => _isleniyor = false);
-      _mesajGoster(Metinler.pigmentKaydedilemedi);
+      _mesajGoster(
+        hata is VeriHatasi
+            ? Metinler.kaydetmeHatasi(hata)
+            : Metinler.pigmentKaydedilemedi,
+      );
     }
   }
 

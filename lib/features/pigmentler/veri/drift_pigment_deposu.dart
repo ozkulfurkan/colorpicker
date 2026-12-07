@@ -45,16 +45,18 @@ class DriftPigmentDeposu implements PigmentDeposu {
   }
 
   @override
-  Future<Pigment> ekle(PigmentGirdisi girdi) async {
+  Future<Pigment> ekle(PigmentGirdisi girdi, {String? id}) async {
     final g = girdi.normallestir();
-    final id = yeniKimlik();
+    final kimlik = id ?? yeniKimlik();
+    final mevcut = await getir(kimlik);
+    if (mevcut != null) return mevcut;
     final simdi = _simdi();
     await benzersizKodIle('pigment', g.kod, () {
       return _db.transaction(() async {
         await _kodBosMu(g.kod);
         await _db.into(_db.pigmentTablosu).insert(
               PigmentTablosuCompanion.insert(
-                id: id,
+                id: kimlik,
                 kod: g.kod,
                 ad: g.ad,
                 renkAilesi: g.renkAilesi,
@@ -70,15 +72,21 @@ class DriftPigmentDeposu implements PigmentDeposu {
             );
       });
     });
-    return _getirVeyaHata(id);
+    return _getirVeyaHata(kimlik);
   }
 
   @override
-  Future<Pigment> guncelle(String id, PigmentGirdisi girdi) async {
+  Future<Pigment> guncelle(
+    String id,
+    PigmentGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     // Sözleşme: önce kayıt aranır, sonra girdi doğrulanır ve kod denetlenir
     // (B-210; reçete deposundaki B-301 ile aynı). Silme olmadığı için işlem
     // dışındaki arama yeterlidir.
-    if (await getir(id) == null) throw KayitBulunamadiHatasi();
+    final eski = await getir(id);
+    if (eski == null) throw KayitBulunamadiHatasi();
+    beklenenZamaniDenetle(eski.guncellemeZamani, beklenen);
     final g = girdi.normallestir();
     await benzersizKodIle('pigment', g.kod, () {
       return _db.transaction(() async {
