@@ -80,7 +80,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 - [x] TestFlight CI işi (Apple anahtarları yoksa atlanır; eklenince main'de otomatik yükleme)
 - [x] Ertelenen bulgular: UI-105, UI-107, UI-202, UI-208, UI-306, B-209, B-210, B-212 (B-212 CI kısmı: `curl --retry`, CI duman testi açık; elle `tool/web_duman_testi.sh`)
-- [ ] Dependabot PR'ları (#3, #9) — #9 develop'a elle alındı (build_runner 2.17.1)
+- [x] Dependabot PR'ları (#3, #9) – değişiklikler develop'a elle alındı — #9 develop'a elle alındı (build_runner 2.17.1)
 - [ ] Testler, tester turu
 
 ## Sonraki fazlar (şimdi yapılmaz)
