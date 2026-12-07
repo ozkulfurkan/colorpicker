@@ -176,7 +176,13 @@ class _BazOgesi extends StatelessWidget {
             color: tema.colorScheme.onSurfaceVariant,
           ),
           title: Text(baz.ad),
-          subtitle: Text(Metinler.oneriBazAltYazi(sayi, etkin: etkin)),
+          // Pasif öğede ListTile alt yazıyı da soldurur (2,68:1, UI-1);
+          // gerekçe okunmalı: renk açıkça verilir (tam opak, ≥ 4,5:1).
+          // Başlık soluk kalır, dokunma pasiftir.
+          subtitle: Text(
+            Metinler.oneriBazAltYazi(sayi, etkin: etkin),
+            style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+          ),
           trailing: etkin ? const Icon(Icons.chevron_right) : null,
           onTap: etkin ? sec : null,
         ),

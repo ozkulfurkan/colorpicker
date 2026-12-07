@@ -321,6 +321,41 @@ void main() {
       expect(secim.arama.lab, _ortadaki);
     });
 
+    testWidgets(
+        'pasif bazın alt yazısı tam opak onSurfaceVariant (≥ 4,5:1, UI-1); '
+        'başlık soluk', (tester) async {
+      final d = await _arsiv();
+      await _sonuclariAc(tester, d);
+      await _altSayfayiAc(tester);
+      final renkler = Theme.of(tester.element(find.byType(BazSecimiSayfasi)))
+          .colorScheme;
+      Color renk(String metin) => tester
+          .widget<RichText>(find.descendant(
+            of: _sayfada(find.text(metin)),
+            matching: find.byType(RichText),
+          ).first)
+          .text
+          .style!
+          .color!;
+      double oran(Color a, Color b) {
+        final la = a.computeLuminance(), lb = b.computeLuminance();
+        final (u, k) = la > lb ? (la, lb) : (lb, la);
+        return (u + 0.05) / (k + 0.05);
+      }
+
+      final altYazi = renk('1 fotoğraflı reçete · en az 2 gerekir');
+      expect(altYazi, renkler.onSurfaceVariant);
+      expect(altYazi.a, 1.0);
+      expect(oran(altYazi, renkler.surface), greaterThanOrEqualTo(4.5));
+      expect(
+        renk('Fotoğraflı reçete yok · en az 2 gerekir'),
+        renkler.onSurfaceVariant,
+      );
+      // Başlık soluk (pasif), dokunma pasif.
+      expect(renk('PVC Mikrolayt').a, lessThan(1.0));
+      expect(_oge(tester, 'PVC Mikrolayt').enabled, isFalse);
+    });
+
     testWidgets('arşivli baz listelenmez; kapatılırsa öneri açılmaz',
         (tester) async {
       final d = await _arsiv();
