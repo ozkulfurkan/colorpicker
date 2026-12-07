@@ -86,23 +86,26 @@ const String zipAyraci = ' › ';
 OkunanVeri dosyalariOku(List<SecilenDosya> secilenler) {
   final ham = <(String, Uint8List?, String?)>[];
   for (final s in secilenler) {
+    final ad = metinTemizle(s.ad);
     if (s.cokBuyuk) {
       final zip = s.ad.toLowerCase().endsWith('.zip');
       ham.add((
-        s.ad,
+        ad,
         null,
         zip ? Metinler.zipCokBuyuk : Metinler.aktarimDosyaCokBuyuk,
       ));
     } else if (zipMi(s.bayt)) {
       try {
         for (final z in zipAc(s.bayt)) {
-          ham.add(('${s.ad}$zipAyraci${z.ad}', z.bayt, z.hata));
+          // Girdi adı ekranda ve raporda görünür: denetim ve yön
+          // karakterleri atılır (G-604).
+          ham.add(('$ad$zipAyraci${metinTemizle(z.ad)}', z.bayt, z.hata));
         }
       } on CsvOkumaHatasi catch (h) {
-        ham.add((s.ad, null, h.neden));
+        ham.add((ad, null, h.neden));
       }
     } else {
-      ham.add((s.ad, s.bayt, null));
+      ham.add((ad, s.bayt, null));
     }
   }
   final gorulen = <DosyaTuru>{};
@@ -421,6 +424,15 @@ class _Dogrulayici {
       );
     }
 
+    // Kalemler reçete koduna göre tek geçişte gruplanır (B-K5-04: O(n)).
+    final receteKalemleri =
+        <String, List<({String pigmentKod, double oranPhr})>>{};
+    for (final k in kalemler) {
+      if (k.durum != _Durum.eklenecek) continue;
+      receteKalemleri
+          .putIfAbsent(k.receteKod!, () => [])
+          .add((pigmentKod: k.pigmentKod!, oranPhr: k.oran!));
+    }
     final receteler = <PlanRecete>[];
     for (final MapEntry(key: kod, value: (plan, _)) in _planRecete.entries) {
       if (_receteler[kod]!.durum != _Durum.eklenecek) continue;
@@ -429,11 +441,7 @@ class _Dogrulayici {
           plan.girdi,
           bazKod: plan.bazKod,
           arsiv: plan.arsiv,
-          kalemler: [
-            for (final k in kalemler)
-              if (k.durum == _Durum.eklenecek && k.receteKod == kod)
-                (pigmentKod: k.pigmentKod!, oranPhr: k.oran!),
-          ],
+          kalemler: receteKalemleri[kod] ?? const [],
         ),
       );
     }

@@ -115,6 +115,15 @@ void main() {
       expect(formulKorumasiniKaldir("'abc"), "'abc");
       expect(formulKorumasiniKaldir("'"), "'");
     });
+
+    test('zaten korumalı görünen metin gidiş-dönüşte bozulmaz (G-603)', () {
+      for (final m in ["'=x", "'-madde", "'+1", "''=x"]) {
+        expect(formulKoru(m), "'$m");
+        expect(formulKorumasiniKaldir(formulKoru(m)), m);
+      }
+      // `'` sonrası tehlikesiz karakter: dokunulmaz.
+      expect(formulKoru("'abc"), "'abc");
+    });
   });
 
   test('windows1254Coz ASCII ve tanımsız bayt', () {

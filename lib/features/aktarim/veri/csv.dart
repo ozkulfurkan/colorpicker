@@ -209,21 +209,26 @@ List<CsvSatiri> _ayristir(String metin, String ayirici) {
 }
 
 /// Formül enjeksiyonu koruması (13.5.1): metin hücresi `=`, `+`, `-`, `@`,
-/// sekme ya da CR ile başlıyorsa başına `'` eklenir.
-String formulKoru(String metin) {
-  if (metin.isEmpty) return metin;
-  return _formulBaslangici.contains(metin.codeUnitAt(0)) ? "'$metin" : metin;
-}
+/// sekme ya da CR ile başlıyorsa başına `'` eklenir. Bu karakterden önce
+/// zaten `'`'ler varsa (`'=x`, `''-a`) da bir `'` daha eklenir; böylece
+/// [formulKorumasiniKaldir] gidiş-dönüşte metni bozmaz (G-603).
+String formulKoru(String metin) => _formulOnu(metin) >= 0 ? "'$metin" : metin;
 
-/// [formulKoru]'nun tersi: baştaki tek `'` bu karakterlerden biri
-/// izliyorsa atılır.
-String formulKorumasiniKaldir(String metin) {
-  if (metin.length >= 2 &&
-      metin.codeUnitAt(0) == 0x27 &&
-      _formulBaslangici.contains(metin.codeUnitAt(1))) {
-    return metin.substring(1);
+/// [formulKoru]'nun tersi: metin bir ya da daha çok `'` ve ardından bu
+/// karakterlerden biriyle başlıyorsa baştaki tek `'` atılır.
+String formulKorumasiniKaldir(String metin) =>
+    _formulOnu(metin) > 0 ? metin.substring(1) : metin;
+
+/// Metin `'*` ve ardından formül karakteriyle başlıyorsa baştaki `'`
+/// sayısı; değilse -1.
+int _formulOnu(String metin) {
+  var i = 0;
+  while (i < metin.length && metin.codeUnitAt(i) == 0x27) {
+    i++;
   }
-  return metin;
+  return i < metin.length && _formulBaslangici.contains(metin.codeUnitAt(i))
+      ? i
+      : -1;
 }
 
 /// `=`, `+`, `-`, `@`, sekme, CR.

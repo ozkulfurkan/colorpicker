@@ -81,6 +81,19 @@ void main() {
           ['yedek.zip › pigmentler.csv', 'yedek.zip › receteler.csv']);
     });
 
+    test(
+        'ZIP girdi ve dosya adlarındaki denetim/yön karakterleri atılır '
+        '(G-604)', () {
+      final zip = zipYaz([
+        (
+          'pigment\u202Evsc.csv',
+          csvYaz([DosyaTuru.pigmentler.sutunlar]),
+        ),
+      ]);
+      final v = dosyalariOku([SecilenDosya('ye\u200Bdek\u0007.zip', zip)]);
+      expect(v.dosyalar.single.ad, 'yedek.zip › pigmentvsc.csv');
+    });
+
     test('cihaz_*, foto_* ve tanınmayan sütunlar ayrı; id sessizce yok', () {
       final o = _on([
         _d(
@@ -319,6 +332,34 @@ void main() {
       expect(t.baslik, ['dosya', 'satir', 'sutun', 'durum', 'neden']);
       expect(t.satirlar.single.hucreler,
           ["'=kotu.csv", '2', 'ad', 'Hatalı', Metinler.csvBos]);
+    });
+
+    test('çok reçeteli kalem dosyası: kalemler reçetesine, sırayla (B-K5-04)',
+        () {
+      const n = 5000;
+      final o = _on([
+        _d('p.csv',
+            '$_pigmentBaslik\nP1;A;Beyaz;Toz;;;;;;\nP2;B;Beyaz;Toz;;;;;;'),
+        _d(
+            'r.csv',
+            [
+              _receteBaslik,
+              for (var i = 0; i < n; i++) 'R$i;A;Bej;TPR;;;;;;',
+            ].join('\n')),
+        _d(
+            'k.csv',
+            [
+              _kalemBaslik,
+              for (var i = 0; i < n; i++) 'R$i;P2;1',
+              for (var i = 0; i < n; i++) 'R$i;P1;2',
+            ].join('\n')),
+      ]);
+      expect(_hatalar(o), isEmpty);
+      expect(o.plan.receteler, hasLength(n));
+      for (final r in o.plan.receteler) {
+        expect(r.kalemler.map((k) => k.pigmentKod), ['P2', 'P1']);
+      }
+      expect(o.plan.kalemSayisi, 2 * n);
     });
 
     test('satır sınırına yakın dosya makul sürede doğrulanır', () {

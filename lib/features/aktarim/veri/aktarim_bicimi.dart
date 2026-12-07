@@ -194,7 +194,10 @@ Okunan<double> sayiOku(
     );
   }
   final noktali = metin.replaceAll(',', '.');
-  final deger = double.parse(noktali);
+  var deger = double.parse(noktali);
+  // `-0` → 0.0: eksi sıfır alt sınırı 0 olan alana negatif işaretle
+  // girmesin (B-K5-02).
+  if (deger == 0) deger = 0.0;
   if (altHaric && !(deger > alt)) return _hata(Metinler.csvSifirdanBuyuk);
   if (deger < alt || deger > ust || !deger.isFinite) {
     return _hata(Metinler.csvAralik(_sayiMetni(alt), _sayiMetni(ust)));

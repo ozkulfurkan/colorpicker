@@ -52,6 +52,23 @@ void main() {
       expect(oku('1,2345').hata, Metinler.csvOndalikSayisi(3));
     });
 
+    test('-0 alt sınırı 0 olan alanda 0.0 olur (B-K5-02)', () {
+      for (final h in ['-0', '-0,0', '+0']) {
+        final o = sayiOku(h,
+            virgul: true,
+            zorunlu: true,
+            ondalikEnCok: 2,
+            alt: 0,
+            ust: 10,
+            ornek: '1');
+        expect(o.hata, isNull);
+        expect(o.deger, 0.0);
+        expect(o.deger!.isNegative, isFalse, reason: h);
+      }
+      // Sıfırdan büyük olması gereken alanda yine reddedilir.
+      expect(oku('-0').hata, Metinler.csvSifirdanBuyuk);
+    });
+
     test('nokta dosyası', () {
       expect(oku('1.25', virgul: false).deger, 1.25);
       expect(oku('1,25', virgul: false).hata, Metinler.csvOndalikNokta);
