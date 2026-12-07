@@ -153,16 +153,17 @@ final class SupabaseFotografDeposu implements FotografDeposu {
 
   @override
   Stream<Map<String, AnaFotoOzeti>> anaFotolariIzle() =>
-      cekmeAkisi(_yenileyici, () async {
-        return {
-          for (final (id, f) in await _anaFotolar())
-            id: AnaFotoOzeti(
-              fotografId: f['id'] as String,
-              fotoLab: _lab(f),
-              duzeltme: _duzeltme(f['id'] as String, f['duzeltme_bilgisi']),
-            ),
-        };
-      });
+      cekmeAkisi(_yenileyici, anaFotoOzetleri);
+
+  /// [anaFotolariIzle]'nin tek seferlik okuması (yedek, aktarım deposu).
+  Future<Map<String, AnaFotoOzeti>> anaFotoOzetleri() async => {
+        for (final (id, f) in await _anaFotolar())
+          id: AnaFotoOzeti(
+            fotografId: f['id'] as String,
+            fotoLab: _lab(f),
+            duzeltme: _duzeltme(f['id'] as String, f['duzeltme_bilgisi']),
+          ),
+      };
 
   @override
   Stream<Fotograf?> tekIzle(String fotografId) =>

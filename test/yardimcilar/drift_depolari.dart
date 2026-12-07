@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'package:renk_recetesi/core/veri/veritabani.dart';
 import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
+import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu_provider.dart';
+import 'package:renk_recetesi/features/aktarim/veri/drift_aktarim_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/drift_fotograf_deposu.dart';
@@ -20,4 +22,5 @@ List<Override> driftDepoOverrides(Veritabani db) => [
       pigmentDeposuProvider.overrideWithValue(DriftPigmentDeposu(db)),
       receteDeposuProvider.overrideWithValue(DriftReceteDeposu(db)),
       fotografDeposuProvider.overrideWithValue(DriftFotografDeposu(db)),
+      aktarimDeposuProvider.overrideWithValue(DriftAktarimDeposu(db)),
     ];

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
+import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu_provider.dart';
+import 'package:renk_recetesi/features/aktarim/veri/supabase_aktarim_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
@@ -39,6 +41,7 @@ void main() {
     expect(k.read(pigmentDeposuProvider), isA<SupabasePigmentDeposu>());
     expect(k.read(receteDeposuProvider), isA<SupabaseReceteDeposu>());
     expect(k.read(fotografDeposuProvider), isA<SupabaseFotografDeposu>());
+    expect(k.read(aktarimDeposuProvider), isA<SupabaseAktarimDeposu>());
   });
 
   test('çıkışta depolar yeniden kurulur (bellekteki veri atılır)', () async {

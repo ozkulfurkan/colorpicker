@@ -18,8 +18,8 @@ final class EklemeSonucu {
   int get toplam => pigment + baz + recete + kalem;
 }
 
-/// İçe / dışa aktarmanın veri erişimi (K5). Bugün Drift (yerel), ileride
-/// Supabase. Doğrulama kuralları depoda değil, saf `dogrula`'dadır; depo
+/// İçe / dışa aktarmanın veri erişimi (K5). Uygulama Supabase deposunu
+/// kullanır (`toplu_ekle`, parçalı); Drift deposu yalnız taşıma için kalır. Doğrulama kuralları depoda değil, saf `dogrula`'dadır; depo
 /// onları ekleme anında, aynı işlem içinde yeniden uygular.
 abstract interface class AktarimDeposu {
   /// Uygulamadaki baz, pigment ve reçete kodları (arşivliler dahil).
@@ -28,8 +28,11 @@ abstract interface class AktarimDeposu {
   /// [veri]'yi tek veritabanı işleminde ekler: işlem içinde kayıtlar
   /// yeniden okunur ve `dogrula` yeniden çalışır (ön izlemeden sonra veri
   /// değişmiş olabilir, 13.3); planın tamamı eklenir, `arsivlendi = evet`
-  /// olanlar en sonda arşivlenir (13.5.7). Hata olursa hiçbir şey
-  /// yazılmaz. [simdi] testler içindir.
+  /// olanlar en sonda arşivlenir (13.5.7). Yerel depoda hata olursa hiçbir
+  /// şey yazılmaz; Supabase deposu 8 sn sorgu sınırı yüzünden parçalı
+  /// ekler: yarıda kesilirse eklenenler kalır, aynı dosya yeniden
+  /// yüklenince onlar "Atlandı" sayılır ve kalanlar eklenir. [simdi]
+  /// testler içindir.
   Future<EklemeSonucu> ekle(OkunanVeri veri, {DateTime? simdi});
 
   /// Bütün kayıtlar (arşivdekiler dahil) ve ana fotoğraf Foto L*a*b*'leri.

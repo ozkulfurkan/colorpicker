@@ -26,12 +26,13 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
   final SupabaseClient _istemci;
   final Yenileyici _yenileyici;
 
-  static const String _receteSutunlari =
+  /// Okunan reçete sütunları (`cihaz_*` yok; aktarım deposu da kullanır).
+  static const String receteSutunlari =
       'id, kod, renk_adi, renk_ailesi, baz_malzeme_id, numune_kalinligi_mm, '
       'durum, musteri, tarih, notlar, arsivlendi, ana_fotograf_id, '
       'parti_miktari_kg, olusturma_zamani, guncelleme_zamani';
 
-  static const String _secim = '$_receteSutunlari, '
+  static const String _secim = '$receteSutunlari, '
       'baz_malzeme(${SupabaseBazMalzemeDeposu.sutunlar}), '
       'recete_kalem(id, pigment_id, oran_phr, sira, giris_miktari, '
       'giris_birimi, pigment(${SupabasePigmentDeposu.sutunlar}))';
