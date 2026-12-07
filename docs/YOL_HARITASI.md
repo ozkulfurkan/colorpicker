@@ -59,7 +59,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 ## K4½ – Deneysel reçete önerisi (Furkan'ın önceliği)
 
 - [x] Öneri motoru: aynı bazda en yakın k reçetenin ağırlıklı karışımı (negatif olmayan, toplamı 1), tahmini renk/ΔE, güven göstergesi
-- [ ] Tasarım + ekran: hedef + baz seç → önerilen reçete → formu doldur (durum "deneme")
+- [x] Tasarım + ekran: hedef + baz seç → önerilen reçete → formu doldur (durum "deneme")
 - [ ] Testler, tester turu
 
 ## K5 – İçe / dışa aktarma ve Faz 0 kapanışı
