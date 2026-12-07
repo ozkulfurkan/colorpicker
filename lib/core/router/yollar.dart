@@ -17,6 +17,18 @@ abstract final class Yollar {
   /// Sonuçlardan açılan reçete detayı (Renk bul sekmesinde; geri sonuçlara).
   static String renkBulReceteDetay(String id) => ReceteKonumu.renkBul.detay(id);
 
+  /// Renk bul: reçete önerisi (sekme dalında; TASARIM 12.3). Hedef ve baz
+  /// yalnız bellektedir.
+  static const String renkBulOneri = '/renk-bul/oneri';
+
+  /// Öneriden "Reçete olarak kaydet": önerili yeni reçete formu (kök
+  /// gezginde; TASARIM 12.4).
+  static const String renkBulOneriKaydet = '/renk-bul/oneri/kaydet';
+
+  /// Önerinin kaynak reçetesinin detayı (Renk bul sekmesinde; geri öneriye).
+  static String renkBulOneriReceteDetay(String id) =>
+      ReceteKonumu.oneri.detay(id);
+
   /// Arşivlenen reçeteler (Reçeteler sekmesinin dalında).
   static const String receteArsiv = '/receteler/arsiv';
 
@@ -60,7 +72,8 @@ abstract final class Yollar {
 
 /// Reçete detayının ve alt sayfalarının hangi sekmede açıldığı. Detay
 /// Reçeteler sekmesinde (`/receteler/:id`) ya da Renk bul sonuçlarından
-/// (`/renk-bul/sonuc/recete/:id`, TASARIM 11) açılır; alt sayfalar
+/// (`/renk-bul/sonuc/recete/:id`, TASARIM 11) ya da reçete önerisinden
+/// (`/renk-bul/oneri/recete/:id`, TASARIM 12) açılır; alt sayfalar
 /// (düzenle, fotoğraf ekle, fotoğraf detayı) aynı sekmenin yolunda kalır,
 /// böylece alt menüde doğru sekme seçili kalır ve geri doğru yere döner.
 final class ReceteKonumu {
@@ -73,6 +86,10 @@ final class ReceteKonumu {
   /// Renk bul sonuçları.
   static const ReceteKonumu renkBul =
       ReceteKonumu._('/renk-bul/sonuc/recete', Yollar.renkBulSonuc);
+
+  /// Reçete önerisinin kaynak reçeteleri (TASARIM 12.3).
+  static const ReceteKonumu oneri =
+      ReceteKonumu._('/renk-bul/oneri/recete', Yollar.renkBulOneri);
 
   /// Detay yolunun öneki (`<kok>/:id`).
   final String kok;

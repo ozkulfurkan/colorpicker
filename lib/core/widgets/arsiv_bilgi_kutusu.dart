@@ -4,9 +4,16 @@ import 'package:renk_recetesi/core/theme/olculer.dart';
 
 /// Formun en üstündeki arşiv bilgi kutusu (docs/TASARIM.md 7.6, 8.7).
 class ArsivBilgiKutusu extends StatelessWidget {
-  const ArsivBilgiKutusu(this.metin, {super.key});
+  const ArsivBilgiKutusu(
+    this.metin, {
+    super.key,
+    this.ikon = Icons.inventory_2_outlined,
+  });
 
   final String metin;
+
+  /// Önerili reçete formunda `science_outlined` (TASARIM 12.4).
+  final IconData ikon;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +28,7 @@ class ArsivBilgiKutusu extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                Icons.inventory_2_outlined,
+                ikon,
                 size: Olculer.ikon,
                 color: renkler.onSurfaceVariant,
               ),

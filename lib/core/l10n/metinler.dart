@@ -719,6 +719,144 @@ abstract final class Metinler {
     return 'L yıldız ${oku(l)}; a yıldız ${oku(a)}; b yıldız ${oku(b)}';
   }
 
+  // Reçete öner (K4½, TASARIM 12.1–12.7)
+  static const String buRengeReceteOner = 'Bu renge reçete öner';
+  static const String oneriGirisAciklama =
+      'Arşivdeki reçetelerden deneysel bir başlangıç reçetesi hesaplar.';
+
+  /// Giriş butonunun ekran okuyucu ipucu (TASARIM 12.6).
+  static const String oneriGirisIpucu = 'Deneysel başlangıç reçetesi hesaplar';
+  static const String oneriBazSoru = 'Hangi baz malzeme için?';
+  static const String oneriBazAciklama =
+      'Öneri yalnız aynı bazdaki fotoğraflı reçetelerden hesaplanır.';
+  static String fotografliReceteSayisi(int n) =>
+      n == 0 ? 'Fotoğraflı reçete yok' : '$n fotoğraflı reçete';
+  static const String enAzIkiGerekir = 'en az 2 gerekir';
+
+  /// Baz öğesinin alt yazısı: "14 fotoğraflı reçete" ya da (pasifse)
+  /// "1 fotoğraflı reçete · en az 2 gerekir".
+  static String oneriBazAltYazi(int n, {required bool etkin}) => etkin
+      ? fotografliReceteSayisi(n)
+      : '${fotografliReceteSayisi(n)} · $enAzIkiGerekir';
+
+  /// Baz öğesinin ekran okuyucu etiketi (TASARIM 12.6).
+  static String oneriBazEtiketi(String baz, int n, {required bool etkin}) =>
+      '$baz, $n fotoğraflı reçete${etkin ? '' : ', $enAzIkiGerekir'}';
+  static const String oneriHesapla = 'Öneri hesapla';
+  static const String oneriHicBazUygunDegil =
+      'Öneri için bir bazda en az 2 fotoğraflı reçete gerekir. '
+      'Reçetelerinize fotoğraf ekledikçe öneri açılır.';
+  static const String bazMalzemeYokBaslik = 'Baz malzeme yok';
+  static const String bazMalzemeYokAciklama =
+      'Ayarlar > Baz malzemeler bölümünden baz malzeme ekleyin.';
+  static const String receteOnerisi = 'Reçete önerisi';
+  static const String oneriDeneyselBaslik = 'Deneysel öneri.';
+  static const String oneriDeneyselGovde = 'Laboratuvarda deneyip düzeltin.';
+  static String oneriBazIcin(String baz) => '$baz için';
+  static const String aradiginiz = 'Aradığınız';
+  static const String tahmini = 'Tahmini';
+  static String tahminiFark(String d, String yakinlik) =>
+      'Tahmini fark: ΔE $d · $yakinlik';
+
+  /// Renk karşılaştırmasının ekran okuyucu etiketi (TASARIM 12.6).
+  static String renkKarsilastirmaEtiketi(String d, String yakinlik) =>
+      'Aradığınız renk ve tahmini renk. Tahmini fark delta E $d, '
+      '${yakinlik.toLowerCase()}.';
+  static String guven(String duzey) => 'Güven: $duzey';
+
+  /// "Güven orta. `açıklama`" (TASARIM 12.6).
+  static String guvenEtiketi(String duzey, String aciklama) =>
+      'Güven ${duzey.toLowerCase()}. $aciklama';
+  static const String guvenIyi = 'İyi';
+  static const String guvenOrta = 'Orta';
+  static const String guvenDusuk = 'Düşük';
+  static const String guvenIyiAciklama =
+      'Aradığınız renk, kaynak reçetelerin renkleri arasında ve onlara yakın.';
+  static const String guvenOrtaAciklama =
+      'Kaynak reçeteler bu renge biraz uzak; deneme sonucu farklı çıkabilir.';
+  static const String guvenDusukAciklama =
+      'Kaynak reçeteler bu renge uzak; öneri yalnız kaba bir başlangıçtır.';
+  static const String oneriHedefDuzeltmesiz =
+      'Aradığınız renk zemine göre düzeltilmedi; öneri daha az güvenilir.';
+  static const String disDegerBaslik = 'Dış değer';
+  static const String disDegerGovde =
+      'Aradığınız renk, kaynak reçetelerin renk aralığının dışında. '
+      'Öneri kaba bir başlangıçtır.';
+  static const String onerilenPigmentler = 'Önerilen pigmentler';
+  static const String arsivdeAktarilmaz = 'Arşivde · reçeteye aktarılmaz';
+
+  /// Önerilen kalem satırının ekran okuyucu etiketi (TASARIM 12.6).
+  static String oneriKalemEtiketi(
+    String kod,
+    String ad,
+    String phr, {
+    bool stoktaYok = false,
+    bool arsivde = false,
+  }) =>
+      '$kod $ad, $phr phr'
+      '${arsivde ? ', arşivde, reçeteye aktarılmaz' : stoktaYok ? ', stokta yok' : ''}';
+  static const String oneriArsivliNot =
+      'Arşivdeki pigmentler kaydederken reçeteye eklenmez; yerine başka '
+      'pigment seçmeniz gerekebilir.';
+  static const String kaynakReceteler = 'Kaynak reçeteler';
+  static const String kaynakRecetelerAciklama =
+      'Öneri bu reçetelerin karışımıdır.';
+
+  /// Ağırlık yüzdesi ([p] 0–100): "%45"; 0 < p < 0,5 → "< %1".
+  static String yuzde(double p) =>
+      p > 0 && p < 0.5 ? '< %1' : '%${p.round()}';
+
+  /// Ekran okuyucu: "yüzde 45", "yüzde birden az".
+  static String yuzdeEtiketi(double p) =>
+      p > 0 && p < 0.5 ? 'yüzde birden az' : 'yüzde ${p.round()}';
+
+  /// Kaynak satırının ekran okuyucu etiketi (TASARIM 12.6).
+  static String kaynakSatiriEtiketi(
+    String renkAdi,
+    String kod,
+    double yuzdeDegeri,
+    String deltaE,
+  ) =>
+      '$renkAdi, $kod, ${yuzdeEtiketi(yuzdeDegeri)}, ${deltaEEtiketi(deltaE)}';
+  static const String receteOlarakKaydet = 'Reçete olarak kaydet';
+  static const String hesaplaniyorUc = 'Hesaplanıyor…';
+  static const String oneriHesaplanamadi =
+      'Öneri hesaplanamadı. Lütfen tekrar deneyin.';
+  static const String oneriYetersizBaslik = 'Öneri için yeterli veri yok';
+  static String oneriYetersizAciklama(String baz) =>
+      '$baz bazında en az 2 fotoğraflı reçete gerekir. Bu bazdaki reçetelere '
+      'zemin referanslı fotoğraf ekledikçe öneri yapılabilir.';
+  static const String sonuclaraDon = 'Sonuçlara dön';
+  static const String oneriFormBilgi =
+      'Önerilen değerlerle dolduruldu. Kod ve renk adını girin; kaydetmeden '
+      'önce oranları değiştirebilirsiniz.';
+
+  /// Önerili formun notları (TASARIM 12.4); sayılar biçimlenmiş verilir.
+  /// [hedefKaynak] "fotoğraftan, beyaz zemine göre düzeltildi" ya da
+  /// "elle girildi"; [kaynaklar] "R014 %45"; [arsivliler] "P007 0,2 phr".
+  static String oneriNotu({
+    required String tarih,
+    required String hedefLab,
+    required String hedefKaynak,
+    required String tahminiLab,
+    required String deltaE,
+    required String guvenDuzeyi,
+    required bool disDeger,
+    required List<String> kaynaklar,
+    required List<String> arsivliler,
+  }) =>
+      [
+        'Deneysel öneri (Renk bul, $tarih).',
+        'Hedef: $hedefLab ($hedefKaynak)',
+        'Tahmini: $tahminiLab · ΔE $deltaE · ${guven(guvenDuzeyi)}'
+            '${disDeger ? ' · $disDegerBaslik' : ''}',
+        'Kaynaklar: ${kaynaklar.join(', ')}',
+        if (arsivliler.isNotEmpty)
+          'Arşivli olduğu için eklenmedi: ${arsivliler.join(', ')}',
+      ].join('\n');
+  static const String hedefElleGirildi = 'elle girildi';
+  static const String hedefFotograftan = 'fotoğraftan';
+
   // Sabit listelerin görünen adları
   static String renkAilesiAdi(RenkAilesi aile) => switch (aile) {
         RenkAilesi.beyaz => 'Beyaz',
