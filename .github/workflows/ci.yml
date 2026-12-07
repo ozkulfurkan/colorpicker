@@ -433,7 +433,7 @@ jobs:
         env:
           SURUM_ADI: ${{ steps.surum.outputs.ad }}
           DERLEME_NO: ${{ steps.surum.outputs.no }}
-        run: flutter build ios --release --config-only --build-name="$SURUM_ADI" --build-number="$DERLEME_NO"
+        run: flutter build ios --release --config-only --no-codesign --build-name="$SURUM_ADI" --build-number="$DERLEME_NO"
 
       # Anahtar ve geçici anahtar zinciri runner'ın geçici dizininde; loglara basılmaz.
       - name: API anahtarı ve geçici anahtar zinciri
