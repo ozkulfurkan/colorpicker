@@ -5,7 +5,8 @@
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi **tamamlandı** (2026-12-07, `main`'e birleşti). Sonraki faz Furkan'a bağlı (aşağıdaki liste).
 - Aktif kilometre taşı: yok – dağıtım bekleniyor (TestFlight + web yayını)
 - Yarım kalan görev: yok
-- Sıradaki görev: (1) Furkan GitHub Secrets'a Apple anahtarlarını ekleyince CI'ya TestFlight yükleme işi + iOS cihaz doğrulamaları (HEIC→JPEG, galeri izni, EXIF tarihi, bellek, dosya seçme/paylaşım). (2) Furkan web barındırmayı seçince yayın (`build/web`, `frame-ancestors 'none'` HTTP başlığı). (3) Beklerken: ertelenen küçük bulgular (UI-105, UI-107, UI-202, UI-208, UI-306, G-304, B-209..B-212) ve Dependabot #3 (birleştirilebilir) / #9 (kilit yeniden üretilmeli).
+- Sıradaki görev: (1) Furkan GitHub Secrets'a Apple anahtarlarını ekleyince CI'ya TestFlight yükleme işi + iOS cihaz doğrulamaları (HEIC→JPEG, galeri izni, EXIF tarihi, bellek, dosya seçme/paylaşım). (2) Furkan web barındırmayı seçince yayın (`build/web`, `frame-ancestors 'none'` HTTP başlığı). (3) Beklerken: G-304, B-211 (Supabase) ve Dependabot #3. UI-105/107/202/208/306, B-209/210/212 ve Dependabot #9 (build_runner 2.17.1) K7 bakımında kapandı.
+- Web duman testi (B-212, elle): `tool/web_duman_testi.sh [--derle]` — Playwright ile `build/web`'i açar, Drift worker/IndexedDB ve kod çakışmasını dener (README).
 - Tester raporları: `docs/test-raporlari/` (son: `k6-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
