@@ -231,10 +231,14 @@ jobs:
   # tutulmaz: Xcode otomatik imzalama + App Store Connect API anahtarı
   # (-allowProvisioningUpdates). Yükleme xcodebuild -exportArchive ile
   # (ios/ExportOptions.plist: destination=upload), ek araç yok.
+  # Secret'lar depo düzeyinde ya da "testflight" ortamında (yalnız main dalı)
+  # tanımlanabilir; ortamlı iş ikisini birlikte görür (ortamınki öncelikli).
+  # Denetim işi de aynı ortamda, yoksa ortam secret'larını göremez (G-802).
   ios-testflight-anahtar:
     needs: analiz-test-web
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    environment: testflight
     permissions:
       contents: read
     outputs:
@@ -255,24 +259,23 @@ jobs:
             echo "::notice::Apple anahtarları tanımlı değil; TestFlight yüklemesi atlandı."
             {
               echo "### TestFlight yüklemesi atlandı"
-              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak eklenince main'e her birleştirmede TestFlight'a otomatik yüklenir (docs/DURUM.md)."
+              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak (depo ya da testflight ortamı) eklenince main'e her birleştirmede TestFlight'a otomatik yüklenir (docs/DURUM.md)."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  # Secret'lar yalnız kullanan adımlara verilir; .p8 ve anahtar zinciri
+  # arşivden hemen önce yazılır (G-801).
   ios-testflight:
     needs: ios-testflight-anahtar
-    if: needs.ios-testflight-anahtar.outputs.var == 'true'
+    if: needs.ios-testflight-anahtar.outputs.var == 'true' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
+    environment: testflight
     timeout-minutes: 60
     permissions:
       contents: read
     concurrency:
       group: ios-testflight
       cancel-in-progress: false
-    env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -290,19 +293,40 @@ jobs:
         run: |
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
 
-      # Sürüm adı pubspec'ten (ör. 0.1.0), derleme numarası monoton artan run_number.
+      # Sürüm adı pubspec'ten (ör. 0.1.0, yalnız X.Y.Z; G-803). Derleme numarası
+      # run_number + DERLEME_NO_TABANI (depo değişkeni, yoksa 0; G-804): iş akışı
+      # yeniden adlandırılır ya da run_number sıfırlanırsa taban artırılır.
       - name: Sürüm bilgisi
         id: surum
+        env:
+          CALISMA_NO: ${{ github.run_number }}
+          TABAN: ${{ vars.DERLEME_NO_TABANI || '0' }}
         run: |
           ad=$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml)
-          [ -n "$ad" ] || { echo "::error::pubspec.yaml version okunamadı."; exit 1; }
+          if ! printf '%s' "$ad" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::pubspec.yaml sürüm adı X.Y.Z biçiminde değil."
+            exit 1
+          fi
+          if ! printf '%s' "$TABAN" | grep -Eq '^[0-9]+$'; then
+            echo "::error::DERLEME_NO_TABANI yalnız rakam olmalı."
+            exit 1
+          fi
+          no=$((CALISMA_NO + TABAN))
           echo "ad=$ad" >> "$GITHUB_OUTPUT"
-          echo "no=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-          echo "Sürüm: $ad (${{ github.run_number }})"
+          echo "no=$no" >> "$GITHUB_OUTPUT"
+          echo "Sürüm: $ad ($no)"
+
+      # Generated.xcconfig'i (sürüm/derleme no) ve pod/SwiftPM yapılandırmasını hazırlar.
+      - name: Flutter iOS yapılandırması
+        env:
+          SURUM_ADI: ${{ steps.surum.outputs.ad }}
+          DERLEME_NO: ${{ steps.surum.outputs.no }}
+        run: flutter build ios --release --config-only --build-name="$SURUM_ADI" --build-number="$DERLEME_NO"
 
       # Anahtar ve geçici anahtar zinciri runner'ın geçici dizininde; loglara basılmaz.
       - name: API anahtarı ve geçici anahtar zinciri
         env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           set +x
@@ -322,11 +346,11 @@ jobs:
           security default-keychain -d user -s "$kc"
           echo "CI_KEYCHAIN=$kc" >> "$GITHUB_ENV"
 
-      # Generated.xcconfig'i (sürüm/derleme no) ve pod/SwiftPM yapılandırmasını hazırlar.
-      - name: Flutter iOS yapılandırması
-        run: flutter build ios --release --config-only --build-name=${{ steps.surum.outputs.ad }} --build-number=${{ steps.surum.outputs.no }}
-
       - name: Arşiv (otomatik imzalama)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set +x
           xcodebuild archive \
@@ -343,6 +367,12 @@ jobs:
             CODE_SIGN_STYLE=Automatic
 
       - name: TestFlight'a yükle
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SURUM_ADI: ${{ steps.surum.outputs.ad }}
+          DERLEME_NO: ${{ steps.surum.outputs.no }}
         run: |
           set +x
           secenek="$RUNNER_TEMP/ExportOptions.plist"
@@ -358,7 +388,7 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           {
             echo "### TestFlight'a yüklendi"
-            echo "Sürüm ${{ steps.surum.outputs.ad }} (${{ steps.surum.outputs.no }}). Apple işlemesi birkaç dakika–1 saat sürer; sonra App Store Connect → TestFlight'ta görünür."
+            echo "Sürüm $SURUM_ADI ($DERLEME_NO). Apple işlemesi birkaç dakika–1 saat sürer; sonra App Store Connect → TestFlight'ta görünür."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Gizli dosyaları temizle
