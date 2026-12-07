@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart' show Rect;
@@ -32,6 +33,9 @@ class BellekAktarimDeposu implements AktarimDeposu {
   /// `true` ise `ekle` hata atar (geri alma senaryosu).
   bool ekleHatasi = false;
 
+  /// Verilirse `ekle` bu tamamlanana dek bekler (ekleme sürerken durumu).
+  Completer<void>? ekleBekle;
+
   /// `true` ise `yedekVerisi` hata atar.
   bool yedekHatasi = false;
 
@@ -58,6 +62,7 @@ class BellekAktarimDeposu implements AktarimDeposu {
   @override
   Future<EklemeSonucu> ekle(OkunanVeri veri, {DateTime? simdi}) async {
     if (ekleHatasi) throw StateError('ekleme hatası');
+    await ekleBekle?.future;
     final mevcut = await mevcutKayitlar();
     final plan = dogrula(veri, mevcut, simdi: simdi ?? DateTime.now()).plan;
     final bazId = {for (final e in mevcut.bazlar.entries) e.key: e.value.id};
@@ -154,9 +159,13 @@ class SahteDosyaSecici implements DosyaSecici {
   final List<List<SecilenDosya>?> secimler;
   int cagri = 0;
 
+  /// `true` ise `sec` hata atar (izin, okuma hatası).
+  bool hata = false;
+
   @override
   Future<List<SecilenDosya>?> sec() async {
     cagri++;
+    if (hata) throw StateError('seçici hatası');
     return secimler.isEmpty ? null : secimler.removeAt(0);
   }
 }

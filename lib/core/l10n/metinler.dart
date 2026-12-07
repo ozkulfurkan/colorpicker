@@ -887,6 +887,11 @@ abstract final class Metinler {
   static const String dosyaOkunamadiBaslik = 'Dosya okunamadı';
   static const String secilenDosyalar = 'Seçilen dosyalar';
   static String dosyaTurSatir(String tur, int n) => '$tur · $n satır';
+
+  /// Dosya satırının ekran okuyucu etiketi (UI-5).
+  static String dosyaSatiriEtiketi(String dosya, String tur, int n) =>
+      '$dosya, $tur, $n satır';
+  static String dosyaHataEtiketi(String dosya, String hata) => '$dosya, $hata';
   static const String turPigmentler = 'Pigmentler';
   static const String turBazMalzemeler = 'Baz malzemeler';
   static const String turReceteler = 'Reçeteler';
@@ -919,6 +924,10 @@ abstract final class Metinler {
       "Bu satırlar eklenmez. Excel'de düzeltip aynı dosyayı yeniden "
       'seçebilirsiniz.';
   static String dosyaSatir(String dosya, int n) => '$dosya · Satır $n';
+
+  /// Hata öğesinin ekran okuyucu etiketi (UI-6).
+  static String hataOgesiEtiketi(String dosya, int satir, String neden) =>
+      '$dosya, satır $satir, $neden';
   static String sutunNeden(String sutun, String neden) => '$sutun: $neden';
   static String dahaFazlaHata(int n) =>
       've $n hata daha. Tamamı için raporu kaydedin.';
@@ -1017,8 +1026,7 @@ abstract final class Metinler {
   static const String csvEvetHayir = '“evet” ya da “hayır” olmalı.';
   static const String csvTarihBicim =
       'Tarih GG.AA.YYYY biçiminde olmalı. Örn. 07.12.2026';
-  static String csvTarihAralik(int ust) =>
-      'Yıl 2000 ile $ust arasında olmalı.';
+  static String csvTarihAralik(int ust) => 'Yıl 2000 ile $ust arasında olmalı.';
   static String csvKodTekrar(int n) =>
       'Bu kod dosyada daha önce geçti (satır $n).';
   static String csvBazYok(String kod) =>

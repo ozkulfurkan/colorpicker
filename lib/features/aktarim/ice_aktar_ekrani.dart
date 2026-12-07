@@ -83,6 +83,14 @@ class _IceAktarEkraniState extends ConsumerState<IceAktarEkrani> {
     try {
       secilen = await ref.read(dosyaSeciciProvider).sec();
     } catch (_) {
+      // Seçici hata attı (UI-7): sessiz kalma.
+      if (mounted) {
+        bilgiGoster(
+          ScaffoldMessenger.maybeOf(context),
+          context,
+          Metinler.csvOkunamadi,
+        );
+      }
       return;
     }
     if (!mounted || secilen == null || secilen.isEmpty) return;
@@ -98,14 +106,14 @@ class _IceAktarEkraniState extends ConsumerState<IceAktarEkrani> {
       );
       if (!mounted || okuma != _okuma) return;
       setState(() => _durum = _OnIzlemede(on));
-      if (!on.veri.hicbiriOkunamadi) {
-        _duyur(
-          Metinler.dosyalarOkunduDuyuru(
-            on.plan.kayitSayisi,
-            on.hataliSatirSayisi,
-          ),
-        );
-      }
+      _duyur(
+        on.veri.hicbiriOkunamadi
+            ? Metinler.dosyaOkunamadiBaslik
+            : Metinler.dosyalarOkunduDuyuru(
+                on.plan.kayitSayisi,
+                on.hataliSatirSayisi,
+              ),
+      );
     } catch (_) {
       if (!mounted || okuma != _okuma) return;
       setState(() => _durum = onceki);
@@ -141,16 +149,16 @@ class _IceAktarEkraniState extends ConsumerState<IceAktarEkrani> {
   Future<void> _paylas(
     BuildContext butonBaglami,
     String ad,
-    Uint8List Function() uret,
+    Future<Uint8List> Function() uret,
     String mime,
     String hataMetni,
   ) async {
     final konum = ekranKonumu(butonBaglami);
     final mesajci = ScaffoldMessenger.maybeOf(context);
+    final paylasici = ref.read(dosyaPaylasiciProvider);
     try {
-      await ref
-          .read(dosyaPaylasiciProvider)
-          .paylas(ad, uret(), mime: mime, konum: konum);
+      final bayt = await uret();
+      await paylasici.paylas(ad, bayt, mime: mime, konum: konum);
     } catch (_) {
       if (!mounted) return;
       bilgiGoster(mesajci, context, hataMetni);
@@ -160,7 +168,7 @@ class _IceAktarEkraniState extends ConsumerState<IceAktarEkrani> {
   void _sablonIndir(BuildContext b) => _paylas(
         b,
         sablonDosyaAdi,
-        sablonZipUret,
+        () async => sablonZipUret(),
         zipMime,
         Metinler.sablonHazirlanamadi,
       );
@@ -168,7 +176,7 @@ class _IceAktarEkraniState extends ConsumerState<IceAktarEkrani> {
   void _raporuKaydet(BuildContext b, OnIzleme on) => _paylas(
         b,
         raporDosyaAdi(ref.read(aktarimSaatiProvider)()),
-        () => raporCsv(on.rapor),
+        () => raporCsvParcali(on.rapor),
         csvMime,
         Metinler.raporHazirlanamadi,
       );
@@ -180,7 +188,10 @@ class _IceAktarEkraniState extends ConsumerState<IceAktarEkrani> {
       canPop: !_ekleniyor,
       child: Scaffold(
         appBar: AppBar(
-          leading: const UstSayfaGeriButonu(ustYol: Yollar.ayarlar),
+          leading: UstSayfaGeriButonu(
+            ustYol: Yollar.ayarlar,
+            etkin: !_ekleniyor,
+          ),
           title: const EkranBasligi(Metinler.iceAktar),
           titleSpacing: IcerikAlani.baslikBoslugu(context),
         ),
@@ -197,7 +208,7 @@ class _IceAktarEkraniState extends ConsumerState<IceAktarEkrani> {
           _DosyaHatasi(on.veri),
         _OnIzlemede(:final on) => _OnIzlemeGovdesi(
             on: on,
-            onRapor: (b) => _raporuKaydet(b, on),
+            onRapor: _ekleniyor ? null : (b) => _raporuKaydet(b, on),
             onBaskaDosya: _ekleniyor ? null : _dosyaSec,
           ),
         _Bitti(:final sonuc, :final on) => _SonucGovdesi(
@@ -328,7 +339,9 @@ class _OnIzlemeGovdesi extends StatelessWidget {
   });
 
   final OnIzleme on;
-  final void Function(BuildContext butonBaglami) onRapor;
+
+  /// `null` ise "Raporu kaydet" pasiftir (ekleme sürerken, UI-2).
+  final void Function(BuildContext butonBaglami)? onRapor;
   final VoidCallback? onBaskaDosya;
 
   @override
@@ -401,7 +414,7 @@ class _OnIzlemeGovdesi extends StatelessWidget {
                 style: TextButton.styleFrom(
                   minimumSize: const Size(0, Olculer.butonYuksekligi),
                 ),
-                onPressed: () => onRapor(b),
+                onPressed: onRapor == null ? null : () => onRapor!(b),
                 icon: const Icon(Icons.upload_outlined),
                 label: const Text(Metinler.raporuKaydet),
               ),
@@ -438,7 +451,17 @@ class _DosyaSatiri extends StatelessWidget {
     final hata = dosya.hata;
     final altYazi =
         hata ?? Metinler.dosyaTurSatir(tur?.turAdi ?? '', dosya.satirSayisi);
-    return MergeSemantics(
+    final etiket = hata == null
+        ? Metinler.dosyaSatiriEtiketi(
+            dosya.ad,
+            tur?.turAdi ?? '',
+            dosya.satirSayisi,
+          )
+        : Metinler.dosyaHataEtiketi(dosya.ad, hata);
+    return Semantics(
+      container: true,
+      label: etiket,
+      excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Bosluk.b1),
         child: Row(
@@ -559,7 +582,7 @@ class _HataOgesi extends StatelessWidget {
         sutun == null ? hata.neden : Metinler.sutunNeden(sutun, hata.neden);
     return Semantics(
       container: true,
-      label: '${hata.dosya}, satır ${hata.satir}, $neden',
+      label: Metinler.hataOgesiEtiketi(hata.dosya, hata.satir, neden),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

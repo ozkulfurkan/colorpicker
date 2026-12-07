@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter/services.dart' show FontLoader, SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -265,6 +266,82 @@ void main() {
       expect(find.text(Metinler.yalnizKalemDosyasi), findsNothing);
     });
 
+    testWidgets('yalnız kalem dosyası uyarısı görünür (UI-8)', (tester) async {
+      final o = _Ortam()
+        ..secici.secimler.add([_d('k.csv', '$_kalemBaslik\nR1;P1;1')]);
+      await _ac(tester, Yollar.iceAktar, ortam: o);
+      await _metneDokun(tester, Metinler.dosyaSec);
+      expect(find.text(Metinler.yalnizKalemDosyasi), findsOneWidget);
+    });
+
+    testWidgets('seçici hata atarsa SnackBar (UI-7)', (tester) async {
+      final o = _Ortam()..secici.hata = true;
+      await _ac(tester, Yollar.iceAktar, ortam: o);
+      await _metneDokun(tester, Metinler.dosyaSec);
+      expect(find.text(Metinler.csvOkunamadi), findsOneWidget);
+      expect(find.text(Metinler.iceAktarGiris), findsOneWidget);
+    });
+
+    testWidgets('hiçbir dosya okunamazsa "Dosya okunamadı" duyurulur (UI-7)',
+        (tester) async {
+      final duyurular = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler(
+        SystemChannels.accessibility,
+        (mesaj) async {
+          final veri = (mesaj as Map)['data'] as Map;
+          if (veri['message'] is String) duyurular.add(veri['message']);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler(SystemChannels.accessibility, null),
+      );
+      final o = _Ortam()..secici.secimler.add([_d('a.csv', 'x;y\n1;2')]);
+      await _ac(tester, Yollar.iceAktar, ortam: o);
+      await _metneDokun(tester, Metinler.dosyaSec);
+      expect(duyurular, [Metinler.dosyaOkunamadiBaslik]);
+    });
+
+    testWidgets('ekleme sürerken rapor ve geri oku pasif (UI-2, UI-3)',
+        (tester) async {
+      final o = _Ortam()..secici.secimler.add(_ornekDosyalar());
+      o.depo.ekleBekle = Completer<void>();
+      await _ac(tester, Yollar.ayarlar, ortam: o);
+      await _metneDokun(tester, Metinler.iceAktar);
+      await _metneDokun(tester, Metinler.dosyaSec);
+      final ekle = find.text(Metinler.kayitlariEkle);
+      await tester.ensureVisible(ekle);
+      await tester.tap(ekle);
+      await tester.pump();
+      await tester.pump();
+
+      final rapor = tester.widget<TextButton>(
+        find.ancestor(
+          of: find.text(Metinler.raporuKaydet),
+          matching: find.byWidgetPredicate((w) => w is TextButton),
+        ),
+      );
+      expect(rapor.onPressed, isNull);
+      expect(find.byType(BackButton), findsNothing);
+      final geri = tester.widget<IconButton>(
+        find.ancestor(
+          of: find.byType(BackButtonIcon),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(geri.onPressed, isNull);
+      await tester.tap(find.byType(BackButtonIcon), warnIfMissed: false);
+      await tester.pump();
+      expect(find.text(Metinler.secilenDosyalar), findsOneWidget);
+      expect(o.paylasici.paylasilanlar, isEmpty);
+
+      o.depo.ekleBekle!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(Metinler.iceAktarmaTamamlandi), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+    });
+
     testWidgets('100\'den fazla hata: ilk 100 ve "ve n hata daha"',
         (tester) async {
       final satirlar = [for (var i = 0; i < 105; i++) 'P$i;;Beyaz;Toz;'];
@@ -315,6 +392,11 @@ void main() {
           'pigmentler.csv, satır 3, '
           'kg_fiyati: ${Metinler.csvOndalikVirgul}',
         ),
+        findsOneWidget,
+      );
+      // UI-5: dosya satırı "ad, tür, n satır".
+      expect(
+        find.bySemanticsLabel('pigmentler.csv, Pigmentler, 3 satır'),
         findsOneWidget,
       );
       final hata = tester.getSize(
@@ -410,7 +492,44 @@ void main() {
       expect(sayi.top, greaterThanOrEqualTo(ad.bottom - 0.5));
     }
 
+    /// Başlangıç ekranı ve çok dosyalı dosya hatası (UI-8).
+    Future<void> baslangicVeHata(WidgetTester tester, double olcek) async {
+      tester.platformDispatcher.textScaleFactorTestValue = olcek;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final o = _Ortam()
+        ..secici.secimler.add([
+          _d('rapor-uzun-bir-dosya-adi-2026.csv', 'a;b\n1;2'),
+          _d('baska.csv', 'kod;renk_adi;baz_kod\nR1;A;TPR'),
+          SecilenDosya('cok-buyuk.zip', Uint8List(0), cokBuyuk: true),
+        ]);
+      await _ac(tester, Yollar.iceAktar, ortam: o, boyut: const Size(320, 568));
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        find.text(Metinler.iceAktarKuralBaz),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(tester.takeException(), isNull);
+      await _metneDokun(tester, Metinler.dosyaSec);
+      expect(tester.takeException(), isNull);
+      expect(find.text(Metinler.dosyaOkunamadiBaslik), findsOneWidget);
+      expect(find.textContaining(Metinler.zipCokBuyuk), findsOneWidget);
+    }
+
     testWidgets('320 px, 1,0×', (tester) => denetle(tester, 1.0));
+
+    testWidgets('başlangıç ve dosya hatası: 320 px, 1,0×',
+        (tester) => baslangicVeHata(tester, 1.0));
+
+    testWidgets('başlangıç ve dosya hatası: 320 px, 2,0× (Roboto)',
+        (tester) async {
+      final roboto = await tester.runAsync(_robotoYukle) ?? false;
+      if (!roboto) {
+        markTestSkipped('Roboto dosyaları bulunamadı');
+        return;
+      }
+      await baslangicVeHata(tester, 2.0);
+    });
 
     testWidgets('320 px, 2,0× (Roboto)', (tester) async {
       final roboto = await tester.runAsync(_robotoYukle) ?? false;
