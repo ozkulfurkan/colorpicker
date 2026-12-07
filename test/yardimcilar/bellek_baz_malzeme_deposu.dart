@@ -98,12 +98,15 @@ class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
   }
 
   @override
-  Future<BazMalzeme> ekle(BazMalzemeGirdisi girdi) async {
+  Future<BazMalzeme> ekle(BazMalzemeGirdisi girdi, {String? id}) async {
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final g = girdi.normallestir();
+    final kimlik = id ?? yeniKimlik();
+    final mevcut = _kayitlar[kimlik];
+    if (mevcut != null) return mevcut;
     _kodBosMu(g.kod);
     final simdi = _simdi();
-    final b = _yeni(yeniKimlik(), g,
+    final b = _yeni(kimlik, g,
         arsivlendi: false, olusturma: simdi, guncelleme: simdi);
     _kayitlar[b.id] = b;
     _bildir();
@@ -111,10 +114,15 @@ class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
   }
 
   @override
-  Future<BazMalzeme> guncelle(String id, BazMalzemeGirdisi girdi) async {
+  Future<BazMalzeme> guncelle(
+    String id,
+    BazMalzemeGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final eski = _kayitlar[id];
     if (eski == null) throw KayitBulunamadiHatasi();
+    beklenenZamaniDenetle(eski.guncellemeZamani, beklenen);
     final g = girdi.normallestir();
     _kodBosMu(g.kod, haricId: id);
     final b = _yeni(id, g,

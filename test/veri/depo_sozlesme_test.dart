@@ -289,6 +289,35 @@ void main() {
         expect(await depo.listele(arsivlilerDahil: true), hasLength(once + 1));
       });
 
+      test('aynı kimlikle yeniden ekle yinelenen kayıt üretmez (TASARIM 15.4)',
+          () async {
+        final once = (await depo.listele(arsivlilerDahil: true)).length;
+        final id = yeniKimlik();
+        final ilk = await depo.ekle(_bGirdi('EVA'), id: id);
+        expect(ilk.id, id);
+        // Bağlantı koparken ikinci basış: kod çakışması değil, aynı kayıt.
+        final ikinci = await depo.ekle(_bGirdi('EVA'), id: id);
+        expect(ikinci.id, id);
+        expect(await depo.listele(arsivlilerDahil: true), hasLength(once + 1));
+      });
+
+      test('B-211: beklenen zaman eskiyse CakismaHatasi, kayıt değişmez',
+          () async {
+        final b = await depo.ekle(_bGirdi('EVA', ad: 'Bir'));
+        await depo.arsivle(b.id);
+        await depo.arsivdenCikar(b.id);
+        final guncel = (await depo.getir(b.id))!;
+        await expectLater(
+          depo.guncelle(b.id, _bGirdi('EVA', ad: 'İki'),
+              beklenen: b.guncellemeZamani),
+          throwsA(isA<CakismaHatasi>()),
+        );
+        expect((await depo.getir(b.id))!.ad, 'Bir');
+        final sonra = await depo.guncelle(b.id, _bGirdi('EVA', ad: 'Üç'),
+            beklenen: guncel.guncellemeZamani);
+        expect(sonra.ad, 'Üç');
+      });
+
       test('liste koda göre sıralı; arşivli gizli, arşivden çıkar geri getirir',
           () async {
         await depo.ekle(_bGirdi('ZZZ'));

@@ -5,6 +5,7 @@ import 'package:renk_recetesi/core/bulut/bulut_ayarlari.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/yonlendirici.dart';
 import 'package:renk_recetesi/core/theme/uygulama_temasi.dart';
+import 'package:renk_recetesi/core/widgets/asagi_cek_yenile.dart';
 import 'package:renk_recetesi/features/oturum/oturum_kapisi.dart';
 import 'package:renk_recetesi/features/oturum/yapilandirma_eksik_ekrani.dart';
 
@@ -37,7 +38,8 @@ class RenkRecetesiUygulamasi extends ConsumerWidget {
       supportedLocales: const [Locale('tr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: yonlendirici,
-      builder: (context, child) => OturumKapisi(child: child!),
+      builder: (context, child) =>
+          OneGelinceYenile(child: OturumKapisi(child: child!)),
     );
   }
 }

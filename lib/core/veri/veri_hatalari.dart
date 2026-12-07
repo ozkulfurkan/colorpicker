@@ -67,6 +67,17 @@ class CakismaHatasi extends VeriHatasi {
   CakismaHatasi() : super(Metinler.cakisma);
 }
 
+/// İyimser eşzamanlılık (B-211, docs/BULUT.md 3): [beklenen] verildiyse ve
+/// kayıttaki [mevcut] `guncellemeZamani` ile (milisaniye) aynı değilse
+/// [CakismaHatasi]. Yerel ve bellek depoları veritabanı tetikleyicisinin
+/// kuralını bununla uygular.
+void beklenenZamaniDenetle(DateTime mevcut, DateTime? beklenen) {
+  if (beklenen == null) return;
+  if (beklenen.millisecondsSinceEpoch != mevcut.millisecondsSinceEpoch) {
+    throw CakismaHatasi();
+  }
+}
+
 /// Bu işlem için yetki yok (izleyici yazmaya çalıştı, `42501`, 401/403).
 class YetkiYokHatasi extends VeriHatasi {
   YetkiYokHatasi() : super(Metinler.yetkiYok);

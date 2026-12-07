@@ -13,7 +13,6 @@ import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
-import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
@@ -28,6 +27,7 @@ import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dar
 import '../yardimcilar/bellek_baz_malzeme_deposu.dart';
 import '../yardimcilar/bellek_pigment_deposu.dart';
 import '../yardimcilar/bellek_recete_deposu.dart';
+import '../yardimcilar/drift_depolari.dart';
 
 /// Bir uygulamanın üç deposu (pigment, baz, reçete) ve saati.
 class _Ortam {
@@ -923,7 +923,7 @@ void main() {
     test('Sağlayıcı Drift deposunu verir, aynı veritabanını kullanır',
         () async {
       final kapsayici = ProviderContainer(
-        overrides: [veritabaniProvider.overrideWithValue(db)],
+        overrides: driftDepoOverrides(db),
       );
       addTearDown(kapsayici.dispose);
       final depo = kapsayici.read(receteDeposuProvider);

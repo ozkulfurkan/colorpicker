@@ -195,13 +195,31 @@ jobs:
         with:
           version: 2.122.1
 
-      - name: Yerel veritabanı ve göçler
+      - name: Yerel Supabase (db, rest, auth, storage) ve göçler
         run: |
           supabase --version
-          supabase db start
+          supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: pgTAP testleri
         run: supabase test db
+
+      # Supabase depolarının Dart entegrasyon testleri (docs/BULUT.md 6).
+      # Anahtarlar yerel yığının herkesçe bilinen geliştirme anahtarlarıdır
+      # (gizli değil); yalnız bu adımın ortamına verilir, yazdırılmaz.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+
+      - name: Bağımlılıklar
+        run: flutter pub get --enforce-lockfile
+
+      - name: Supabase depo entegrasyon testleri
+        run: |
+          set +x
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' | sed 's/^/export SUPABASE_TEST_/')"
+          SUPABASE_TEST_ZORUNLU=1 flutter test test/bulut_entegrasyon
 
       - name: Yerel veritabanını durdur
         if: always()

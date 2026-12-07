@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -141,6 +142,10 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
   /// Kayıt, arşivleme ya da arşivden çıkarma sürüyor.
   bool _isleniyor = false;
 
+  /// Yeni kaydın kimliği formda bir kez üretilir: bağlantı koparken
+  /// "Kaydet"e yeniden basılırsa yinelenen kayıt oluşmaz (TASARIM 15.4).
+  final String _yeniId = yeniKimlik();
+
   /// Çıkış onaylandı ya da form kendisi kapanıyor: yeniden sorulmaz.
   bool _cikisSerbest = false;
 
@@ -259,8 +264,12 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
     setState(() => _isleniyor = true);
     try {
       final bazMalzeme = duzenlenen == null
-          ? await depo.ekle(girdi)
-          : await depo.guncelle(duzenlenen.id, girdi);
+          ? await depo.ekle(girdi, id: _yeniId)
+          : await depo.guncelle(
+              duzenlenen.id,
+              girdi,
+              beklenen: duzenlenen.guncellemeZamani,
+            );
       if (!mounted) return;
       _kapat(
         BazMalzemeFormSonucu(
@@ -286,10 +295,14 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
       if (!mounted) return;
       setState(() => _isleniyor = false);
       _mesajGoster(hata.mesaj);
-    } catch (_) {
+    } catch (hata) {
       if (!mounted) return;
       setState(() => _isleniyor = false);
-      _mesajGoster(Metinler.bazMalzemeKaydedilemedi);
+      _mesajGoster(
+        hata is VeriHatasi
+            ? Metinler.kaydetmeHatasi(hata)
+            : Metinler.bazMalzemeKaydedilemedi,
+      );
     }
   }
 

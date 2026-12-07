@@ -1,0 +1,44 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
+import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
+import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
+
+import '../yardimcilar/sahte_bulut.dart';
+
+// Sağlayıcılar Supabase depolarını verir; çıkışta depo (ve içindeki
+// bellek/önbellek) yeniden kurulur (docs/BULUT.md 5). İstek gönderilmez.
+
+void main() {
+  ProviderContainer kapsayici() {
+    final istemci = SupabaseClient(
+      'http://127.0.0.1:9',
+      'test-anahtari',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+    );
+    final k = ProviderContainer(overrides: [
+      ...bulutTestOverrides(),
+      supabaseIstemcisiProvider.overrideWithValue(istemci),
+    ]);
+    addTearDown(k.dispose);
+    return k;
+  }
+
+  test('depo sağlayıcıları Supabase uygulamasını verir', () {
+    final k = kapsayici();
+    expect(k.read(bazMalzemeDeposuProvider), isA<SupabaseBazMalzemeDeposu>());
+  });
+
+  test('çıkışta depolar yeniden kurulur (bellekteki veri atılır)', () async {
+    final k = kapsayici();
+    final dinleyici = k.listen(bazMalzemeDeposuProvider, (_, __) {});
+    addTearDown(dinleyici.close);
+    final ilk = dinleyici.read();
+    expect(identical(k.read(bazMalzemeDeposuProvider), ilk), isTrue);
+    await k.read(oturumProvider.notifier).cikisYap();
+    expect(identical(k.read(bazMalzemeDeposuProvider), ilk), isFalse);
+  });
+}

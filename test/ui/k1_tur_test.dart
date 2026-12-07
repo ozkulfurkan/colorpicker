@@ -88,10 +88,14 @@ class _BazDeposu extends BellekBazMalzemeDeposu {
   bool cikarHatasi = false;
 
   @override
-  Future<BazMalzeme> guncelle(String id, BazMalzemeGirdisi girdi) async {
+  Future<BazMalzeme> guncelle(
+    String id,
+    BazMalzemeGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     final bekletici = kayitBekletici;
     if (bekletici != null) await bekletici.future;
-    return super.guncelle(id, girdi);
+    return super.guncelle(id, girdi, beklenen: beklenen);
   }
 
   @override
