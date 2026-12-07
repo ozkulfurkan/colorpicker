@@ -53,7 +53,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K4 – Renk bul
 
-- [ ] Fotoğraf veya L\*a\*b\* girişi → en yakın 10 reçete (ΔE2000), "yaklaşık" uyarısı
+- [x] Fotoğraf veya L\*a\*b\* girişi → en yakın 10 reçete (ΔE2000), "yaklaşık" uyarısı
 - [ ] Testler, tester turu
 
 ## K4½ – Deneysel reçete önerisi (Furkan'ın önceliği)
