@@ -79,7 +79,10 @@ class _RenkBulEkraniState extends ConsumerState<RenkBulEkrani> {
       case AsyncData(:final value):
         govde = _secenekler(value.karsilastirilabilir, sonArama);
       case AsyncError():
-        govde = HataDurumu(tekrarDene: _yenidenYukle);
+        govde = HataDurumu(
+          tekrarDene: _yenidenYukle,
+          yeniliyor: sayilar.isLoading,
+        );
       default:
         govde = const Yukleniyor();
     }

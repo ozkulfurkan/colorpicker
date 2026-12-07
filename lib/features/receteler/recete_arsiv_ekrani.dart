@@ -25,6 +25,7 @@ class ReceteArsivEkrani extends ConsumerWidget {
     final Widget govde;
     if (durum.hasError) {
       govde = HataDurumu(
+        yeniliyor: durum.isLoading,
         tekrarDene: () => ref.invalidate(arsivRecetelerProvider),
       );
     } else if (!durum.hasValue) {

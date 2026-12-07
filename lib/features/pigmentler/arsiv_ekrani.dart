@@ -43,6 +43,7 @@ class _ArsivEkraniState extends ConsumerState<ArsivEkrani> {
     final Widget govde;
     if (durum.hasError) {
       govde = HataDurumu(
+        yeniliyor: durum.isLoading,
         tekrarDene: () => ref.invalidate(tumPigmentlerProvider),
       );
     } else if (!durum.hasValue) {

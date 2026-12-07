@@ -105,6 +105,9 @@ class ReceteFormuEkrani extends ConsumerWidget {
         ustYol: ustYol,
         baslik: baslik,
         govde: HataDurumu(
+          yeniliyor: bazlar.isLoading ||
+              pigmentler.isLoading ||
+              (recete?.isLoading ?? false),
           tekrarDene: () {
             ref
               ..invalidate(tumBazMalzemelerProvider)
