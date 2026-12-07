@@ -183,12 +183,73 @@ jobs:
         if: always()
         run: supabase stop --no-backup || true
 
+  # K8 (docs/BULUT.md 6, 9-B): göçler yalnız main'e push'ta, bütün testler
+  # yeşilse ve web yayınından ÖNCE uygulanır. Tek gizli SUPABASE_DB_URL
+  # (Session pooler bağlantı dizesi, "supabase" ortamı, yalnız main). Değer
+  # yalnız push adımının env'inde; komut satırı/günlük yazılmaz. Yoksa atlanır.
+  veritabani-goc:
+    needs: [analiz-test-web, veritabani-test]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: supabase
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    concurrency:
+      group: veritabani-goc
+      cancel-in-progress: false
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Veritabanı bağlantısı var mı?
+        id: anahtar
+        env:
+          URL_VAR: ${{ secrets.SUPABASE_DB_URL != '' }}
+        run: |
+          if [ "$URL_VAR" = "true" ]; then
+            echo "var=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "var=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SUPABASE_DB_URL tanımlı değil; veritabanı göçü atlandı."
+            {
+              echo "### Veritabanı göçü atlandı"
+              echo "SUPABASE_DB_URL GitHub'da supabase ortamının gizlisi olarak eklenince main'e her birleştirmede göçler otomatik uygulanır (docs/BULUT.md 9)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.anahtar.outputs.var == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        if: steps.anahtar.outputs.var == 'true'
+        with:
+          version: 2.122.1
+
+      - name: Göçleri uygula
+        if: steps.anahtar.outputs.var == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set +x
+          supabase db push --db-url "$SUPABASE_DB_URL" --yes
+          echo "### Veritabanı göçleri uygulandı" >> "$GITHUB_STEP_SUMMARY"
+
   # Cloudflare Pages yayını (KARARLAR 2026-12-07). Testler ve web derlemesi
   # yeşilse çalışır; derlemeyi yeniden yapmaz, yukarıdaki çıktıyı (drift
   # worker/wasm SHA-256 denetimi dahil) yayınlar. Anahtarlar yoksa atlanır.
+  # K8: göç işinden sonra (yeni uygulama yeni şemayla açılsın). Göç işi
+  # atlanırsa (elle tetikleme) yayın yine çalışır; testler kırmızıysa çalışmaz.
   web-yayin:
-    needs: analiz-test-web
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [analiz-test-web, veritabani-test, veritabani-goc]
+    if: >-
+      always()
+      && needs.analiz-test-web.result == 'success'
+      && needs.veritabani-test.result == 'success'
+      && (needs.veritabani-goc.result == 'success' || needs.veritabani-goc.result == 'skipped')
+      && github.ref == 'refs/heads/main'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: read
