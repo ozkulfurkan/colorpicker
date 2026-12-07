@@ -74,6 +74,9 @@ abstract final class Yollar {
   static const String iceAktar = '/ayarlar/ice-aktar';
   static const String disaAktar = '/ayarlar/disa-aktar';
 
+  /// Yerelden buluta taşıma (kök gezginde, yalnız yönetici; TASARIM 15.6).
+  static const String bulutaTasi = '/ayarlar/buluta-tasi';
+
   static String bazMalzemeDuzenle(String id) =>
       '/ayarlar/baz-malzemeler/${Uri.encodeComponent(id)}';
 }

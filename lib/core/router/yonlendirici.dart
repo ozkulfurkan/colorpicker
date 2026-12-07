@@ -9,6 +9,7 @@ import 'package:renk_recetesi/core/router/erisim_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/features/ana_sayfa/ana_kabuk.dart';
 import 'package:renk_recetesi/features/aktarim/disa_aktar_ekrani.dart';
+import 'package:renk_recetesi/features/tasima/buluta_tasi_ekrani.dart';
 import 'package:renk_recetesi/features/aktarim/ice_aktar_ekrani.dart';
 import 'package:renk_recetesi/features/ayarlar/ayarlar_ekrani.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_arsiv_ekrani.dart';
@@ -209,6 +210,10 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'disa-aktar',
             builder: (context, state) => const DisaAktarEkrani(),
+          ),
+          GoRoute(
+            path: 'buluta-tasi',
+            builder: (context, state) => const BulutaTasiEkrani(),
           ),
           GoRoute(
             path: 'baz-malzemeler',

@@ -19,6 +19,7 @@ import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_satiri.dart';
 import 'package:renk_recetesi/features/receteler/recete_suzgeci.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
+import 'package:renk_recetesi/features/tasima/tasima_karti.dart';
 
 /// Reçete listesi (docs/TASARIM.md 9.3): arama, üç süzgeç çipi, koda göre
 /// satırlar, sonda arşiv bağlantısı, FAB "Yeni reçete". AppBar'ın sağında
@@ -102,7 +103,18 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
         ),
         actions: const [AyarlarButonu()],
       ),
-      body: IcerikAlani(child: govde),
+      // Eski yerel veri varsa taşıma kartı listenin üstünde (TASARIM 15.6).
+      body: IcerikAlani(
+        child: yonetici
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const TasimaKarti(),
+                  Expanded(child: govde),
+                ],
+              )
+            : govde,
+      ),
       // Geniş ekranda FAB içerik alanının sağ alt köşesine hizalanır.
       floatingActionButton: !yonetici
           ? null

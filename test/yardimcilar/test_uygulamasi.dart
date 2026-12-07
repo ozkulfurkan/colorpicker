@@ -17,6 +17,8 @@ import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu_provider.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dart';
+import 'package:renk_recetesi/features/tasima/tasima_saglayicilari.dart';
+import 'package:renk_recetesi/features/tasima/veri/tasima_deposu.dart';
 
 import 'bellek_aktarim_deposu.dart';
 import 'bellek_baz_malzeme_deposu.dart';
@@ -45,6 +47,8 @@ Widget testUygulamasi({
   DosyaPaylasici? dosyaPaylasici,
   DateTime Function()? saat,
   OturumDeposu? oturumDeposu,
+  TasimaKaynagi? tasimaKaynagi,
+  TasimaHedefi? tasimaHedefi,
 }) {
   final pigmentler = pigmentDeposu ?? BellekPigmentDeposu();
   final bazlar = bazMalzemeDeposu ?? BellekBazMalzemeDeposu();
@@ -55,7 +59,14 @@ Widget testUygulamasi({
   return ProviderScope(
     retry: yenidenDenemeYok,
     overrides: [
-      ...bulutTestOverrides(oturumDeposu: oturumDeposu),
+      ...bulutTestOverrides(
+        oturumDeposu: oturumDeposu,
+        tasimaVerisiYok: tasimaKaynagi == null,
+      ),
+      if (tasimaKaynagi != null)
+        tasimaKaynagiProvider.overrideWithValue(tasimaKaynagi),
+      if (tasimaHedefi != null)
+        tasimaHedefiProvider.overrideWithValue(tasimaHedefi),
       pigmentDeposuProvider.overrideWithValue(pigmentler),
       bazMalzemeDeposuProvider.overrideWithValue(bazlar),
       receteDeposuProvider.overrideWithValue(receteler),

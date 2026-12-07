@@ -6,6 +6,7 @@ import 'package:renk_recetesi/core/bulut/bulut_ayarlari.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu_provider.dart';
+import 'package:renk_recetesi/features/tasima/tasima_saglayicilari.dart';
 
 /// Testlerde kullanılan sahte bulut ayarları (gerçek proje değil; hiçbir
 /// istek gönderilmez).
@@ -110,9 +111,12 @@ class SahteOturumDeposu implements OturumDeposu {
 List<Override> bulutTestOverrides({
   Oturum? oturum = yoneticiOturumu,
   OturumDeposu? oturumDeposu,
+  bool tasimaVerisiYok = true,
 }) =>
     [
       bulutAyarlariProvider.overrideWithValue(testBulutAyarlari),
+      // Gerçek (dosyalı) yerel veritabanı açılmasın: taşınacak veri yok.
+      if (tasimaVerisiYok) tasimaDurumuProvider.overrideWith((ref) => null),
       oturumDeposuProvider.overrideWithValue(
         oturumDeposu ?? SahteOturumDeposu(oturum: oturum),
       ),

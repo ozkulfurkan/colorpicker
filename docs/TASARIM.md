@@ -3428,8 +3428,8 @@ SnackBar, `KaydetCubugu`) aynen kullanılır; yeni renk, yeni ikon ailesi, anima
    Sürekli şerit (banner) **yok** (internet şartı zaten bilinir; ekranı daraltmaz).
 6. **Kaydetme başarısızsa form kapanmaz, yazılan hiçbir şey silinmez**; kullanıcı aynı "Kaydet"e tekrar basar.
 7. **Çakışmada son yazan kazanmaz:** kayıt başkası tarafından değiştirildiyse kaydetme reddedilir, form açık kalır, kullanıcı karar verir.
-8. **Yerelden taşıma ayrı ekran değil:** eski cihazda K5 "Dışa aktar" (ZIP) → bulutta yönetici olarak "İçe aktar" (13). Tek ek: içe aktar
-   ekranında veritabanı boşken bir bilgi kartı.
+8. **Yerelden taşıma uygulama içinde "Buluta taşı" ile** (KARARLAR 2026-12-07; önceki "yalnız ZIP" yolunu değiştirir): yöneticiye
+   Reçeteler'de kart → önce zorunlu ZIP yedeği → taşıma, ilerleme, sonuç (15.6). Fotoğraflar da taşınır.
 
 ### 15.1 Giriş ekranı
 
@@ -3591,31 +3591,57 @@ Yöneticinin boş durum metinleri değişmez (5.3, 7, 9).
 
 ### 15.6 Yerel veriden buluta taşıma (tek seferlik)
 
-Ayrı ekran yok (karar 8). Yol:
+Uygulama içi "Buluta taşı" (KARARLAR 2026-12-07, docs/BULUT.md 7; önceki "ayrı ekran yok, yalnız ZIP" yolunun yerine:
+ZIP fotoğrafları taşımaz, Foto L\*a\*b\* kaybolurdu). Web'de eski veri tarayıcı kaynağına bağlıdır: taşıma, eski verinin olduğu
+tarayıcıda ve aynı adreste yapılır.
 
-1. Eski sürüm (cihazdaki/tarayıcıdaki veriler) → Ayarlar → **Dışa aktar** → ZIP (13.7).
-2. Yeni sürüm → yönetici hesabıyla giriş → Ayarlar → **İçe aktar** → ZIP'i seç → ön izleme → "Kayıtları ekle" (13.2–13.6, değişmez).
-
-Yeni sürümün açılışında eski yerel veri bulunursa **yalnız yöneticiye**, Reçeteler listesinin üstünde bir kez kapatılabilir bilgi kartı
-(`Card` `surfaceContainerLow`, `info_outline` 24 px, iç boşluk 16):
+**Kart.** Cihazda buluta taşınmamış eski kayıt varsa **yalnız yöneticiye**, Reçeteler listesinin (ve boş durumunun) üstünde
+(`UyariKarti`: `surfaceContainerLow`, `info_outline` 24 px, iç boşluk 16; dış boşluk yanlarda 16, üstte 8):
 
 ```
 ┌ ⓘ Bu cihazda eski kayıtlar var ────────────┐   titleSmall
 │ Kayıtlar artık sunucuda tutuluyor. Bu       │   bodyLarge
-│ cihazdaki kayıtları taşımak için yedeğini    │
-│ alıp içe aktarın.                            │
-│ [⤒ Yedeğini al]            [Kapat]           │   OutlinedButton.icon + TextButton
+│ cihazdaki kayıtları fotoğraflarıyla birlikte │
+│ sunucuya taşıyın.                            │
+│ [☁ Buluta taşı]            [Kapat]           │   OutlinedButton.icon + TextButton (Wrap)
 └─────────────────────────────────────────────┘
 ```
 
-- "Yedeğini al" eski veriden 13.7'deki ZIP'i üretir (paylaş / indir); sonra kart metni değişir:
-  "Yedek hazır. Şimdi Ayarlar > İçe aktar ile bu dosyayı seçin." düğme "İçe aktar'a git" (`OutlinedButton`, `context.push(Yollar.iceAktar)`).
-- "Kapat" kartı bu cihazda kalıcı olarak gizler. Eski yerel veri **silinmez** (yedek her zaman yeniden alınabilir; silme sonraki sürümde).
-- İzleyicide kart çıkmaz (içe aktaramaz); eski veri olduğu yerde kalır.
-- **İçe aktar ekranında** (13.2) veritabanı tamamen boşsa "Bilmeniz gerekenler" kartının üstüne bir madde eklenir:
-  "• Eski cihazdaki kayıtları taşıyorsanız oradan aldığınız yedek ZIP dosyasını seçin."
-- İçe aktarmada fotoğraflar gelmez (13, karar 7); taşınmadan sonra fotoğraflar yeniden eklenir. Sonuç ekranına (13.6) bu durumda ek satır:
-  "Fotoğraflar yedekle taşınmaz; gerekirse reçete detayından yeniden ekleyin."
+- "Taşınmamış" = yerel baz/pigment bulutta ne kimliğiyle ne koduyla var; reçete/fotoğraf kimliğiyle yok. Yalnız varsayılan baz
+  malzemeleri olan cihazda kart çıkmaz (sunucu sorulmaz). Durum okunamazsa kart çıkmaz (liste bozulmaz).
+- "Kapat" kartı **bu oturumda** gizler; taşınmamış kayıt kaldıkça sonraki açılışta yeniden çıkar.
+- İzleyicide kart çıkmaz; eski veri olduğu yerde kalır.
+
+**Ekran** `/ayarlar/buluta-tasi` (kök gezginde, alt menüsüz; izleyiciye kapalı), başlık "Buluta taşı", geri → Reçeteler:
+
+```
+Bu cihazdaki kayıtlar fotoğraflarıyla birlikte sunucuya       bodyLarge
+taşınır. Bu cihazdaki kayıtlar silinmez.
+
+1. Önce yedeği indirin                                       titleMedium (BolumBasligi)
+Taşımadan önce bu cihazdaki kayıtların yedeği (ZIP) alınır.  bodyLarge
+Bir sorun olursa bu dosyayla geri dönülebilir.
+[⤓ Yedeği indir]   → sonra  ✓ Yedek alındı.                  OutlinedButton.icon → check_circle_outline (primary)
+
+2. Buluta taşıyın
+Taşıma birkaç dakika sürebilir. Yarıda kalırsa yeniden
+başlatın: taşınanlar atlanır, kalanlardan devam edilir.
+"Buluta taşı" yedek indirildikten sonra açılır.              bodySmall onSurfaceVariant (yedekten önce)
+───────────────────────────────────────────────
+[████████░░] Taşınıyor… %40                                  yalnız taşırken (15.5 biçimi, %10 adım)
+[☁ Buluta taşı]                                              KaydetCubugu; yedekten önce pasif
+```
+
+- Yedek 13.7'deki ZIP'in aynısıdır (eski yerel veriden); paylaşım iptal edilirse yedek alınmış sayılmaz.
+- Taşırken geri ve sistem geri hareketi kapalıdır (geri oku gizlenir); taşıma tek iştir, yarıda bırakılmaz.
+- Hata: ekran kalır, SnackBar "Taşıma yarıda kaldı. Taşınanlar sunucuda; "Buluta taşı" ile kalanlardan devam edin."
+- Sonuç (aynı ekranda, `liveRegion`): başlık `titleLarge` "Taşıma tamamlandı" ya da "Bazı kayıtlar taşınamadı";
+  "Sunucuda / bu cihazda" (`bodySmall`) altında Reçeteler, Pigmentler, Baz malzemeler, Fotoğraflar satırları "12 / 12" (eş genişlikli rakam, ≥ 48 px);
+  kodu sunucuda başka reçetede olan reçeteler ve taşınamayan fotoğraflar için `UyariKarti`; en altta "Bu cihazdaki kayıtlar silinmedi.";
+  alt çubukta "Reçetelere dön" (`go`). Kart bir sonraki çizimde kalkar.
+- Eşleme kuralları (yazılımcı): baz ve pigment bulutta aynı kodla varsa ona bağlanır (bulut kaydına dokunulmaz); kodu bulutta başka
+  reçetede olan reçete ve fotoğrafları taşınmaz, sonuçta listelenir; kimlikler ve zamanlar korunur.
+- İçe aktar (13.2–13.6) değişmez; ZIP'ten geri yükleme ayrıca çalışır.
 
 ### 15.7 Yeni metinler (`Metinler`) — özet
 

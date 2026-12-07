@@ -269,6 +269,15 @@ final class SupabaseFotografDeposu implements FotografDeposu {
     return eklenen;
   }
 
+  /// Dosyayı `<recete_id>/<fotograf_id>.jpg` olarak yükler (yerelden
+  /// buluta taşıma); zaten varsa başarılı sayılır.
+  Future<void> dosyaYukle(
+    String receteId,
+    String fotografId,
+    List<int> bayt,
+  ) =>
+      _yukle(dosyaYolu(receteId, fotografId), bayt, null);
+
   /// Dosyayı kovaya yükler; gönderilen bayt oranını [ilerleme]'ye bildirir.
   /// Dosya zaten varsa (aynı kimlikle yeniden deneme) başarılı sayılır.
   ///

@@ -1237,6 +1237,46 @@ abstract final class Metinler {
       'Fotoğraf yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
   static const String kayitArtikYok = 'Bu kayıt artık yok ya da arşivlendi.';
 
+  // K8 yerelden buluta taşıma (TASARIM 15.6, docs/BULUT.md 7)
+  static const String tasimaKartBaslik = 'Bu cihazda eski kayıtlar var';
+  static const String tasimaKartGovde =
+      'Kayıtlar artık sunucuda tutuluyor. Bu cihazdaki kayıtları '
+      'fotoğraflarıyla birlikte sunucuya taşıyın.';
+  static const String bulutaTasi = 'Buluta taşı';
+  static const String kapat = 'Kapat';
+  static const String bulutaTasiGiris =
+      'Bu cihazdaki kayıtlar fotoğraflarıyla birlikte sunucuya taşınır. '
+      'Bu cihazdaki kayıtlar silinmez.';
+  static const String buCihazdakiKayitlar = 'Bu cihazdaki kayıtlar';
+  static const String turFotograflar = 'Fotoğraflar';
+  static const String tasimaAdim1Baslik = '1. Önce yedeği indirin';
+  static const String tasimaAdim1Aciklama =
+      'Taşımadan önce bu cihazdaki kayıtların yedeği (ZIP) alınır. '
+      'Bir sorun olursa bu dosyayla geri dönülebilir.';
+  static const String yedegiIndir = 'Yedeği indir';
+  static const String yedekAlindi = 'Yedek alındı.';
+  static const String tasimaAdim2Baslik = '2. Buluta taşıyın';
+  static const String tasimaAdim2Aciklama =
+      'Taşıma birkaç dakika sürebilir. Yarıda kalırsa yeniden başlatın: '
+      'taşınanlar atlanır, kalanlardan devam edilir.';
+  static const String tasimaOnceYedek =
+      '"Buluta taşı" yedek indirildikten sonra açılır.';
+  static String tasiniyor(int yuzde) => 'Taşınıyor… %$yuzde';
+  static const String tasimaYaridaKaldi =
+      'Taşıma yarıda kaldı. Taşınanlar sunucuda; "Buluta taşı" ile '
+      'kalanlardan devam edin.';
+  static const String tasimaTamamlandi = 'Taşıma tamamlandı';
+  static const String tasimaEksikKaldi = 'Bazı kayıtlar taşınamadı';
+  static const String sunucudaBuCihazda = 'Sunucuda / bu cihazda';
+  static String tasimaSayisi(int bulutta, int yerel) => '$bulutta / $yerel';
+  static String kodCakisanReceteler(List<String> kodlar) =>
+      'Kodu sunucuda başka bir reçetede olduğu için taşınmayan reçeteler: '
+      '${kodlar.join(', ')}.';
+  static String atlananFotograflar(int n) =>
+      '$n fotoğraf taşınamadı (dosyası okunamadı ya da reçetesi '
+      'taşınmadı).';
+  static const String yerelSilinmedi = 'Bu cihazdaki kayıtlar silinmedi.';
+
   /// Kaydetme başarısız olunca SnackBar metni (TASARIM 15.4): bağlantı ve
   /// sunucu hatasında "yazdıklarınız duruyor"; diğer veri hatalarında
   /// hatanın kendi metni; bilinmeyen hatada sunucu metni.
