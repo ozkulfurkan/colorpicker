@@ -22,8 +22,14 @@ dependencies:
   image_picker: ^1.2.4
   # K3: iOS kamera izni reddedilince "Ayarları aç" (app-settings:); flutter.dev.
   url_launcher: ^6.3.3
-  # G-206: csv (K5 dışa aktarma) ve path_provider kullanılmadığı için
-  # çıkarıldı; ilgili görevde yeniden eklenecek.
+  # K5: ZIP okuma/yazma (yedek, şablon); zaten `image` bağımlılığıydı. CSV
+  # okuyucu/yazıcı pakette değil, uygulamada (lib/features/aktarim/veri).
+  archive: ^4.7.1
+  # K5: CSV/ZIP dosya seçici (iOS Dosyalar, web); yayıncı flutter.dev.
+  file_selector: ^1.1.0
+  # K5: iOS paylaşım sayfası (yedek, şablon, rapor); web'de indirme
+  # `XFile.saveTo` ile yapılır. path_provider'ı dolaylı getirir.
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
