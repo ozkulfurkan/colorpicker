@@ -126,7 +126,8 @@ void main() {
       expect(find.text(Metinler.bazMalzemeler), findsOneWidget);
       expect(find.text(Metinler.bazMalzemelerAciklama), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byType(ListTile), findsOneWidget, reason: 'tek satır');
+      expect(find.byType(ListTile), findsNWidgets(3),
+          reason: 'Baz malzemeler, İçe aktar, Dışa aktar (TASARIM 13.1)');
 
       // Geri oku Reçeteler'e döner, alt menü yeniden görünür.
       await tester.tap(find.byType(BackButton));

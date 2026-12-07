@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:renk_recetesi/app.dart';
 import 'package:renk_recetesi/core/veri/yeniden_deneme.dart';
+import 'package:renk_recetesi/features/aktarim/aktarim_saglayicilari.dart';
+import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu.dart';
+import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
@@ -14,6 +17,7 @@ import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu_provider.d
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dart';
 
+import 'bellek_aktarim_deposu.dart';
 import 'bellek_baz_malzeme_deposu.dart';
 import 'bellek_fotograf_deposu.dart';
 import 'bellek_pigment_deposu.dart';
@@ -33,24 +37,48 @@ Widget testUygulamasi({
   ReceteDeposu? receteDeposu,
   FotografDeposu? fotografDeposu,
   FotografSecici? fotografSecici,
+  AktarimDeposu? aktarimDeposu,
+  DosyaSecici? dosyaSecici,
+  DosyaPaylasici? dosyaPaylasici,
+  DateTime Function()? saat,
 }) {
   final pigmentler = pigmentDeposu ?? BellekPigmentDeposu();
   final bazlar = bazMalzemeDeposu ?? BellekBazMalzemeDeposu();
   final receteler = receteDeposu ??
       BellekReceteDeposu(pigmentler: pigmentler, bazlar: bazlar);
+  final fotograflar =
+      fotografDeposu ?? BellekFotografDeposu(receteler: receteler);
   return ProviderScope(
     retry: yenidenDenemeYok,
     overrides: [
       pigmentDeposuProvider.overrideWithValue(pigmentler),
       bazMalzemeDeposuProvider.overrideWithValue(bazlar),
       receteDeposuProvider.overrideWithValue(receteler),
-      fotografDeposuProvider.overrideWithValue(
-        fotografDeposu ?? BellekFotografDeposu(receteler: receteler),
-      ),
+      fotografDeposuProvider.overrideWithValue(fotograflar),
       fotografSeciciProvider.overrideWithValue(
         fotografSecici ?? SahteFotografSecici(),
       ),
       fotografHazirlayiciProvider.overrideWithValue(senkronHazirlayici),
+      aktarimDeposuProvider.overrideWithValue(
+        aktarimDeposu ??
+            BellekAktarimDeposu(
+              pigmentler: pigmentler,
+              bazlar: bazlar,
+              receteler: receteler,
+              fotograflar: fotograflar,
+            ),
+      ),
+      dosyaSeciciProvider.overrideWithValue(
+        dosyaSecici ?? SahteDosyaSecici(),
+      ),
+      dosyaPaylasiciProvider.overrideWithValue(
+        dosyaPaylasici ?? SahteDosyaPaylasici(),
+      ),
+      onIzlemeHazirlayiciProvider.overrideWithValue(onIzlemeHazirla),
+      yedekHazirlayiciProvider.overrideWithValue(senkronYedek),
+      aktarimSaatiProvider.overrideWithValue(
+        saat ?? () => DateTime(2026, 12, 7, 10),
+      ),
     ],
     child: const RenkRecetesiUygulamasi(),
   );

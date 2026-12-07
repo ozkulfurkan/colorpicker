@@ -17,12 +17,14 @@ import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 // `kodDeseni`, `sabit_listeler.dart` enum'ları ve en sonda modellerin
 // `normallestir()`'i.
 
-/// Kullanıcının seçtiği bir dosya (CSV ya da ZIP).
+/// Kullanıcının seçtiği bir dosya (CSV ya da ZIP). [cokBuyuk] ise seçici
+/// dosyayı belleğe hiç okumamıştır (ZIP sınırından büyük; [bayt] boş).
 final class SecilenDosya {
-  const SecilenDosya(this.ad, this.bayt);
+  const SecilenDosya(this.ad, this.bayt, {this.cokBuyuk = false});
 
   final String ad;
   final Uint8List bayt;
+  final bool cokBuyuk;
 }
 
 /// Okunan bir CSV dosyası (ZIP'teki her CSV ayrı). [hata] varsa dosya
@@ -84,7 +86,14 @@ const String zipAyraci = ' › ';
 OkunanVeri dosyalariOku(List<SecilenDosya> secilenler) {
   final ham = <(String, Uint8List?, String?)>[];
   for (final s in secilenler) {
-    if (zipMi(s.bayt)) {
+    if (s.cokBuyuk) {
+      final zip = s.ad.toLowerCase().endsWith('.zip');
+      ham.add((
+        s.ad,
+        null,
+        zip ? Metinler.zipCokBuyuk : Metinler.aktarimDosyaCokBuyuk,
+      ));
+    } else if (zipMi(s.bayt)) {
       try {
         for (final z in zipAc(s.bayt)) {
           ham.add(('${s.ad}$zipAyraci${z.ad}', z.bayt, z.hata));
