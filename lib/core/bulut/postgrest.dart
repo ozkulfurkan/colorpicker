@@ -50,6 +50,20 @@ Future<List<Satir>> sayfaliOku(
   }
 }
 
+/// `UPDATE … RETURNING` boş döndü: kayıt yok ya da RLS yazmayı süzdü
+/// (izleyici; Postgres hata vermez, 0 satır günceller). Kayıt okunabiliyorsa
+/// `YetkiYokHatasi` ("Bu işlem için yetkiniz yok."), yoksa
+/// `KayitBulunamadiHatasi`.
+Future<Never> guncellenemedi(
+  SupabaseClient istemci,
+  String tablo,
+  String id,
+) async {
+  final satir =
+      await istemci.from(tablo).select('id').eq('id', id).maybeSingle();
+  throw satir == null ? KayitBulunamadiHatasi() : YetkiYokHatasi();
+}
+
 /// Postgres `23505` (benzersizlik) hatası mı?
 bool benzersizlikHatasiMi(Object hata) =>
     hata is PostgrestException && hata.code == '23505';

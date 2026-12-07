@@ -177,6 +177,9 @@ void main() {
       final yazamaz = SupabaseFotografDeposu(izleyici2, Yenileyici());
       await expectLater(
           yazamaz.ekle(_girdi(r)), throwsA(isA<YetkiYokHatasi>()));
+      // İlk fotoğraf ana; ikinciyi ana yapma RLS'te 0 satır → yetki yok.
+      final f2 = await depo.ekle(_girdi(r));
+      await expectLater(yazamaz.anaYap(f2.id), throwsA(isA<YetkiYokHatasi>()));
     });
   });
 }

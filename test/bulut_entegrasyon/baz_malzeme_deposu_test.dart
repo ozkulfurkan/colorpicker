@@ -133,10 +133,15 @@ void main() {
         izleyiciDepo.ekle(_girdi(benzersizKod('B'))),
         throwsA(isA<YetkiYokHatasi>()),
       );
-      // RLS güncellemeyi görünmez kılar: satır değişmez.
+      // RLS güncellemeyi görünmez kılar (0 satır): satır değişmez, hata
+      // "bulunamadı" değil "yetkiniz yok".
       await expectLater(
         izleyiciDepo.arsivle(b.id),
-        throwsA(isA<VeriHatasi>()),
+        throwsA(isA<YetkiYokHatasi>()),
+      );
+      await expectLater(
+        izleyiciDepo.guncelle(b.id, _girdi(b.kod)),
+        throwsA(isA<YetkiYokHatasi>()),
       );
       expect((await depo.getir(b.id))!.arsivlendi, isFalse);
     });

@@ -125,7 +125,7 @@ final class SupabaseBazMalzemeDeposu implements BazMalzemeDeposu {
       return await bulutla(() async {
         final satirlar =
             await _tablo.update(degerler).eq('id', id).select(sutunlar);
-        if (satirlar.isEmpty) throw KayitBulunamadiHatasi();
+        if (satirlar.isEmpty) await guncellenemedi(_istemci, tablo, id);
         return satirdan(satirlar.single);
       }, kod: kod);
     } finally {

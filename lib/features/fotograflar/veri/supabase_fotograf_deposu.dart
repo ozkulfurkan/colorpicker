@@ -335,7 +335,7 @@ final class SupabaseFotografDeposu implements FotografDeposu {
     if (foto == null) throw KayitBulunamadiHatasi();
     if (foto.ana) return;
     if (foto.arsivlendi) throw ArsivliFotografHatasi();
-    await _yaz(() => _istemci
+    await _yaz('recete', foto.receteId, () => _istemci
         .from('recete')
         .update({'ana_fotograf_id': fotografId})
         .eq('id', foto.receteId)
@@ -356,17 +356,22 @@ final class SupabaseFotografDeposu implements FotografDeposu {
     await _arsivYaz(fotografId, false);
   }
 
-  Future<void> _arsivYaz(String fotografId, bool arsivli) => _yaz(() =>
+  Future<void> _arsivYaz(String fotografId, bool arsivli) =>
+      _yaz('fotograf', fotografId, () =>
       _istemci
           .from('fotograf')
           .update({'arsivlendi': arsivli})
           .eq('id', fotografId)
           .select('id'));
 
-  Future<void> _yaz(Future<List<Satir>> Function() islem) async {
+  Future<void> _yaz(
+    String tablo,
+    String id,
+    Future<List<Satir>> Function() islem,
+  ) async {
     try {
       await bulutla(() async {
-        if ((await islem()).isEmpty) throw KayitBulunamadiHatasi();
+        if ((await islem()).isEmpty) await guncellenemedi(_istemci, tablo, id);
       });
     } finally {
       await _yenileyici.yazmadanSonra();

@@ -150,7 +150,7 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
             .update({'arsivlendi': arsivlendi})
             .eq('id', id)
             .select('id');
-        if (satirlar.isEmpty) throw KayitBulunamadiHatasi();
+        if (satirlar.isEmpty) await guncellenemedi(_istemci, 'recete', id);
       });
     } finally {
       await _yenileyici.yazmadanSonra();
