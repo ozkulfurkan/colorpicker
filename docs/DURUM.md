@@ -3,14 +3,16 @@
 ## Şu an
 
 - Aktif faz: Faz 0 – Fotoğraflı reçete arşivi
-- Aktif kilometre taşı: K4 – Renk bul (K3 tamamlandı, `main`'e birleşti)
+- Aktif kilometre taşı: K5 – İçe / dışa aktarma ve Faz 0 kapanışı (K4 + K4½ tamamlandı, `main`'e birleşti)
 - Yarım kalan görev: yok
-- Sıradaki görev: K4 – Renk bul: tasarım (grafiker, TASARIM bölüm 11), sonra fotoğraf veya L*a*b* girişi → en yakın 10 reçete (ΔE2000, ana fotoğrafların Foto L*a*b*'i), "yaklaşık" uyarısı. Ertelenenler KARARLAR'da ("K3 kapanışında ertelenenler").
-- Tester raporları: `docs/test-raporlari/` (son: `*-k3-2026-12-06.md`)
+- Sıradaki görev: K5 – B-206 v4 göçü (CHECK'ler) → şablon CSV içe aktarma (3 dosya, hatalı satır raporu) → CSV dışa aktarma (yedek, G-207) → iOS TestFlight (Furkan'ın GitHub Secrets'ı gerekir) → web yayını → Faz 0 özeti. Dependabot #3 (checkout v7) ve #9 (build_runner): güncel develop üzerine rebase + yeşil CI ile birleştir.
+- Tester raporları: `docs/test-raporlari/` (son: `*-k4-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
 ## Furkan'dan beklenenler
 
+- [ ] **Spektrofotometre (Faz 1):** Henüz yok, alınması düşünülüyor. Seçerken: bilgisayar/telefon bağlantısı (Bluetooth/USB) ve geliştirici arayüzü (SDK) olan, spektral veri (400–700 nm) verebilen bir model tercih edilmeli. Kalibrasyon merdivenleri için gerekli.
+- [ ] **Arşiv:** En az 200 renk girilecek (K5 CSV içe aktarma + her reçeteye fotoğraf). Öneri motorunun kalitesi aynı bazdaki fotoğraflı reçete sayısına bağlı.
 - [x] **Referans:** Furkan beyaz tonlar için gri, diğer renkler için beyaz arka plan kullanacak (zemin tek referans olarak kullanılır, KARARLAR).
 - [ ] **İzinli alan adları (artık acil değil):** 2026-12-06 (3) oturumunda Flutter SDK ve paketler indirilebildi; izin zaten açık görünüyor, Sorun tekrar ederse: claude.ai → Ayarlar → Capabilities altında `storage.googleapis.com`, `pub.dev`, `pub.dartlang.org` izinli olmalı.
 - [ ] **Bulut senkronizasyon (sonra):** Servis seçimi Furkan'da Supabase seçildi (2026-12-06, ücretsiz planla başlanır: 500 MB veritabanı, 1 GB dosya, 1 hafta kullanılmazsa duraklar, otomatik yedek yok). Fotoğraflar yüklenmeden önce küçültülmeli (K3); hesap bulut senkronizasyon fazında açılacak. Faz 0 yerel veritabanıyla ilerler.
@@ -19,6 +21,7 @@
 
 ## Son oturum
 
+- 2026-12-07: K4 ve K4½ kapandı. Renk bul ekranları (fotoğraftan / L*a*b* gir → en yakın 10 reçete, ΔE2000, yakınlık sözcüğü, yaklaşık uyarısı, son arama yalnız bellekte); K3 sihirbazının Bölge/Zemin adımları ortak bileşene ayrıldı. K4½ deneysel reçete önerisi (Furkan'ın önceliği): aynı bazda en yakın k reçetenin simpleks karışımı, tahmini renk/ΔE, güven, "Reçete olarak kaydet" → durum deneme, önerili form. Üç tester turu: kritik yok, orta 2 + küçük 7 düzeltildi. 200 reçetede öneri ~2 ms. CI 999 test yeşil. Kullanım limiti bir kez doldu, ajan kaldığı yerden devam etti.
 - 2026-12-06 (3, devam): K2½ bakım (drift 2.35, Riverpod 3.5, go_router 18.1; kullanılmayan paketler çıkarıldı, Dependabot #4–#6 kapatıldı). K3 kapandı: renk bilimi modülü (ΔE2000, Sharma testli), şema v3 (fotograf, fotograf_dosya), fotoğraf hazırlama (küçültme, EXIF silme, P3→sRGB), zemin tek referans düzeltmesi (Furkan: beyaz tonlar gri, diğerleri beyaz zemin), 3 adımlı fotoğraf sihirbazı, reçete detayında ana fotoğraf rengi. Üç tester K3 turu, orta bulgular kapatıldı. CI 872 test yeşil, iOS derlemesi yeşil. Supabase seçildi (ücretsiz plan). Oturumda iki kez kullanım limiti doldu, ajanlar kaldığı yerden devam etti.
 - 2026-12-06 (3): K2 kapandı. Flutter ortama kuruldu (yerel test). Şema v2 + reçete deposu, reçete listesi/arama/filtreler, reçete formu, reçete detay (gram listesi), TASARIM bölüm 9. Üç tester K2 turu (yüksek bulgu yok), orta/düşük bulgular kapatıldı (UI-301..305, UI-104, B-401..404, G-301, G-303). CI: 516 test yeşil. `develop` → `main` PR'ı açıldı ve birleşti. Dependabot ana sürüm PR'ları bekletiliyor (G-302).
 - 2026-12-06 (2): K1 kapandı. Üç tester tam turu (raporlar `docs/test-raporlari/*-k1-2026-12-06.md`), yüksek UI-201 (çift dokunuşta iki form) ve orta bulgular (kod karakter kümesi, fiyat/ısı/uzunluk sınırları, arşivden çıkarma uyarısı, göç düşürme, tohum transaction) düzeltildi. CI: 261 test yeşil, 4 skip (ertelenen bulgular). `develop` → `main` birleşti (PR #2). Ardından B-208: Drift göç testleri ve CI'da katı şema dökümü denetimi (264 test yeşil).

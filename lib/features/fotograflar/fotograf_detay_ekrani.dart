@@ -31,10 +31,14 @@ class FotografDetayEkrani extends ConsumerStatefulWidget {
     super.key,
     required this.receteId,
     required this.fotografId,
+    this.konum = ReceteKonumu.receteler,
   });
 
   final String receteId;
   final String fotografId;
+
+  /// Reçete detayının açıldığı sekme.
+  final ReceteKonumu konum;
 
   @override
   ConsumerState<FotografDetayEkrani> createState() =>
@@ -62,7 +66,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
           baslik: Metinler.fotografBulunamadiBaslik,
           aciklama: Metinler.fotografBulunamadiAciklama,
           buton: OutlinedButton(
-            onPressed: () => context.go(Yollar.receteDetay(widget.receteId)),
+            onPressed: () => context.go(widget.konum.detay(widget.receteId)),
             child: const Text(Metinler.receteyeDon),
           ),
         ),
@@ -81,7 +85,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
     return Scaffold(
       appBar: AppBar(
         leading: UstSayfaGeriButonu(
-          ustYol: Yollar.receteDetay(widget.receteId),
+          ustYol: widget.konum.detay(widget.receteId),
         ),
         title: const EkranBasligi(Metinler.fotografBaslik),
         titleSpacing: IcerikAlani.baslikBoslugu(context),
@@ -313,7 +317,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
     if (gezgin.canPop()) {
       gezgin.pop();
     } else {
-      context.go(Yollar.receteDetay(widget.receteId));
+      context.go(widget.konum.detay(widget.receteId));
     }
   }
 

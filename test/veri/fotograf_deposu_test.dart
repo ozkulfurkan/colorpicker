@@ -203,6 +203,34 @@ void main() {
         );
       });
 
+      test(
+          'anaFotolariIzle: reçete → ana fotoğraf kimliği, Foto L*a*b* ve '
+          'düzeltme; ana değişince güncellenir', () async {
+        expect(await depo.anaFotolariIzle().first, isEmpty);
+        final f1 = await depo.ekle(_girdi(r1, lab: const Lab(40, 1, -20)));
+        final f2 = await depo.ekle(
+            _girdi(r1, lab: const Lab(60, -5, 10), duzeltme: _referansli));
+        final f3 = await depo.ekle(_girdi(r2, lab: const Lab(30, 2, 3)));
+        expect(await depo.anaFotolariIzle().first, {
+          r1: AnaFotoOzeti(
+              fotografId: f1.id,
+              fotoLab: const Lab(40, 1, -20),
+              duzeltme: const Duzeltmesiz()),
+          r2: AnaFotoOzeti(
+              fotografId: f3.id,
+              fotoLab: const Lab(30, 2, 3),
+              duzeltme: const Duzeltmesiz()),
+        });
+        await depo.anaYap(f2.id);
+        expect(
+          (await depo.anaFotolariIzle().first)[r1],
+          AnaFotoOzeti(
+              fotografId: f2.id,
+              fotoLab: const Lab(60, -5, 10),
+              duzeltme: _referansli),
+        );
+      });
+
       test('ikinci fotoğraf ana olmaz; anaYap ile ana olur', () async {
         final f1 = await depo.ekle(_girdi(r1));
         final f2 = await depo.ekle(_girdi(r1));

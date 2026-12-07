@@ -11,7 +11,10 @@ import 'package:renk_recetesi/core/theme/olculer.dart';
 /// Yerel veri çoğunlukla hemen geldiği için gösterge ancak [gecikme]
 /// sonra görünür; öncesinde alan boştur (bir kare yanıp sönmez, UI-104).
 class Yukleniyor extends StatefulWidget {
-  const Yukleniyor({super.key});
+  const Yukleniyor({super.key, this.metin = Metinler.yukleniyor});
+
+  /// Göstergenin altındaki yazı (Reçete önerisi: "Hesaplanıyor…").
+  final String metin;
 
   /// Göstergenin görünmeden önce beklediği süre.
   static const Duration gecikme = Duration(milliseconds: 300);
@@ -56,7 +59,7 @@ class _YukleniyorState extends State<Yukleniyor> {
             const ExcludeSemantics(child: CircularProgressIndicator()),
             const SizedBox(height: Bosluk.b4),
             Text(
-              Metinler.yukleniyor,
+              widget.metin,
               textAlign: TextAlign.center,
               style: tema.textTheme.bodyLarge?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,

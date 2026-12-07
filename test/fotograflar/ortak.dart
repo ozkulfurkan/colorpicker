@@ -12,8 +12,10 @@ import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/router/yonlendirici.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_alani.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
+import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
 import '../yardimcilar/bellek_baz_malzeme_deposu.dart';
@@ -26,9 +28,11 @@ import '../yardimcilar/test_uygulamasi.dart';
 final tpr = ornekBazMalzeme(kod: 'TPR', ad: 'TPR');
 
 class Depolar {
-  Depolar()
-      : pigmentler = BellekPigmentDeposu(),
-        bazlar = BellekBazMalzemeDeposu([tpr]) {
+  Depolar({
+    List<Pigment> pigmentListesi = const [],
+    List<BazMalzeme> ekBazlar = const [],
+  })  : pigmentler = BellekPigmentDeposu(pigmentListesi),
+        bazlar = BellekBazMalzemeDeposu([tpr, ...ekBazlar]) {
     receteler = BellekReceteDeposu(pigmentler: pigmentler, bazlar: bazlar);
     fotograflar = BellekFotografDeposu(receteler: receteler);
   }
@@ -43,15 +47,28 @@ class Depolar {
     String kod = 'R001',
     String renkAdi = 'Lacivert Mat',
     RenkAilesi renkAilesi = RenkAilesi.mavi,
+    List<String> pigmentIdleri = const [],
+    String? bazMalzemeId,
+
+    /// Verilirse [pigmentIdleri] yerine: pigment kimliği → phr.
+    Map<String, double>? kalemler,
   }) async {
     final d = await receteler.ekle(
       ReceteGirdisi(
         kod: kod,
         renkAdi: renkAdi,
         renkAilesi: renkAilesi,
-        bazMalzemeId: tpr.id,
+        bazMalzemeId: bazMalzemeId ?? tpr.id,
         durum: ReceteDurumu.deneme,
-        kalemler: const [],
+        kalemler: kalemler != null
+            ? [
+                for (final MapEntry(key: p, value: phr) in kalemler.entries)
+                  ReceteKalemGirdisi(pigmentId: p, oranPhr: phr),
+              ]
+            : [
+                for (final p in pigmentIdleri)
+                  ReceteKalemGirdisi(pigmentId: p, oranPhr: 1),
+              ],
       ),
     );
     return d.recete.id;

@@ -61,7 +61,7 @@ void main() {
     await _sekmeyeGec(tester, Metinler.renkBul);
     expect(tester.takeException(), isNull);
 
-    final bulucu = find.text(Metinler.renkBulBosAciklama);
+    final bulucu = find.text(Metinler.fotografliReceteYokAciklama);
     expect(bulucu, findsOneWidget);
     final aciklama = tester.widget<Text>(bulucu);
     expect(aciklama.maxLines, isNull);
@@ -123,7 +123,7 @@ void main() {
     const sekmeler = [
       (Metinler.receteler, Metinler.recetelerBosBaslik),
       (Metinler.pigmentler, Metinler.pigmentlerBosBaslik),
-      (Metinler.renkBul, Metinler.renkBulBosBaslik),
+      (Metinler.renkBul, Metinler.fotografliReceteYokBaslik),
     ];
     for (final (sekme, baslik) in sekmeler) {
       await _sekmeyeGec(tester, sekme);

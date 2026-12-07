@@ -13,6 +13,8 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_formu_ekrani.d
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
+import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
+import 'package:renk_recetesi/features/oneri/recete_onerisi_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/arsiv_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_formu_ekrani.dart';
 import 'package:renk_recetesi/features/pigmentler/pigmentler_ekrani.dart';
@@ -20,7 +22,11 @@ import 'package:renk_recetesi/features/receteler/recete_arsiv_ekrani.dart';
 import 'package:renk_recetesi/features/receteler/recete_detay_ekrani.dart';
 import 'package:renk_recetesi/features/receteler/recete_formu_ekrani.dart';
 import 'package:renk_recetesi/features/receteler/receteler_ekrani.dart';
+import 'package:renk_recetesi/features/renk_bul/lab_giris_ekrani.dart';
 import 'package:renk_recetesi/features/renk_bul/renk_bul_ekrani.dart';
+import 'package:renk_recetesi/features/renk_bul/renk_bul_fotograf_ekrani.dart';
+import 'package:renk_recetesi/features/renk_bul/renk_bul_saglayicilari.dart';
+import 'package:renk_recetesi/features/renk_bul/renk_bul_sonuc_ekrani.dart';
 
 /// Uygulamanın yönlendiricisi. Her sekme kendi gezinme yığınını korur
 /// (`StatefulShellRoute.indexedStack`). Açılış sekmesi: Reçeteler.
@@ -61,39 +67,7 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                     onExit: _formdanCikis,
                     builder: (context, state) => const ReceteFormuEkrani(),
                   ),
-                  GoRoute(
-                    path: ':id',
-                    builder: (context, state) => ReceteDetayEkrani(
-                      id: state.pathParameters['id']!,
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: 'duzenle',
-                        parentNavigatorKey: kokAnahtar,
-                        onExit: _formdanCikis,
-                        builder: (context, state) => ReceteFormuEkrani(
-                          id: state.pathParameters['id'],
-                        ),
-                      ),
-                      // Fotoğraf sihirbazı: fotoğraf yalnız bellekte gelir;
-                      // yoksa ekran detaya döner (TASARIM 10).
-                      GoRoute(
-                        path: 'fotograf-ekle',
-                        parentNavigatorKey: kokAnahtar,
-                        onExit: _formdanCikis,
-                        builder: (context, state) => FotografEkleEkrani(
-                          receteId: state.pathParameters['id']!,
-                        ),
-                      ),
-                      GoRoute(
-                        path: 'fotograflar/:fotoId',
-                        builder: (context, state) => FotografDetayEkrani(
-                          receteId: state.pathParameters['id']!,
-                          fotografId: state.pathParameters['fotoId']!,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _receteDetayYolu(ReceteKonumu.receteler, kokAnahtar),
                 ],
               ),
             ],
@@ -132,6 +106,67 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Yollar.renkBul,
                 builder: (context, state) => const RenkBulEkrani(),
+                routes: [
+                  GoRoute(
+                    path: 'lab',
+                    builder: (context, state) => const LabGirisEkrani(),
+                  ),
+                  // Fotoğraf yalnız bellekte gelir; yoksa başlangıca
+                  // (TASARIM 11: web'de doğrudan adres / yenileme).
+                  GoRoute(
+                    path: 'fotograf',
+                    parentNavigatorKey: kokAnahtar,
+                    redirect: (context, state) =>
+                        ref.read(renkBulFotografiProvider) == null
+                            ? Yollar.renkBul
+                            : null,
+                    builder: (context, state) => const RenkBulFotografEkrani(),
+                  ),
+                  // Hedef (son arama) yalnız bellekte; yoksa başlangıca.
+                  // Bu yönlendirme bütün alt yollarda da çalışır (öneri,
+                  // önerili form, kaynak detayı; G-501). Reçete detayı ve
+                  // öneri sonuçların altında: Renk bul sekmesi seçili
+                  // kalır, geri sonuçlara döner (TASARIM 11, UI-2).
+                  GoRoute(
+                    path: 'sonuc',
+                    redirect: (context, state) =>
+                        ref.read(sonAramaProvider) == null
+                            ? Yollar.renkBul
+                            : null,
+                    builder: (context, state) => const RenkBulSonucEkrani(),
+                    routes: [
+                      _receteDetayYolu(ReceteKonumu.renkBul, kokAnahtar),
+                      // Reçete önerisi: hedef ve baz yalnız bellekte; yoksa
+                      // başlangıca (TASARIM 12). Kaynak reçete detayı öneri
+                      // altında (geri öneriye); önerili form kök gezginde.
+                      GoRoute(
+                        path: 'oneri',
+                        redirect: (context, state) =>
+                            ref.read(sonAramaProvider) == null ||
+                                    ref.read(oneriSecimiProvider) == null
+                                ? Yollar.renkBul
+                                : null,
+                        builder: (context, state) =>
+                            const ReceteOnerisiEkrani(),
+                        routes: [
+                          GoRoute(
+                            path: 'kaydet',
+                            parentNavigatorKey: kokAnahtar,
+                            onExit: _formdanCikis,
+                            redirect: (context, state) =>
+                                ref.read(oneriFormuProvider) == null
+                                    ? Yollar.renkBulOneri
+                                    : null,
+                            builder: (context, state) => ReceteFormuEkrani(
+                              oneri: ref.read(oneriFormuProvider),
+                            ),
+                          ),
+                          _receteDetayYolu(ReceteKonumu.oneri, kokAnahtar),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -173,6 +208,53 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
   ref.onDispose(yonlendirici.dispose);
   return yonlendirici;
 });
+
+/// Reçete detayı ve alt sayfaları; [konum]'un sekmesinde (Reçeteler ya da
+/// Renk bul sonuçları). Düzenleme formu ve fotoğraf sihirbazı kök
+/// gezgindedir (alt menü yok); fotoğraf detayı sekmenin dalındadır.
+GoRoute _receteDetayYolu(
+  ReceteKonumu konum,
+  GlobalKey<NavigatorState> kokAnahtar,
+) {
+  final ad = konum == ReceteKonumu.receteler ? ':id' : 'recete/:id';
+  return GoRoute(
+    path: ad,
+    builder: (context, state) => ReceteDetayEkrani(
+      id: state.pathParameters['id']!,
+      konum: konum,
+    ),
+    routes: [
+      GoRoute(
+        path: 'duzenle',
+        parentNavigatorKey: kokAnahtar,
+        onExit: _formdanCikis,
+        builder: (context, state) => ReceteFormuEkrani(
+          id: state.pathParameters['id'],
+          konum: konum,
+        ),
+      ),
+      // Fotoğraf sihirbazı: fotoğraf yalnız bellekte gelir; yoksa ekran
+      // detaya döner (TASARIM 10).
+      GoRoute(
+        path: 'fotograf-ekle',
+        parentNavigatorKey: kokAnahtar,
+        onExit: _formdanCikis,
+        builder: (context, state) => FotografEkleEkrani(
+          receteId: state.pathParameters['id']!,
+          konum: konum,
+        ),
+      ),
+      GoRoute(
+        path: 'fotograflar/:fotoId',
+        builder: (context, state) => FotografDetayEkrani(
+          receteId: state.pathParameters['id']!,
+          fotografId: state.pathParameters['fotoId']!,
+          konum: konum,
+        ),
+      ),
+    ],
+  );
+}
 
 /// Form yollarının `onExit`'i: açık form kaydedilmemiş değişikliği sorar.
 FutureOr<bool> _formdanCikis(BuildContext context, GoRouterState state) =>

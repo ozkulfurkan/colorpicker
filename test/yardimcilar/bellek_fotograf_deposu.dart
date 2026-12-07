@@ -113,6 +113,37 @@ class BellekFotografDeposu implements FotografDeposu {
       });
 
   @override
+  Stream<Map<String, AnaFotoOzeti>> anaFotolariIzle() => _izle(() => {
+        for (final MapEntry(key: receteId, value: fotoId) in _ana.entries)
+          if (_fotograflar[fotoId] case final f? when !f.arsivlendi)
+            receteId: AnaFotoOzeti(
+              fotografId: f.id,
+              fotoLab: f.fotoLab,
+              duzeltme: f.duzeltme,
+            ),
+      });
+
+  /// Test: fotoğrafın kayıtlı düzeltme bilgisini bozuk [ham] metinle
+  /// değiştirir (Drift'teki bozuk JSON satırının karşılığı; B-503).
+  void duzeltmeyiBoz(String fotografId, String ham) {
+    final f = _fotograflar[fotografId]!;
+    _fotograflar[fotografId] = Fotograf(
+      id: f.id,
+      receteId: f.receteId,
+      cekimTarihi: f.cekimTarihi,
+      bolge: f.bolge,
+      duzeltme: DuzeltmeBilgisi.cozVeyaOkunamadi(ham),
+      hamOrtalama: f.hamOrtalama,
+      fotoLab: f.fotoLab,
+      ana: f.ana,
+      arsivlendi: f.arsivlendi,
+      olusturmaZamani: f.olusturmaZamani,
+      guncellemeZamani: f.guncellemeZamani,
+    );
+    _degisti.add(null);
+  }
+
+  @override
   Stream<Fotograf?> tekIzle(String fotografId) => _izle(() {
         final f = _fotograflar[fotografId];
         return f == null ? null : _guncel(f);

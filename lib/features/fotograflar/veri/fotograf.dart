@@ -273,6 +273,36 @@ final class Fotograf {
   bool get duzeltmesiz => duzeltme is Duzeltmesiz;
 }
 
+/// Bir reçetenin ana fotoğrafının karşılaştırma için gereken alanları
+/// (K4 Renk bul): Foto L\*a\*b\* ve düzeltme bilgisi. Baytlar ve bölge yok.
+/// Bozuk düzeltme bilgisi [DuzeltmeOkunamadi] olarak gelir (B-503).
+final class AnaFotoOzeti {
+  const AnaFotoOzeti({
+    required this.fotografId,
+    required this.fotoLab,
+    required this.duzeltme,
+  });
+
+  final String fotografId;
+
+  /// Foto L\*a\*b\* (yaklaşık); cihaz ölçümü değildir (B2).
+  final Lab fotoLab;
+  final DuzeltmeBilgisi duzeltme;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AnaFotoOzeti &&
+      other.fotografId == fotografId &&
+      other.fotoLab == fotoLab &&
+      other.duzeltme == duzeltme;
+
+  @override
+  int get hashCode => Object.hash(fotografId, fotoLab, duzeltme);
+
+  @override
+  String toString() => 'AnaFotoOzeti($fotografId, $fotoLab, $duzeltme)';
+}
+
 /// Yeni fotoğraf girdisi (fotoğraf ekleme sihirbazının sonucu).
 final class FotografGirdisi {
   const FotografGirdisi({

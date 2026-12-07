@@ -436,6 +436,18 @@ void main() {
       final harita = await depo.anaFotoLablariniIzle().first;
       expect(harita[receteId], const Lab(30, 1, -10));
     });
+    test('K4: anaFotolariIzle bozuk düzeltmeyi "okunamadı" verir, düşmez',
+        () async {
+      // Bozuk satırı ana yap (doğrudan SQL; depo arşivsiz olanı kabul eder).
+      await depo.anaYap('bozuk');
+      final harita = await depo.anaFotolariIzle().first;
+      expect(harita[receteId]!.fotografId, 'bozuk');
+      expect(harita[receteId]!.duzeltme, const DuzeltmeOkunamadi('{"v":2}'));
+      expect(harita[receteId]!.fotoLab, const Lab(50, 0, 0));
+      await depo.anaYap(iyiId);
+      expect((await depo.anaFotolariIzle().first)[receteId]!.duzeltme,
+          const Duzeltmesiz());
+    });
   });
 
   group('K2½: IN sorgusu parçalama (Drift, > 500 kalem)', () {

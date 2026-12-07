@@ -103,6 +103,35 @@ class DriftFotografDeposu implements FotografDeposu {
   }
 
   @override
+  Stream<Map<String, AnaFotoOzeti>> anaFotolariIzle() {
+    final sorgu = _db.selectOnly(_r).join([
+      innerJoin(_f, _f.id.equalsExp(_r.anaFotografId), useColumns: false),
+    ])
+      ..addColumns([
+        _r.id,
+        _f.id,
+        _f.fotoL,
+        _f.fotoA,
+        _f.fotoB,
+        _f.duzeltmeBilgisi,
+      ])
+      ..where(_f.arsivlendi.equals(false));
+    return sorgu.watch().map((satirlar) => {
+          for (final s in satirlar)
+            s.read(_r.id)!: AnaFotoOzeti(
+              fotografId: s.read(_f.id)!,
+              fotoLab: Lab(
+                s.read(_f.fotoL)!,
+                s.read(_f.fotoA)!,
+                s.read(_f.fotoB)!,
+              ),
+              duzeltme:
+                  _duzeltmeCoz(s.read(_f.id)!, s.read(_f.duzeltmeBilgisi)!),
+            ),
+        });
+  }
+
+  @override
   Stream<Fotograf?> tekIzle(String fotografId) =>
       _sorgu(fotografId: fotografId).watch().map(
             (satirlar) => satirlar.isEmpty ? null : _modele(satirlar.single),

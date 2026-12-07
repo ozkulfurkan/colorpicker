@@ -3,7 +3,7 @@
 Bu dosyanın sahibi grafikerdir. Yazılımcı tema kodunu (`lib/core/theme/`) bu belgeden **birebir** üretir.
 Burada yazmayan bir değer gerekiyorsa uydurma; grafikerden iste, önce bu belgeye eklensin.
 
-Sürüm: 4 (K3 – fotoğraf ve Foto L\*a\*b\* ekranları eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
+Sürüm: 6 (K4½ – Reçete öner ekranları eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
 
 ## İlkeler
 
@@ -340,7 +340,7 @@ Her sekme kendi gezinme yığınını korur (`StatefulShellRoute.indexedStack`).
 | --- | --- | --- | --- | --- |
 | Reçeteler | Reçeteler | `receipt_long` (`Icons.receipt_long_outlined`) | Henüz reçete yok | Eklediğiniz reçeteler burada listelenecek. |
 | Pigmentler | Pigmentler | `palette` (`Icons.palette_outlined`) | Henüz pigment yok | Eklediğiniz pigmentler burada listelenecek. |
-| Renk bul | Renk bul | `colorize` (`Icons.colorize_outlined`) | Renk bul | Fotoğraf ya da L\*a\*b\* değeriyle en yakın reçeteleri bulabileceksiniz. |
+| Renk bul | Renk bul | `colorize` (`Icons.colorize_outlined`) | Renk bul | Fotoğraf ya da L\*a\*b\* değeriyle en yakın reçeteleri bulabileceksiniz. (K4'te kalktı, bkz. 11.1) |
 
 Özellik gelince Reçeteler boş durumu: açıklama "İlk reçetenizi eklemek için “Yeni reçete”ye dokunun." olur; Pigmentler için "İlk pigmentinizi eklemek için “Yeni pigment”e dokunun." (FAB metni "Yeni pigment", ikon `add`).
 
@@ -1855,12 +1855,671 @@ dosya okunamadı `broken_image_outlined`; bulunamadı `search_off`.
 - Otomatik zemin bulma, otomatik numune bulma.
 - Cihaz L\*a\*b\* girişi veya gösterimi (Faz 1); fotoğraf paylaşma/dışa aktarma (K5 CSV dışında).
 - Arşivlenen fotoğraflar listesi (10.8 kabul edilse bile).
-- "Renk bul"daki fotoğraf akışı (K4; Adım 1–3 orada yeniden kullanılacak, kaydetmeden).
+- "Renk bul"daki fotoğraf akışı (K4; Adım 1–2 orada yeniden kullanılır, kaydetmeden — bölüm 11).
+
+## 11. Renk bul (K4)
+
+Bölüm 7, 9 ve 10'un kalıbı izlenir (SnackBar, 1,3× yazı, geniş ekran 640 px, `IcerikAlani`). Dart kodu yok.
+Kapsam KARARLAR "K4 Renk bul kapsamı"dır: hedef renk fotoğraftan (K3 sihirbazının Bölge + Zemin adımları, **kaydedilmez**) ya da elle L\*a\*b\* ile alınır;
+arşivsiz reçetelerin **ana fotoğrafının** Foto L\*a\*b\*'i ile ΔE2000 hesaplanır, en yakın 10 gösterilir. `cihaz_*` hiçbir yerde kullanılmaz ve gösterilmez.
+Yeniden kullanılan bileşenler: `IcerikAlani`, `RenkKutucugu`, `BosDurum`, `HataDurumu`, `Yukleniyor`, `KaydetCubugu`, `UstSayfaGeriButonu`, `bilgiGoster`, `TekGezinme.push`,
+10.2 kaynak seçimi alt sayfası, 10.3–10.5 sihirbaz çerçevesi ve adımları.
+
+| Ekran | Yol (go_router) | Gezgin | Ana iş | Ana eylem |
+| --- | --- | --- | --- | --- |
+| Renk bul başlangıç | `/renk-bul` | Sekme dalı (alt menü görünür) | Hedef rengi nasıl vereceğini seçmek | İki seçenek kartı (FilledButton yok) |
+| L\*a\*b\* gir | `/renk-bul/lab` | Sekme dalı | Üç değeri yazmak | `FilledButton` "Renk bul" (`KaydetCubugu` biçimi) |
+| Fotoğraftan (2 adım) | `/renk-bul/fotograf` | Kök (alt menü yok) | Fotoğraftan hedef rengi ölçmek | `FilledButton` "Devam" → son adımda "Renk bul" |
+| Sonuçlar | `/renk-bul/sonuc` | Sekme dalı | En yakın reçeteleri görmek | (yok; satıra dokunulur) · AppBar "Yeni arama" |
+| Reçete detay (Renk bul içinden) | ör. `/renk-bul/recete/:id` | Sekme dalı | Reçeteyi okumak | 9.6 / 10.1 ile aynı ekran |
+
+- Yeni `Yollar`: `renkBulLab`, `renkBulFotograf`, `renkBulSonuc` (+ detay yolu). Sabit yollar `:id`'li yoldan **önce** tanımlanır.
+- `/renk-bul/fotograf` ve `/renk-bul/sonuc` adresleri doğrudan açılırsa (web, yenileme) bellekte fotoğraf/hedef yoktur → sessizce `go('/renk-bul')`.
+- Sonuçtan reçete detayı **Renk bul sekmesinde** açılır: alt menüde Renk bul seçili kalır, geri sonuç listesine döner. Aynı detay ekranı kullanılır;
+  yol yapısı (iç içe yol, fotoğraf detayının hangi dalda açılacağı) yazılımcının seçimidir, şart bu iki davranıştır.
+
+**Temel kararlar (grafiker, 2026-12-06):**
+
+1. **Başlangıç ekranının tek işi kaynak seçmek:** iki eşit seçenek kartı, "Fotoğraftan" ve "L\*a\*b\* gir". İkisi de birer sonraki ekran açar; `FilledButton` yoktur
+   (iki eşit yoldan biri vurgulanmaz).
+2. **Fotoğraf akışı 2 adımdır:** 10.4 Numune bölgesi → 10.5 Zemin. K3'teki Adım 3 (sonuç ve kaydet) yerine **Sonuçlar ekranı** gelir; hiçbir şey kaydedilmez.
+   Son adımın `FilledButton`'ı "Renk bul"dur. "Referans yok" doğrudan (düzeltmesiz) sonuçlara geçer.
+3. **Tek sonuç ekranı:** iki giriş yolu da aynı Sonuçlar ekranına çıkar. Üstte hedef renk, sonra "yaklaşık" uyarısı, sonra en çok 10 satır.
+4. **ΔE yanında sade bir yakınlık sözcüğü** (11.4). Renk ya da ikonla değil, yazıyla.
+5. **Son arama uygulama açıkken saklanır, kaydedilmez** (11.5): yalnız bellekte; "Yeni arama" ya da yeni arama yapılınca değişir, uygulama kapanınca silinir.
+6. **Sonuç listesi canlıdır:** hedef sabit kalır, sıralama depo değişince (reçete arşivlendi, yeni ana fotoğraf vb.) yeniden hesaplanır. Yeniden sıralamada animasyon yok.
+
+### 11.1 Başlangıç — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ Renk bul                                  │  AppBar (Ayarlar butonu yok, 8.1)
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ ┌──┐ Son arama                          > │  yalnız bellekte hedef varsa (11.5)
+│ └──┘ L* 42,1 · a* 3,2 · b* −28,0          │  ≥ 72 px, altında 1 px ayırıcı
+│ ↕ 16                                      │
+│ Aradığınız rengi nasıl vereceksiniz?      │  titleMedium, header
+│ ↕ 12                                      │
+│ ┌────────────────────────────────────────┐ │
+│ │ 📷  Fotoğraftan                       > │ │  SecenekKarti, ≥ 72 px
+│ │     Numunenin fotoğrafını çekin ya da │ │
+│ │     seçin; rengi fotoğraftan ölçün.   │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 12                                      │
+│ ┌────────────────────────────────────────┐ │
+│ │ ⌗   L*a*b* gir                        > │ │  SecenekKarti, ≥ 72 px
+│ │     Bildiğiniz L*a*b* değerini yazın.  │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 16                                      │
+│ Arşivdeki 24 fotoğraflı reçeteyle         │  bodySmall onSurfaceVariant
+│ karşılaştırılır. Sonuç yaklaşıktır.       │
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- **Seçenek kartı** (`SecenekKarti`, yeni küçük bileşen): `Card` (`surfaceContainerLow`, köşe 12, `elevation: 0`) içinde `ListTile`;
+  en az 72 px, iç boşluk 16; `leading` ikon 24 px `onSurfaceVariant`; başlık `titleMedium`; açıklama `bodySmall` `onSurfaceVariant` (en çok 3 satır, kesilmez);
+  `trailing` `chevron_right` 24 px. Tüm kart dokunulabilir (M3 dalga). İkonlar: Fotoğraftan `Icons.photo_camera_outlined`, L\*a\*b\* gir `Icons.pin_outlined`.
+- **Fotoğraftan:** iOS'ta 10.2'deki kaynak alt sayfası (Kamera ile çek / Galeriden seç), web'de doğrudan dosya seçici. İptal → hiçbir şey olmaz.
+  Hazırlanırken (EXIF yönü, küçültme; 10.2) kartın `chevron_right`'ı yerine 20 px `CircularProgressIndicator` gelir, iki kart da pasif,
+  `Semantics(label: 'Fotoğraf hazırlanıyor')`. Hazır olunca sihirbaz `push` ile (kök gezgin) açılır. Hatalar 10.9'daki SnackBar'larla aynı (bu ekranda kalınır).
+- **L\*a\*b\* gir:** `TekGezinme.push('/renk-bul/lab')`.
+- **Bilgi satırı:** `n` = karşılaştırılabilir reçete sayısı (arşivsiz, ana fotoğrafı ve Foto L\*a\*b\*'i var, düzeltme bilgisi okunabilir). `renkBulKarsilastirmaSayisi(n)`.
+- **Boş durum (karşılaştırılabilir reçete yok):** seçenek kartları **gösterilmez** (sonuç çıkmayacak arama başlatılmasın). `BosDurum`,
+  ikon `Icons.colorize_outlined`, başlık "Fotoğraflı reçete yok", açıklama "Renk bulmak için önce reçetelerinize fotoğraf ekleyin.",
+  `OutlinedButton` "Reçetelere git" → `go('/receteler')`. Hiç reçete olmaması da bu duruma girer (ayrı metin yok).
+- Yükleniyor / hata: `Yukleniyor`, `HataDurumu(tekrarDene: …)` (sayım okunamazsa).
+- 5.3'teki iskelet boş durumu (`renkBulBosBaslik` / `renkBulBosAciklama`) bu ekranla **kalkar**.
+
+### 11.2 L\*a\*b\* gir — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← L*a*b* gir                              │  AppBar, geri
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ Aradığınız rengin değerlerini yazın.      │  bodyLarge onSurfaceVariant
+│ ↕ 16                                      │
+│ [ L*                                  ]   │  TextFormField, tam genişlik
+│   0 ile 100 arası                         │  helperText
+│ ↕ 12                                      │
+│ [ a*                                  ]   │
+│   −128 ile 127 arası                      │
+│ ↕ 12                                      │
+│ [ b*                                  ]   │
+│   −128 ile 127 arası                      │
+│ ↕ 16                                      │
+│ ┌──┐ Önizleme                             │  48 px RenkKutucugu + bodyLarge
+│ └──┘ Ekranda yaklaşık gösterilir.         │  bodySmall; yalnız üç değer geçerliyse
+│ ↕ 16                                      │
+│ Fotoğraftan çıkan değerlerle karşılaştı-  │  bodySmall onSurfaceVariant
+│ rılır; sonuç yaklaşıktır.                 │
+├──────────────────────────────────────────┤
+│                       [ Renk bul ]        │  KaydetCubugu biçimi, FilledButton
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- Üç alan **alt alta**, tam genişlik (yan yana değil: 320 px ve 2,0× yazıda sığsın). Etiketler `labelText` "L\*", "a\*", "b\*"; `helperText` aralıklar.
+- Klavye: `TextInputType.numberWithOptions(decimal: true, signed: true)` (iOS'ta eksi tuşlu klavye). Kabul: rakam, virgül, nokta, "-" ve "−" (U+2212), baştaki "+" yok sayılır.
+  Virgül ve nokta ondalık ayırıcı; binlik ayırıcı yok. En çok **2 ondalık**. Baştaki/sondaki boşluk kırpılır.
+- `TextInputAction.next` (L\* → a\* → b\*), b\*'de `done` = "Renk bul". L\* alanı **otomatik odaklı** (ekranın tek işi yazmak; 9.6'daki "otomatik odak yok" kuralının istisnası).
+- **Doğrulama** 7'deki gibi: "Renk bul"a basınca; sonra yazdıkça. Hatalı ilk alana odak. Hata metinleri (alan başına, `errorText`):
+
+| Durum | Metin | Sabit |
+| --- | --- | --- |
+| Boş | L\* değerini girin. (a\*, b\* için aynı kalıp) | `labDegerGirin(ad)` |
+| Sayı değil | Geçerli bir sayı girin. Örn. 42,5 | `labSayiGecersiz` |
+| L\* aralık dışı | L\* 0 ile 100 arasında olmalı. | `labLAralik` |
+| a\*/b\* aralık dışı | a\* −128 ile 127 arasında olmalı. (b\* aynı kalıp) | `labAbAralik(ad)` |
+| 2'den çok ondalık | En çok 2 ondalık basamak girin. | `labOndalik` |
+
+  Sınırlar dahildir (0 ve 100, −128 ve 127 geçerli; KARARLAR B12).
+- **Önizleme:** üç değer de geçerliyse 48 px kutucuk (L\*a\*b\* → sRGB, D65, kanal başına 0–255 kırpma). Değer sRGB dışındaysa (kırpma gerektiyse)
+  alt satır "Bu renk ekranda tam gösterilemiyor." (`labEkrandaGosterilemez`), değilse "Ekranda yaklaşık gösterilir." (`labOnizlemeNotu`). Geçersizken önizleme satırı gizli.
+- "Renk bul" her zaman etkindir (pasif buton yerine hata metni). Geçerliyse hedef belleğe yazılır ve `go('/renk-bul/sonuc')` (form yığından çıkar; sonuçtan geri → başlangıç).
+- Girilen değer **kaydedilmez**, hiçbir tabloya yazılmaz. Çıkışta onay diyaloğu **yok** (kaybolan yalnız üç sayı).
+
+### 11.3 Fotoğraftan — sihirbaz (10.3–10.5'in yeniden kullanımı)
+
+- Çerçeve 10.3, Adım 1 = 10.4, Adım 2 = 10.5; metin, eşik, uyarı, hata, erişilebilirlik ve "Düğmelerle taşı" **aynen**. Farklar yalnız şunlar:
+
+| Öğe | K3 (fotoğraf ekle) | K4 (renk bul) |
+| --- | --- | --- |
+| AppBar başlığı | Fotoğraf ekle | Fotoğraftan renk bul (`fotograftanRenkBul`) |
+| Adım sayacı | Adım n / 3 | Adım n / 2 |
+| Adım 2 `FilledButton` | Devam | Renk bul |
+| "Referans yok" | Adım 3'e geçer | Doğrudan sonuçlara geçer (düzeltmesiz) |
+| Adım 3 | Sonuç ve kaydet | **Yok**; yerine Sonuçlar ekranı (11.4) |
+| Adım 1'de geri | `OnayDiyalogu` | Onaysız çıkış (hiçbir şey kaydedilmeyecekti) |
+| Kayıt | `fotograf` satırı + dosya | **Hiçbir şey yazılmaz** |
+
+- Adım 2'de "Renk bul": 10.5'teki zemin kontrolü (`tekReferansKur`) aynen; hata varsa adım geçmez. Geçerse düzeltilmiş Foto L\*a\*b\* hesaplanır,
+  hedef (değer + düzeltme yöntemi) belleğe yazılır, sihirbaz kapanır ve `go('/renk-bul/sonuc')`. Fotoğraf baytları bellekten **silinir** (sonuçta fotoğraf gösterilmez).
+- Hesap sürerken `FilledButton` 4.6'daki buton içi bekleme, `Semantics(label: 'Hesaplanıyor')`.
+
+### 11.4 Sonuçlar — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← Sonuçlar                [↺ Yeni arama] │  AppBar; TextButton.icon (8.1 biçimi)
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ Aradığınız renk                           │  titleMedium, header
+│ ↕ 8                                       │
+│ ┌────────────────────────────────────────┐ │
+│ │            (hedef renk)                │ │  RenkKutucugu, tam genişlik × 96
+│ └────────────────────────────────────────┘ │
+│ ↕ 8                                       │
+│ Fotoğraftan · Foto L*a*b* (yaklaşık)      │  bodySmall onSurfaceVariant (kaynak)
+│ L* 42,1 · a* 3,2 · b* −28,0               │  bodyLarge, tabularFigures
+│ Beyaz zemine göre düzeltildi              │  bodySmall (yalnız fotoğraftan)
+│ ↕ 16                                      │
+│ ┌ ⓘ Sonuçlar yaklaşıktır. ───────────────┐ │  Card surfaceContainerLow
+│ │   Fotoğraftan hesaplanan değerler      │ │
+│ │   karşılaştırılır; cihaz ölçümünün     │ │
+│ │   yerini tutmaz.                       │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 24                                      │
+│ En yakın 10 reçete                        │  titleMedium, header
+│ ↕ 8                                       │
+│ ┌──┐ Lacivert Mat                 ΔE 1,4 │  SonucSatiri, ≥ 88 px
+│ └──┘ R014 · TPR                    Yakın │
+│      Şu an yapılabilir                    │
+│ ─────────────────────────────────────── │
+│ ┌──┐ Gece Mavisi                  ΔE 3,8 │
+│ └──┘ R022 · PVC Mikrolayt    Fark edilir │
+│      Pigment eksik · Düzeltme farklı      │
+│ ─────────────────────────────────────── │
+│ …                                         │
+│ ↕ 16                                      │
+│ 3 reçetenin fotoğrafı olmadığı için       │  bodySmall onSurfaceVariant
+│ karşılaştırılmadı.                        │  (yalnız n > 0)
+│ 1 reçetenin düzeltme bilgisi okunamadığı  │  (yalnız m > 0)
+│ için karşılaştırılmadı.                   │
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- Gövde tek `ListView` (hedef bölümü, uyarı, başlık, satırlar ve alt bilgi birlikte kayar), yatay kenar 16. FAB ve `FilledButton` yok.
+- **AppBar:** başlık "Sonuçlar"; geri oku → `/renk-bul` (hedef **silinmez**, 11.5). `actions`: `TextButton.icon(Icons.restart_alt, 'Yeni arama')`,
+  8.1'deki Ayarlar butonunun biçimiyle (ikon `onSurfaceVariant`, metin `onSurface`, ≥ 48 × 48) → hedef silinir, `go('/renk-bul')`. Onay yok.
+- **Hedef bölümü:**
+  - Kutu: `RenkKutucugu` detay biçimi, **96 px** (ana iş liste; büyük yüzey gerekmez). Dolgu hedef L\*a\*b\* → sRGB (kırpmalı).
+    Elle girilen değer sRGB dışındaysa kutunun altına `bodySmall` "Bu renk ekranda tam gösterilemiyor." eklenir.
+  - Kaynak satırı: fotoğraftan → "Fotoğraftan · Foto L\*a\*b\* (yaklaşık)"; elle → "Girdiğiniz L\*a\*b\*".
+  - Değer satırı 10.1 biçimi ("L\* 42,1 · a\* 3,2 · b\* −28,0", 1 ondalık, "−" U+2212). Elle girilen değer de 1 ondalıkla gösterilir (hesap girilen tam değerle).
+  - Düzeltme satırı yalnız fotoğraftan: 10.6 etiketleri ("Beyaz zemine göre düzeltildi" / "Gri zemine göre düzeltildi" / "Düzeltmesiz").
+    Düzeltmesizse ikinci satır: "Zemin referansı kullanılmadı; sonuçlar daha az güvenilir." (`hedefDuzeltmesizUyari`).
+- **"Yaklaşık" uyarısı** (her sonuç ekranında, kapatılamaz): `Card` `surfaceContainerLow`, köşe 12, iç boşluk 16; solda `Icons.info_outline` 24 px `onSurfaceVariant`;
+  başlık `titleSmall` "Sonuçlar yaklaşıktır.", gövde `bodyLarge` "Fotoğraftan hesaplanan değerler karşılaştırılır; cihaz ölçümünün yerini tutmaz." `Semantics(container: true)`.
+- **Başlık:** "En yakın <n> reçete" (n = gösterilen satır, ≤ 10). En yakın sonuç bile "Uzak" ise (ΔE ≥ 5,0) başlığın altında `bodyLarge` `onSurfaceVariant`
+  "Arşivde bu renge yakın bir reçete yok. En yakınlar aşağıda." (`yakinReceteYok`).
+- **Sıra:** ΔE2000 artan; eşitse koda göre artan. En çok 10; daha az karşılaştırılabilir reçete varsa hepsi.
+
+**Sonuç satırı — `SonucSatiri`:**
+
+- `leading`: `RenkKutucugu` liste boyu 48 × 48, dolgu = reçetenin **ana fotoğrafının** düzeltilmiş Foto L\*a\*b\* rengi (renk ailesi rengi değil).
+- Başlık: `renk_adi`, `titleMedium`, en çok 2 satır, sonra `…`.
+- 2. satır: "<kod> · <baz adı>" `bodySmall` `onSurfaceVariant`, tek satır, `…`.
+- 3. satır (`bodySmall` `onSurfaceVariant`): yapılabilirlik ve gerekirse düzeltme notu, " · " ile:
+  - yapılabilir → "Şu an yapılabilir"; eksik stok/arşivli pigment → "Pigment eksik"; kalemi yok → "Pigment yok" (B5, 9.2 ile aynı kurallar).
+    Renk Bul'da bu satır olumlu durumu da yazar (9.2'den farkı): burada asıl soru "şimdi üretebilir miyim".
+  - **Düzeltme farklı:** hedef ile reçetenin ana fotoğrafı farklı düzeltme durumundaysa (biri `yok`, diğeri `beyaz_zemin`/`gri_zemin`/eski `referans`) → " · Düzeltme farklı".
+    Elle girilen hedef **düzeltilmiş** sayılır: reçetenin fotoğrafı düzeltmesizse not çıkar.
+- `trailing` (sağa yaslı, `tabularFigures`): üstte `titleSmall` "ΔE 1,4" (ΔE2000, **1 ondalık**, virgül), altında `bodySmall` `onSurfaceVariant` yakınlık sözcüğü.
+  **`chevron_right` yok** (dar ekranda ΔE sütununa yer kalsın); satırın tamamı dokunulabilir, ipucu ekran okuyucuda "Aç".
+- En az 88 px, iç boşluk 16 yatay / 12 dikey; ayırıcı 1 px, indent 76. Renk kullanılmaz: yakınlık, eksiklik ve düzeltme notu metindir.
+- Dokununca reçete detayı (Renk bul sekmesinde, `TekGezinme.push`). Detay 9.6 / 10.1'in aynısıdır.
+- **Dar ekran / büyük yazı:** ekran 360 px'ten darsa **ya da** yazı ölçeği ≥ 1,5× ise ΔE bloğu sağ sütundan çıkar, başlığın altına tek satır olarak iner:
+  "ΔE 1,4 · Yakın" (`titleSmall`). Böylece 320 px ve 2,0× yazıda başlık sıkışmaz.
+
+**Yakınlık sözcüğü (ΔE2000 bantları):** bant, **ekranda gösterilen 1 ondalıklı** değerden seçilir (yazılan sayı ile sözcük hiç çelişmesin).
+
+| Gösterilen ΔE | Sözcük | Sabit |
+| --- | --- | --- |
+| 0,0 – 0,9 | Çok yakın | `yakinlikCokYakin` |
+| 1,0 – 1,9 | Yakın | `yakinlikYakin` |
+| 2,0 – 4,9 | Fark edilir | `yakinlikFarkEdilir` |
+| 5,0 ve üstü | Uzak | `yakinlikUzak` |
+
+  Gerekçe: ΔE ≈ 1 eğitimli gözün ancak seçtiği fark; şartname hedefi ΔE ≤ 2 ("Yakın" bandının üst sınırı); 2–5 yan yana bakınca görülen fark; 5 üstü başka renk sayılır.
+  Değerler fotoğraftan geldiği için sözcükler de yaklaşıktır (üstteki uyarı kartı bunu söyler). Bantlar gerçek fotoğraflarla gerekirse güncellenir.
+
+- **Alt bilgi** (listenin sonunda, `bodySmall` `onSurfaceVariant`, her biri yalnız sayı > 0 ise):
+  - "<n> reçetenin fotoğrafı olmadığı için karşılaştırılmadı." (`fotografsizKarsilastirilmadi(n)`) — arşivsiz, ana fotoğrafı yok ya da ana fotoğrafın Foto L\*a\*b\*'i boş.
+  - "<m> reçetenin düzeltme bilgisi okunamadığı için karşılaştırılmadı." (`duzeltmeOkunamadiKarsilastirilmadi(m)`) — B-503 satırları.
+  - Arşivli reçeteler sayılmaz ve anılmaz.
+- **Boş durum (sonuç yok):** hedef var ama karşılaştırılabilir reçete kalmadıysa (ör. arama sonrası arşivlendi): hedef bölümü ve uyarı kartı yine görünür;
+  altında üstten 32 px `BosDurum` `search_off`, "Sonuç yok", "Karşılaştırılabilecek fotoğraflı reçete kalmadı.", `OutlinedButton` "Yeni arama". Alt bilgi satırları yine gösterilir.
+- Yükleniyor: hedef bölümü hemen görünür, liste yerinde `Yukleniyor`. Hata: liste yerinde `HataDurumu(tekrarDene: …)`.
+
+### 11.5 Son aramanın saklanması — karar
+
+- Hedef (L\*a\*b\* + kaynak + düzeltme yöntemi) **yalnız bellekte**, uygulama açık kaldıkça tutulur (Riverpod sağlayıcısı, `keepAlive`). Diske, veritabanına, adres çubuğuna yazılmaz.
+  Fotoğraf saklanmaz; yalnız hesaplanmış değer kalır.
+- Sekme değiştirip dönünce Sonuçlar ekranı aynen durur (`StatefulShellRoute` yığını). Reçete detayından geri → aynı sonuçlar.
+- Sonuçlardan geri oku ya da Renk bul sekmesine yeniden dokunma başlangıca döner; hedef **silinmez**, başlangıçta en üstte **"Son arama"** satırı çıkar:
+  48 px hedef kutucuğu + `titleMedium` "Son arama" + `bodySmall` değer satırı + `chevron_right`, ≥ 72 px → `go('/renk-bul/sonuc')`.
+- Hedef yalnız şunlarla değişir: "Yeni arama" (silinir), yeni bir arama (üzerine yazılır), uygulamanın kapanması / web sayfasının yenilenmesi (silinir).
+- Liste hedef sabitken canlıdır (temel karar 6); "Son arama"dan dönülünce güncel arşive göre sıralanır.
+
+### 11.6 Erişilebilirlik, 320 px / 2,0× yazı, klavye
+
+- Dokunma alanları: seçenek kartı ≥ 72; "Son arama" satırı ≥ 72; L\*a\*b\* alanları ≥ 52; `FilledButton` 48; "Yeni arama" ≥ 48 × 48; sonuç satırı ≥ 88; sihirbaz 10.10'daki gibi.
+- **320 px ve 2,0× yazı** (bu bölümde hedef 2,0×; 1,3× zaten geçer): hiçbir metin kesilmez (sonuç başlığı 2 satır + `…` hariç), yatay kaydırma yok.
+  Seçenek kartlarında açıklama satırları artar; L\*a\*b\* alanları zaten alt alta; "Renk bul" çubuğu yazıyla büyür;
+  sonuç satırında ΔE alt satıra iner (11.4); AppBar'da "Yeni arama" metni kesilmez — sığmazsa başlık "Sonuçlar" `…` ile kısalır, buton değil.
+  Hedef değer satırı iki satıra bölünebilir. Gövde her ekranda kaydırılır (sabit yükseklik yok; sihirbazın 240 px fotoğraf alanı 10.3'teki gibi).
+- **Klavye (web):** Tab sırası görünüm sırasıdır. Başlangıç: "Son arama" → Fotoğraftan → L\*a\*b\* gir; Enter/Boşluk açar.
+  L\*a\*b\*: L\* → a\* → b\* → "Renk bul"; b\*'de Enter = "Renk bul". Sonuçlar: geri → "Yeni arama" → satırlar sırayla; Enter açar. Odak çerçevesi 2 px `primary`.
+  Sihirbaz: 10.10 (ok tuşları, Enter = son adımda "Renk bul").
+- Ekran değişince odak platform varsayılanıyla yeni sayfanın ilk öğesinden başlar (elle odak isteği yok; iOS'ta çift duyuru yapar). L\*a\*b\* ekranında L\* alanı otomatik odaklanır.
+
+| Öğe | Etiket / davranış |
+| --- | --- |
+| Seçenek kartı | `button`, "<başlık>. <açıklama>", ipucu "Aç"; hazırlanırken "Fotoğraf hazırlanıyor", `enabled: false` |
+| Son arama satırı | `button`, "Son arama, <fotoLabEtiketi ya da girilen değer etiketi>", ipucu "Aç" |
+| L\*a\*b\* alanları | `labelText` okunur ("L yıldız"), aralık yardım metni ve hata alanla birlikte okunur; "−" "eksi" okunur |
+| Önizleme | "Önizleme, <L yıldız …>" |
+| Hedef bölümü | `MergeSemantics`: "Aradığınız renk. <kaynak>. L yıldız 42,1; a yıldız 3,2; b yıldız eksi 28,0. <düzeltme etiketi>" |
+| Yaklaşık uyarısı | `container`, başlık + gövde |
+| Sonuç satırı | `button`, "<sıra>. <renk adı>, <kod>, <baz>, delta E <1,4>, <yakınlık>, <şu an yapılabilir / pigment eksik / pigment yok>[, düzeltme farklı]", ipucu "Aç"; kutucuk etiketi satıra katılmaz |
+| "En yakın n reçete", "Aradığınız renk" | `header: true` |
+| Liste canlı değişince | Duyuru yok (her depo değişikliğinde okunmasın) |
+| Yeni arama | Görünen metin yeterli |
+
+### 11.7 Yeni metinler (`Metinler`)
+
+**Yeniden kullanılanlar:** `renkBul`, `devam`, `referansYok`, `fotoLabBaslik`, `fotoLabDeger`, `fotoLabEtiketi`, `beyazZemineGoreDuzeltildi`, `griZemineGoreDuzeltildi`,
+`referansKartiylaDuzeltildi`, `duzeltmesiz`, `kameraIleCek`, `galeridenSec`, `fotografHazirlaniyor`, `adim(n, toplam)`, 10.4/10.5 adım metinleri ve 10.9 hata metinleri, `sonucYok`.
+**Kalkan:** `renkBulBosBaslik`, `renkBulBosAciklama` (5.3 iskelet boş durumu).
+
+| Sabit | Metin |
+| --- | --- |
+| `renkBulSoru` | Aradığınız rengi nasıl vereceksiniz? |
+| `fotograftan` / `fotograftanAciklama` | Fotoğraftan / Numunenin fotoğrafını çekin ya da seçin; rengi fotoğraftan ölçün. |
+| `labGir` / `labGirAciklama` | L\*a\*b\* gir / Bildiğiniz L\*a\*b\* değerini yazın. |
+| `renkBulKarsilastirmaSayisi(n)` | Arşivdeki n fotoğraflı reçeteyle karşılaştırılır. Sonuç yaklaşıktır. |
+| `fotografliReceteYokBaslik` / `fotografliReceteYokAciklama` | Fotoğraflı reçete yok / Renk bulmak için önce reçetelerinize fotoğraf ekleyin. |
+| `recetelereGit` | Reçetelere git |
+| `sonArama` | Son arama |
+| `labGirTalimat` | Aradığınız rengin değerlerini yazın. |
+| `labL` / `labA` / `labB` | L\* / a\* / b\* |
+| `labLAraligi` / `labAbAraligi` | 0 ile 100 arası / −128 ile 127 arası |
+| `labDegerGirin(ad)` | <ad> değerini girin. |
+| `labSayiGecersiz` | Geçerli bir sayı girin. Örn. 42,5 |
+| `labLAralik` | L\* 0 ile 100 arasında olmalı. |
+| `labAbAralik(ad)` | <ad> −128 ile 127 arasında olmalı. |
+| `labOndalik` | En çok 2 ondalık basamak girin. |
+| `onizleme` / `labOnizlemeNotu` | Önizleme / Ekranda yaklaşık gösterilir. |
+| `labEkrandaGosterilemez` | Bu renk ekranda tam gösterilemiyor. |
+| `labKarsilastirmaNotu` | Fotoğraftan çıkan değerlerle karşılaştırılır; sonuç yaklaşıktır. |
+| `renkBulButon` | Renk bul |
+| `hesaplaniyor` | Hesaplanıyor |
+| `fotograftanRenkBul` | Fotoğraftan renk bul |
+| `sonuclar` | Sonuçlar |
+| `yeniArama` | Yeni arama |
+| `aradiginizRenk` | Aradığınız renk |
+| `kaynakFotograf` | Fotoğraftan · Foto L\*a\*b\* (yaklaşık) |
+| `kaynakElle` | Girdiğiniz L\*a\*b\* |
+| `hedefDuzeltmesizUyari` | Zemin referansı kullanılmadı; sonuçlar daha az güvenilir. |
+| `yaklasikBaslik` / `yaklasikGovde` | Sonuçlar yaklaşıktır. / Fotoğraftan hesaplanan değerler karşılaştırılır; cihaz ölçümünün yerini tutmaz. |
+| `enYakinReceteler(n)` | En yakın n reçete |
+| `yakinReceteYok` | Arşivde bu renge yakın bir reçete yok. En yakınlar aşağıda. |
+| `deltaE(d)` | ΔE <d> (1 ondalık, virgül) |
+| `deltaEEtiketi(d)` | delta E <d> (ekran okuyucu) |
+| `yakinlikCokYakin` / `yakinlikYakin` / `yakinlikFarkEdilir` / `yakinlikUzak` | Çok yakın / Yakın / Fark edilir / Uzak |
+| `suAnYapilabilir` / `pigmentEksik` / `pigmentYok` | Şu an yapılabilir / Pigment eksik / Pigment yok |
+| `duzeltmeFarkli` | Düzeltme farklı |
+| `fotografsizKarsilastirilmadi(n)` | n reçetenin fotoğrafı olmadığı için karşılaştırılmadı. |
+| `duzeltmeOkunamadiKarsilastirilmadi(n)` | n reçetenin düzeltme bilgisi okunamadığı için karşılaştırılmadı. |
+| `sonucKalmadi` | Karşılaştırılabilecek fotoğraflı reçete kalmadı. |
+| `sonucSatiriEtiketi(…)` | <sıra>. <renk adı>, <kod>, <baz>, delta E <d>, <yakınlık>, <yapılabilirlik>[, düzeltme farklı] |
+| `sonAramaEtiketi(…)` | Son arama, <değer etiketi> |
+
+(`suAnYapilabilir` ve `pigmentEksik` 9.x'te farklı adla varsa onlar kullanılır; yeni sabit açılmaz.)
+
+İkonlar (Flutter `Icons`): fotoğraftan `photo_camera_outlined`; L\*a\*b\* gir `pin_outlined`; yeni arama `restart_alt`; uyarı kartı `info_outline`;
+boş durum `colorize_outlined` / `search_off`; satır sonu `chevron_right` (yalnız seçenek kartı ve "Son arama").
+
+### 11.8 Kapsam dışı (K4'te yapılmaz)
+
+- Hedef ya da sonucun kaydedilmesi, arama geçmişi (son aramadan fazlası), sonuç paylaşma/dışa aktarma.
+- Cihaz L\*a\*b\* (`cihaz_*`) ile karşılaştırma ya da gösterim; ölçüm cihazı bağlantısı (Faz 1).
+- Reçete önerme/hesaplama (pigment karışımı tahmini) — K4½'de bölüm 12 ile gelir; hedefe göre gram hesabı (Faz 1+).
+- Baz malzeme, renk ailesi, "yapılabilir" filtresi veya sıralama seçeneği; 10'dan fazla sonuç; sayfalama.
+- Arşivli reçeteler ya da ana olmayan fotoğraflarla karşılaştırma; bir reçetenin birden çok fotoğrafının ortalaması.
+- ΔE formülü/ağırlık seçimi (kL, kC, kH sabit 1), ΔE eşiği ayarı.
+- Fotoğraf akışında yakınlaştırma, birden çok bölge, renk seçici (eyedropper) ile hedef seçme; hex/RGB girişi.
+- Hedef rengi yeni reçete olarak kaydetme ("bu renkten reçete oluştur") — K4½'de yalnız öneri üzerinden (12.4).
+
+## 12. Reçete öner (K4½)
+
+Bölüm 9, 10 ve 11'in kalıbı izlenir (SnackBar, 1,3× / 2,0× yazı, geniş ekran 640 px, `IcerikAlani`, `TekGezinme.push`). Dart kodu yok.
+Yöntem KARARLAR "K4½ – Deneysel reçete önerisi (yöntem)"dır: hedef renk + **baz malzeme** → aynı bazda, arşivsiz, ana fotoğrafı **düzeltilmiş**
+reçetelerden en yakın k komşu → negatif olmayan, toplamı 1 olan ağırlıklar → önerilen phr = ağırlıklı phr toplamı. Bu bölüm yalnız ekranları tanımlar;
+hesap, eşikler ve güven kuralı motorun (yazılımcı + backend tester) işidir. `cihaz_*` hiçbir yerde kullanılmaz ve gösterilmez.
+Yeniden kullanılan bileşenler: `RenkKutucugu`, `BosDurum`, `HataDurumu`, `Yukleniyor`, `KaydetCubugu`, `UstSayfaGeriButonu`, `bilgiGoster`, 11.4 yakınlık sözcüğü,
+11.4 "yaklaşık" uyarı kartı biçimi, 9.5 reçete formu.
+
+| Ekran | Yol (go_router) | Gezgin | Ana iş | Ana eylem |
+| --- | --- | --- | --- | --- |
+| Baz seçimi | Alt sayfa (yol yok), Sonuçlar ekranının üstünde | — | Hangi bazda öneri isteneceğini seçmek | (yok; satıra dokunulur) |
+| Reçete önerisi | `/renk-bul/sonuc/oneri` | Sekme dalı (alt menü görünür) | Önerilen reçeteyi okumak | `FilledButton` "Reçete olarak kaydet" (`KaydetCubugu` biçimi) |
+| Reçete formu (önerili) | 9.5'in yeni reçete formu, öneriyle dolu | Kök (alt menü yok) | Kod ve renk adını yazıp kaydetmek | `FilledButton` "Kaydet" |
+
+- Yeni `Yollar` sabiti: `renkBulOneri = '/renk-bul/sonuc/oneri'`. Seçilen baz, hedefle birlikte **bellekte** tutulur (11.5 ile aynı sağlayıcı ailesi); adres çubuğuna yazılmaz.
+  `/renk-bul/sonuc/oneri` doğrudan açılırsa (web, yenileme) bellekte hedef/baz yoktur → sessizce `go('/renk-bul')`.
+- Öneri ekranından kaynak reçete detayı Renk bul sekmesinde açılır (11'deki detay yolu); geri öneriye döner.
+
+**Temel kararlar (grafiker, 2026-12-06):**
+
+1. **Giriş yalnız Sonuçlar ekranından.** Öneri bir hedef renk ister; hedef zaten Renk bul'da alınıyor. Başlangıç ekranına (11.1) **eklenmez**:
+   onun tek işi kaynak seçmek, üçüncü bir yol karışıklık yaratır. "Son arama" satırı Sonuçlar'a döndüğü için öneriye ikinci kez ulaşmak da kolaydır.
+2. **Sonuçlar ekranındaki eylem ikincildir** (`OutlinedButton.icon`): Sonuçlar'ın ana işi listeyi okumak kalır; sayfada yine `FilledButton` yoktur.
+3. **Baz seçimi ayrı ekran değil, alt sayfadır.** Tek seçim, dokununca öneri açılır; onay butonu yok. Uygun baz tek olsa bile alt sayfa gösterilir
+   (TPR ile PVC'nin karışmaması için baz bilerek seçilsin).
+4. **Öneri ekranı tek okumalık özettir:** önce uyarı, sonra renk karşılaştırması, sonra pigmentler, en son kaynaklar. Tek ana eylem "Reçete olarak kaydet".
+5. **Öneri ekranında hiçbir şey düzenlenmez.** Ağırlık, k ya da phr değiştirilmez; değişiklik **formda**, kaydetmeden önce yapılır (KARARLAR: "kaydetmeden önce değiştirebilir").
+6. **Öneri canlı değildir:** ekran açılınca bir kez hesaplanır, okurken sayılar değişmez. Ekrandan çıkıp yeniden girince yeniden hesaplanır.
+   Stok/arşiv notları da o anki duruma göredir; kaydederken form kendi doğrulamasını yine yapar (9.5.3).
+7. **Arşivli pigment forma aktarılmaz** (form zaten reddeder, B5). Öneride görünür, açıkça "aktarılmaz" denir ve notlara yazılır (12.3).
+8. **Renk yok:** güven, dış değer, stok ve arşiv durumu metinle anlatılır; arayüzde renk yalnız iki renk kutusunda ve kaynakların kutucuklarında.
+
+### 12.1 Giriş — Sonuçlar ekranına eklenen eylem (11.4'ün üzerine)
+
+```
+│ Aradığınız renk                           │  titleMedium, header
+│ ┌────────────────────────────────────────┐ │
+│ │            (hedef renk)                │ │  RenkKutucugu × 96
+│ └────────────────────────────────────────┘ │
+│ Fotoğraftan · Foto L*a*b* (yaklaşık)      │
+│ L* 42,1 · a* 3,2 · b* −28,0               │
+│ Beyaz zemine göre düzeltildi              │
+│ ↕ 12                                      │
+│ [🧪 Bu renge reçete öner              ]   │  OutlinedButton.icon, tam genişlik, 48
+│ Arşivdeki reçetelerden deneysel bir       │  bodySmall onSurfaceVariant
+│ başlangıç reçetesi hesaplar.              │
+│ ↕ 16                                      │
+│ ┌ ⓘ Sonuçlar yaklaşıktır. ───────────────┐ │  (11.4'teki gibi)
+```
+
+- Konum: hedef bölümünün hemen altı, "yaklaşık" uyarı kartından önce (eylem hedefe aittir, listeye değil).
+- `OutlinedButton.icon(Icons.science_outlined, 'Bu renge reçete öner')`, tam genişlik, yükseklik 48; altında 4 px ile açıklama (`oneriGirisAciklama`).
+- Dokununca baz seçimi alt sayfası (12.2) açılır.
+- **Gizlenir:** Sonuçlar boş durumundayken (11.4 "Sonuç yok") — karşılaştırılabilir fotoğraflı reçete hiç yoksa öneri de yapılamaz. Diğer her durumda görünür;
+  hiçbir baz uygun değilse bunu alt sayfa söyler (buton pasif yapılmaz; neden görülsün).
+
+### 12.2 Baz seçimi — alt sayfa
+
+```
+┌──────────────────────────────────────────┐
+│               ───                         │
+│ Hangi baz malzeme için?                   │  titleMedium, header
+│ Öneri yalnız aynı bazdaki fotoğraflı      │  bodySmall onSurfaceVariant
+│ reçetelerden hesaplanır.                  │
+│ ↕ 8                                       │
+│ PVC Mikrolayt                           > │  ListTile, ≥ 64 px
+│ 14 fotoğraflı reçete                      │  subtitle bodySmall
+│ TPR                                     > │
+│ 9 fotoğraflı reçete                       │
+│ PVC Airblow                               │  pasif (enabled: false)
+│ 1 fotoğraflı reçete · en az 2 gerekir     │
+│ TPU                                       │  pasif
+│ Fotoğraflı reçete yok · en az 2 gerekir   │
+│ ↕ 16 + SafeArea                           │
+└──────────────────────────────────────────┘
+```
+
+- `showModalBottomSheet`, `isScrollControlled: true`, `showDragHandle: true`, en çok ekran yüksekliğinin %85'i, köşe 16 (9.5.2'deki alt sayfa ile aynı).
+- Öğeler: **etkin (arşivsiz) baz malzemeler**, koda göre (formdaki sıra, 9.5.1). Arşivli baz listelenmez.
+- Sayı `n` = o bazdaki, arşivsiz, ana fotoğrafı olan, ana fotoğrafının Foto L\*a\*b\*'i dolu ve **düzeltilmiş** (beyaz/gri zemin, eski `referans`) reçeteler.
+  Düzeltmesiz ya da düzeltme bilgisi okunamayan ana fotoğraflar sayılmaz (yöntem kararı). Kalemi olmayan reçete de sayılmaz (pigment katkısı yok).
+- `n ≥ 2` → etkin; başlık baz adı (`bodyLarge`), alt yazı "<n> fotoğraflı reçete", `trailing` `chevron_right`. Dokununca alt sayfa kapanır,
+  baz belleğe yazılır, `TekGezinme.push('/renk-bul/sonuc/oneri')`.
+- `n < 2` → `enabled: false`, `trailing` yok; alt yazı "1 fotoğraflı reçete · en az 2 gerekir" ya da "Fotoğraflı reçete yok · en az 2 gerekir". Satır yine görünür (neden seçilemediği okunsun).
+- **Hiçbir baz uygun değilse** başlık açıklamasının altına 8 px ile `bodyLarge` `onSurfaceVariant`:
+  "Öneri için bir bazda en az 2 fotoğraflı reçete gerekir. Reçetelerinize fotoğraf ekledikçe öneri açılır." (`oneriHicBazUygunDegil`). Buton konmaz.
+- Etkin baz malzeme hiç yoksa `BosDurum` `palette_outlined`, "Baz malzeme yok", "Ayarlar > Baz malzemeler bölümünden baz malzeme ekleyin." Buton yok.
+- Sayım okunurken alt sayfa gövdesinde `Yukleniyor`; okunamazsa `HataDurumu(tekrarDene: …)`.
+
+### 12.3 Reçete önerisi — yerleşim taslağı
+
+```
+┌──────────────────────────────────────────┐
+│ ← Reçete önerisi                          │  AppBar, geri → Sonuçlar
+├──────────────────────────────────────────┤
+│ ↕ 16                                      │
+│ ┌ 🧪 Deneysel öneri. ────────────────────┐ │  Card surfaceContainerLow, kapatılamaz
+│ │   Laboratuvarda deneyip düzeltin.      │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 16                                      │
+│ PVC Mikrolayt için                        │  bodyLarge onSurfaceVariant
+│ ↕ 16                                      │
+│ ┌──────────────────┐ ┌──────────────────┐ │
+│ │   (hedef renk)   │ │ (tahmini renk)   │ │  iki RenkKutucugu, eşit genişlik × 96, ara 12
+│ └──────────────────┘ └──────────────────┘ │
+│ Aradığınız           Tahmini              │  bodySmall onSurfaceVariant, kutuların altında
+│ ↕ 16                                      │
+│ Tahmini fark: ΔE 1,8 · Yakın              │  titleMedium, tabularFigures
+│ ↕ 8                                       │
+│ Güven: Orta                               │  titleSmall
+│ Kaynak reçeteler bu renge biraz uzak;     │  bodyLarge onSurfaceVariant
+│ deneme sonucu farklı çıkabilir.           │
+│ ↕ 12                                      │
+│ ┌ ⓘ Dış değer ───────────────────────────┐ │  yalnız dış değerse
+│ │   Aradığınız renk, kaynak reçetelerin  │ │
+│ │   renk aralığının dışında. Öneri kaba  │ │
+│ │   bir başlangıçtır.                    │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 24                                      │
+│ Önerilen pigmentler                       │  titleMedium, header
+│ ↕ 8                                       │
+│ P003 · Ultramarin Mavi          1,312 phr │  kalem satırı (9.6 biçimi)
+│ ─────────────────────────────────────── │
+│ P011 · Titan Beyazı             2,45 phr  │
+│ Stokta yok                                │  bodySmall onSurfaceVariant
+│ ─────────────────────────────────────── │
+│ P007 · Kadmiyum Sarı            0,2 phr   │
+│ Arşivde · reçeteye aktarılmaz             │
+│ ─────────────────────────────────────── │
+│ Toplam pigment (3)              3,962 phr │  titleSmall
+│ ↕ 24                                      │
+│ Kaynak reçeteler                          │  titleMedium, header
+│ Öneri bu reçetelerin karışımıdır.         │  bodySmall onSurfaceVariant
+│ ↕ 8                                       │
+│ ┌──┐ Lacivert Mat                    %45 │  KaynakSatiri, ≥ 72 px
+│ └──┘ R014 · ΔE 2,3                        │
+│ ─────────────────────────────────────── │
+│ ┌──┐ Gece Mavisi                     %35 │
+│ └──┘ R022 · ΔE 3,1                        │
+│ ─────────────────────────────────────── │
+│ ┌──┐ Gök Mavisi                      %20 │
+│ └──┘ R031 · ΔE 4,0                        │
+│ ↕ 24                                      │
+├──────────────────────────────────────────┤
+│ [          Reçete olarak kaydet        ]  │  KaydetCubugu biçimi, FilledButton
+├──────────────────────────────────────────┤
+│ [Reçeteler] [Pigmentler] [Renk bul]       │
+└──────────────────────────────────────────┘
+```
+
+- Gövde tek `ListView`, yatay kenar 16; alt çubuk sabit (L\*a\*b\* gir ekranıyla aynı: `KaydetCubugu` biçimi alt menünün üstünde).
+- **Deneysel uyarı kartı** (her öneride, en üstte, kapatılamaz): 11.4'teki uyarı kartının biçimi; ikon `Icons.science_outlined` 24 px `onSurfaceVariant`;
+  başlık `titleSmall` "Deneysel öneri.", gövde `bodyLarge` "Laboratuvarda deneyip düzeltin." (`oneriDeneyselBaslik` / `oneriDeneyselGovde`). `Semantics(container: true)`.
+- **Baz satırı:** "<baz adı> için" — hangi baz için hesaplandığı unutulmasın. Baz değiştirmek için geri dönülür (bu ekranda baz seçici yok).
+- **Renk karşılaştırması:** `Row` içinde iki `Expanded` `RenkKutucugu` (detay biçimi, yükseklik 96, köşe 12, `outlineVariant` kenarlık), aralarında 12 px.
+  Sol = hedef (11.4'teki dolgu), sağ = tahmini renk (motorun tahmin ettiği Foto L\*a\*b\* → sRGB, kırpmalı). Her kutunun altında 8 px ile etiket:
+  "Aradığınız" / "Tahmini" (`bodySmall` `onSurfaceVariant`). Kutular **320 px'te de yan yana** kalır (her biri ≈ 138 px); yan yanalık karşılaştırmanın ta kendisidir.
+  L\*a\*b\* sayıları bu ekranda **gösterilmez** (hedef değerleri Sonuçlar'da var; tahmini değer notlara yazılır, 12.4) — ekran sade kalsın.
+- **Tahmini fark satırı:** "Tahmini fark: ΔE 1,8 · Yakın" — ΔE2000, 1 ondalık, bant **11.4'teki tabloyla aynı** (gösterilen değerden). `titleMedium`, `tabularFigures`.
+- **Güven** (`titleSmall` "Güven: <düzey>" + `bodyLarge` `onSurfaceVariant` açıklama). Düzey motordan gelir; ekran yalnız şu üç metni gösterir:
+
+| Düzey | Açıklama | Sabit |
+| --- | --- | --- |
+| İyi | Aradığınız renk, kaynak reçetelerin renkleri arasında ve onlara yakın. | `guvenIyi` / `guvenIyiAciklama` |
+| Orta | Kaynak reçeteler bu renge biraz uzak; deneme sonucu farklı çıkabilir. | `guvenOrta` / `guvenOrtaAciklama` |
+| Düşük | Kaynak reçeteler bu renge uzak; öneri yalnız kaba bir başlangıçtır. | `guvenDusuk` / `guvenDusukAciklama` |
+
+  Öneri (proje müdürü / motor kesinleştirir, KARARLAR'a yazılır): dış değer → her zaman **Düşük**; değilse tahmini ΔE ≤ 2,0 **ve** en yakın kaynağın ΔE'si ≤ 5,0 → **İyi**;
+  tahmini ΔE < 5,0 → **Orta**; diğer → **Düşük**. Hedef fotoğraftan **düzeltmesiz** geldiyse güven en çok **Orta** olur ve güven açıklamasının altına
+  `bodySmall` "Aradığınız renk zemine göre düzeltilmedi; öneri daha az güvenilir." (`oneriHedefDuzeltmesiz`) eklenir.
+- **Dış değer kartı** (yalnız motor "dış değer" derse; hedef komşuların kapsadığı alanın dışında): uyarı kartı biçimi, ikon `Icons.info_outline`,
+  başlık "Dış değer", gövde "Aradığınız renk, kaynak reçetelerin renk aralığının dışında. Öneri kaba bir başlangıçtır." (`disDegerBaslik` / `disDegerGovde`).
+  Renk yok; kartın varlığı ve metni yeterli.
+- **Önerilen pigmentler** — satırlar 9.6 detay kalem satırının biçimi (en az 56 px, aralarında 1 px ayırıcı), gram sütunu yok:
+  - Sol `bodyLarge` "<kod> · <ad>" (en çok 2 satır); gerekiyorsa altında `bodySmall` `onSurfaceVariant` not: "Stokta yok" ya da "Arşivde · reçeteye aktarılmaz".
+  - Sağ `bodyLarge` "<phr> phr", `tabularFigures`. phr **3 ondalığa yuvarlanır**, gereksiz sıfırsız ("1,312", "2,45") — form kuralıyla aynı (9.5.3, en çok 3 ondalık).
+    Yuvarlanınca 0 olan pigment listelenmez ve forma aktarılmaz.
+  - Sıra: phr büyükten küçüğe (en çok katkı yapan üstte); eşitse koda göre.
+  - Toplam satırı (9.6 biçimi): "Toplam pigment (<n>)" — "<toplam> phr" (yalnız listelenen pigmentler, arşivliler dahil; satırların yuvarlanmamış toplamı yuvarlanır).
+  - Arşivli pigment varsa listenin altına 8 px ile `bodySmall` `onSurfaceVariant`: "Arşivdeki pigmentler kaydederken reçeteye eklenmez; yerine başka pigment seçmeniz gerekebilir." (`oneriArsivliNot`).
+- **Kaynak reçeteler** — `KaynakSatiri` (yeni küçük bileşen, 11.4 `SonucSatiri`'nın sadeleşmiş hâli):
+  - `leading` 48 × 48 `RenkKutucugu`, dolgu = reçetenin ana fotoğrafının düzeltilmiş Foto L\*a\*b\* rengi.
+  - Başlık `renk_adi` `titleMedium` (en çok 2 satır, `…`); 2. satır `bodySmall` `onSurfaceVariant` "<kod> · ΔE <d>" (hedefe uzaklık, 1 ondalık).
+  - `trailing` `titleSmall` ağırlık yüzdesi, Türkçe biçim **"%45"** (yüzde işareti önde), tam sayıya yuvarlanır; 0 < ağırlık < %0,5 ise "< %1". Ağırlığı 0 olan komşu **gösterilmez**.
+    Yuvarlama nedeniyle toplam 99–101 olabilir; düzeltilmez (yanıltıcı ince ayar yapılmaz).
+  - Sıra: ağırlık büyükten küçüğe; eşitse koda göre. `chevron_right` yok (11.4 ile aynı gerekçe).
+  - En az 72 px, iç boşluk 16 yatay / 12 dikey; ayırıcı 1 px, indent 76. Dokununca reçete detayı (Renk bul sekmesinde, `TekGezinme.push`); geri öneriye döner, öneri yeniden hesaplanmaz.
+- **"Reçete olarak kaydet"** (`FilledButton`, tek ana eylem): 12.4'teki önerili formu kök gezginde açar (`TekGezinme.push`). Öneri ekranı arkada kalır.
+- **Yükleniyor:** hesap sürerken gövdede `Yukleniyor` (metin "Hesaplanıyor…", `hesaplaniyor`); alt çubuk gizli.
+- **Hata:** gövdede `HataDurumu(tekrarDene: …)`, açıklama "Öneri hesaplanamadı. Lütfen tekrar deneyin." (`oneriHesaplanamadi`); alt çubuk gizli.
+
+### 12.4 Reçete olarak kaydet — önerili form (9.5'in üzerine)
+
+Form 9.5'in **aynısıdır** (yeni reçete); farkları yalnız şunlar:
+
+| Alan | Önerili formda |
+| --- | --- |
+| AppBar başlığı | "Yeni reçete" (değişmez) |
+| Formun en üstü | `ArsivBilgiKutusu` biçiminde bilgi kutusu (ikon `Icons.science_outlined`): "Önerilen değerlerle dolduruldu. Kod ve renk adını girin; kaydetmeden önce oranları değiştirebilirsiniz." (`oneriFormBilgi`) |
+| Kod | **Boş**, otomatik odaklı (9.5 ile aynı) |
+| Renk adı | **Boş** |
+| Renk ailesi | **Boş** ("Seçin") — tahmin edilmez; kullanıcı seçer |
+| Baz malzeme | Öneride seçilen baz, dolu |
+| Durum | **Deneme**, seçili |
+| Pigmentler | Önerilen pigmentler, öneri ekranındaki sırayla ve 3 ondalıklı phr ile; **arşivli pigmentler hariç**. Stokta olmayan kalemde kartın normal "Stokta yok" notu |
+| Tarih | Bugün (9.5 ile aynı) |
+| Müşteri, Numune kalınlığı | Boş |
+| Notlar | Aşağıdaki kaynak metni, dolu |
+
+- **Notlar metni** (`oneriNotu(…)`), satır satır:
+  ```
+  Deneysel öneri (Renk bul, 06.12.2026).
+  Hedef: L* 42,1 · a* 3,2 · b* −28,0 (fotoğraftan, beyaz zemine göre düzeltildi)
+  Tahmini: L* 43,0 · a* 2,8 · b* −26,9 · ΔE 1,8 · Güven: Orta
+  Kaynaklar: R014 %45, R022 %35, R031 %20
+  Arşivli olduğu için eklenmedi: P007 0,2 phr
+  ```
+  Hedef kaynağı elle girildiyse "(elle girildi)". Son satır yalnız arşivli pigment varsa. Dış değerse 3. satırın sonuna " · Dış değer". Metin 2000 karakter sınırını aşmaz (en çok 10 kaynak).
+  Kullanıcı metni silebilir ya da değiştirebilir.
+- **Kaydedilmemiş değişiklik diyaloğu:** başlangıç durumu = önerili dolu hâl. Kullanıcı hiçbir şeyi değiştirmeden geri dönerse diyalog **çıkmaz** (öneri ekranı arkada duruyor, kayıp yok);
+  değiştirdiyse 9.5 / 7.4'teki diyalog.
+- **Kaydetme başarılı** → 9.5.4'ten farkı: yeni reçetenin detayı **Reçeteler sekmesinde** açılır (`go(receteDetay(id))`), SnackBar "<kod> eklendi.".
+  Renk bul sekmesinin yığını (Sonuçlar → öneri) yerinde kalır. Fotoğraf eklenmez (önerinin fotoğrafı yoktur; laboratuvar numunesi sonra 10'daki akışla eklenir).
+- Doğrulama, depo hataları ve bekleme hâli 9.5.3 / 9.5.4 ile aynı (ör. pigment bu arada arşivlendiyse `kalemArsivli` SnackBar'ı).
+
+### 12.5 Yetersiz veri — boş durum
+
+Seçilen bazda öneri hesaplanamıyorsa (alt sayfa açıkken uygun görünüp sonra reçete arşivlendi, fotoğrafı kaldırıldı; ya da motor geçerli bir karışım bulamadı):
+
+- Öneri ekranı gövdesinde, üstten 32 px `BosDurum`: ikon `Icons.science_outlined`, başlık "Öneri için yeterli veri yok" (`oneriYetersizBaslik`),
+  açıklama "<baz adı> bazında en az 2 fotoğraflı reçete gerekir. Bu bazdaki reçetelere zemin referanslı fotoğraf ekledikçe öneri yapılabilir." (`oneriYetersizAciklama(baz)`),
+  `OutlinedButton` "Sonuçlara dön" → `pop` (yığın yoksa `go('/renk-bul/sonuc')`).
+- Deneysel uyarı kartı, renk kutuları ve alt çubuk ("Reçete olarak kaydet") **gösterilmez** (kaydedilecek öneri yok).
+
+### 12.6 Erişilebilirlik, 320 px / 2,0× yazı, klavye
+
+- Dokunma alanları: "Bu renge reçete öner" 48 (tam genişlik); alt sayfa öğesi ≥ 64; kalem satırı ≥ 56; kaynak satırı ≥ 72; `FilledButton` 48; "Sonuçlara dön" 48.
+- **320 px ve 2,0× yazı:** hiçbir metin kesilmez (kaynak başlığı 2 satır + `…` hariç), yatay kaydırma yok.
+  - İki renk kutusu yan yana kalır; altlarındaki etiketler kutu genişliğinde satır kırar.
+  - "Tahmini fark: ΔE 1,8 · Yakın" iki satıra bölünebilir; güven açıklaması serbestçe akar.
+  - Kalem satırı ve kaynak satırı: ekran 360 px'ten darsa **ya da** yazı ≥ 1,5× ise sağ sütun (phr / yüzde) adın altına tek satır olarak iner
+    ("1,312 phr", "%45 · R014 · ΔE 2,3") — 11.4'teki kuralın aynısı.
+  - "Bu renge reçete öner" ve "Reçete olarak kaydet" yazıyla yükselir, metin kesilmez. AppBar başlığı "Reçete önerisi" gerekirse `…` ile kısalır.
+- **Klavye (web):** Tab sırası görünüm sırası. Öneri ekranı: geri → kaynak satırları → "Reçete olarak kaydet" (salt metinler odak almaz). Enter açar/kaydeder.
+  Alt sayfa: etkin öğeler sırayla, pasifler atlanır; Esc kapatır. Odak çerçevesi 2 px `primary`. Ekran açılınca odak platform varsayılanıdır (ilk öğe; elle odak isteği yok).
+- Sayılar `FontFeature.tabularFigures()` ile (phr, toplam, ΔE, yüzde).
+
+| Öğe | Etiket / davranış |
+| --- | --- |
+| Giriş butonu | Görünen metin + açıklama ipucu: "Bu renge reçete öner", ipucu "Deneysel başlangıç reçetesi hesaplar" |
+| Alt sayfa başlığı | `header` |
+| Baz öğesi (etkin) | `button`, "<baz>, <n> fotoğraflı reçete", ipucu "Öneri hesapla" |
+| Baz öğesi (pasif) | "<baz>, <n> fotoğraflı reçete, en az 2 gerekir", `enabled: false` |
+| Deneysel uyarı kartı | `container`, "Deneysel öneri. Laboratuvarda deneyip düzeltin." — ekran açılınca ilk okunan içerik (AppBar'dan sonra) |
+| Renk karşılaştırması | Tek `MergeSemantics`: "Aradığınız renk ve tahmini renk. Tahmini fark delta E 1,8, yakın." (kutuların ayrı etiketi yok) |
+| Güven | `MergeSemantics`: "Güven orta. <açıklama>" |
+| Dış değer kartı | `container`, başlık + gövde |
+| Kalem satırı | `MergeSemantics`: "<kod> <ad>, <phr> phr[, stokta yok / arşivde, reçeteye aktarılmaz]" |
+| Toplam satırı | "Toplam pigment, <n> pigment, <phr> phr" |
+| Kaynak satırı | `button`, "<renk adı>, <kod>, yüzde <45>, delta E <2,3>", ipucu "Aç" ("< %1" → "yüzde birden az") |
+| "Önerilen pigmentler", "Kaynak reçeteler" | `header: true` |
+| Önerili formdaki bilgi kutusu | `container`; form açılınca odak yine Kod alanında (9.5), bilgi kutusu odak almaz ama Kod'dan önce okunur |
+
+### 12.7 Yeni metinler (`Metinler`)
+
+**Yeniden kullanılanlar:** `yakinlikCokYakin` … `yakinlikUzak`, `deltaE(d)`, `deltaEEtiketi(d)`, `hesaplaniyor`, `stoktaYok` / arşiv notları (9.x adıyla), `toplamPigment(n)` (9.6),
+`receteEklendi(kod)` (9.5.4), 9.5 form metinlerinin tamamı.
+
+| Sabit | Metin |
+| --- | --- |
+| `buRengeReceteOner` | Bu renge reçete öner |
+| `oneriGirisAciklama` | Arşivdeki reçetelerden deneysel bir başlangıç reçetesi hesaplar. |
+| `oneriBazSoru` | Hangi baz malzeme için? |
+| `oneriBazAciklama` | Öneri yalnız aynı bazdaki fotoğraflı reçetelerden hesaplanır. |
+| `fotografliReceteSayisi(n)` | n fotoğraflı reçete (n = 0 → "Fotoğraflı reçete yok") |
+| `enAzIkiGerekir` | en az 2 gerekir |
+| `oneriHicBazUygunDegil` | Öneri için bir bazda en az 2 fotoğraflı reçete gerekir. Reçetelerinize fotoğraf ekledikçe öneri açılır. |
+| `bazMalzemeYokBaslik` / `bazMalzemeYokAciklama` | Baz malzeme yok / Ayarlar > Baz malzemeler bölümünden baz malzeme ekleyin. (8.x'te varsa o kullanılır) |
+| `receteOnerisi` | Reçete önerisi |
+| `oneriDeneyselBaslik` / `oneriDeneyselGovde` | Deneysel öneri. / Laboratuvarda deneyip düzeltin. |
+| `oneriBazIcin(baz)` | <baz> için |
+| `aradiginiz` / `tahmini` | Aradığınız / Tahmini |
+| `tahminiFark(d, yakinlik)` | Tahmini fark: ΔE <d> · <yakınlık> |
+| `guven(duzey)` | Güven: <düzey> |
+| `guvenIyi` / `guvenOrta` / `guvenDusuk` | İyi / Orta / Düşük |
+| `guvenIyiAciklama` | Aradığınız renk, kaynak reçetelerin renkleri arasında ve onlara yakın. |
+| `guvenOrtaAciklama` | Kaynak reçeteler bu renge biraz uzak; deneme sonucu farklı çıkabilir. |
+| `guvenDusukAciklama` | Kaynak reçeteler bu renge uzak; öneri yalnız kaba bir başlangıçtır. |
+| `oneriHedefDuzeltmesiz` | Aradığınız renk zemine göre düzeltilmedi; öneri daha az güvenilir. |
+| `disDegerBaslik` / `disDegerGovde` | Dış değer / Aradığınız renk, kaynak reçetelerin renk aralığının dışında. Öneri kaba bir başlangıçtır. |
+| `onerilenPigmentler` | Önerilen pigmentler |
+| `arsivdeAktarilmaz` | Arşivde · reçeteye aktarılmaz |
+| `oneriArsivliNot` | Arşivdeki pigmentler kaydederken reçeteye eklenmez; yerine başka pigment seçmeniz gerekebilir. |
+| `kaynakReceteler` / `kaynakRecetelerAciklama` | Kaynak reçeteler / Öneri bu reçetelerin karışımıdır. |
+| `yuzde(p)` | %<p> (p < 0,5 → "< %1") |
+| `receteOlarakKaydet` | Reçete olarak kaydet |
+| `oneriHesaplanamadi` | Öneri hesaplanamadı. Lütfen tekrar deneyin. |
+| `oneriYetersizBaslik` | Öneri için yeterli veri yok |
+| `oneriYetersizAciklama(baz)` | <baz> bazında en az 2 fotoğraflı reçete gerekir. Bu bazdaki reçetelere zemin referanslı fotoğraf ekledikçe öneri yapılabilir. |
+| `sonuclaraDon` | Sonuçlara dön |
+| `oneriFormBilgi` | Önerilen değerlerle dolduruldu. Kod ve renk adını girin; kaydetmeden önce oranları değiştirebilirsiniz. |
+| `oneriNotu(…)` | 12.4'teki beş satırlık kalıp ("Deneysel öneri (Renk bul, <tarih>)." …) |
+
+İkonlar (Flutter `Icons`): öneri girişi, deneysel kartı, form bilgi kutusu ve yetersiz veri `science_outlined`; dış değer `info_outline`; baz öğesi `chevron_right`.
+
+### 12.8 Kapsam dışı (K4½'de yapılmaz)
+
+- Öneri ekranında ağırlık, k (komşu sayısı), phr ya da kaynak reçete düzenleme / çıkarma; "başka öneri göster", birden çok öneri, kıyaslama.
+- Kubelka-Munk ya da başka fiziksel karışım modeli, kalibrasyon merdiveni, spektral veri, `cihaz_*` (Faz 1).
+- Önerinin ayrıca saklanması, öneri geçmişi, paylaşma/dışa aktarma (kaydedilen reçete ve notları yeterli).
+- Farklı bazlardan karışım; arşivli, düzeltmesiz ya da ana olmayan fotoğraflı reçetelerin kaynak olması.
+- Öneri ekranında gram hesabı (kaydettikten sonra reçete detayında yapılır, 9.6); stok düşme.
+- Renk ailesi ya da renk adı tahmini; arşivli pigment yerine otomatik pigment önerme.
+- Başlangıç ekranından (11.1) ya da Reçeteler sekmesinden öneri girişi.
+- Deneme sonucunu (laboratuvar numunesi) öneriyle otomatik karşılaştırma / düzeltme döngüsü (Faz 2+).
 
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği
 - [x] Bileşenler: renk kutucuğu, reçete satırı, pigment satırı, boş durum, hata durumu, yükleniyor durumu
-- [ ] Her ekranın metin tabanlı yerleşim taslağı — ana sayfa + alt menü, sekme boş durumları, pigment ekranları (bölüm 7) Ayarlar + baz malzeme ekranları (bölüm 8) ve reçete listesi/formu/detayı (bölüm 9) yapıldı; fotoğraf ekle ve fotoğraf detayı (bölüm 10) yapıldı; renk bul, içe/dışa aktar (K5) ekran geldikçe eklenecek
+- [ ] Her ekranın metin tabanlı yerleşim taslağı — ana sayfa + alt menü, sekme boş durumları, pigment ekranları (bölüm 7) Ayarlar + baz malzeme ekranları (bölüm 8) ve reçete listesi/formu/detayı (bölüm 9) yapıldı; fotoğraf ekle ve fotoğraf detayı (bölüm 10) ve renk bul (bölüm 11) ve reçete öner (bölüm 12) yapıldı; içe/dışa aktar (K5) ekran geldikçe eklenecek
 - [x] Uygulama simgesi (`assets/ikon/`)
 - [ ] Koyu tema (sonraki sürüm)
