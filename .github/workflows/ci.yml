@@ -266,6 +266,13 @@ jobs:
           case "$DB_URL" in *[[:space:]]*) sorun="içinde boşluk var" ;; esac
           [ "$(printf '%s' "$DB_URL" | tr -cd '@' | wc -c)" = "1" ] || sorun="'@' işareti bir kez geçmeli (parolada @ olmamalı)"
           case "$DB_URL" in *pooler.supabase.com*) ;; *) sorun="${sorun:-Session pooler satırı değil (adreste pooler.supabase.com yok)}" ;; esac
+          # Kullanıcı:parola kısmı yalnız URL için güvenli karakterlerden oluşmalı;
+          # aksi hâlde araç satırı yanlış böler ve hata mesajında parolanın bir
+          # parçasını yazabilir (2026-12-07 olayı). Bağlanmadan önce dur.
+          kimlik="${DB_URL#*://}"; kimlik="${kimlik%%@*}"
+          if printf '%s' "$kimlik" | grep -q '[^A-Za-z0-9._~%:-]'; then
+            sorun="parolada harf, rakam ve . _ ~ - dışında işaret var (ör. / + , #); parolayı yalnız harf ve rakamla yenileyin"
+          fi
           if [ -n "$sorun" ]; then
             echo "::error::SUPABASE_DB_URL biçimi hatalı: $sorun. docs/BULUT.md 9'a bakın."
             exit 1
