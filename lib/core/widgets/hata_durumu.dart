@@ -13,7 +13,8 @@ import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 /// bekleme göstergesi döner (TASARIM 4.6, buton içindeki bekleme; UI-105).
 /// Gösterge en az [enAzBekleme] kadar görünür; ekran yeniden yükleme
 /// sürdüğünü [yeniliyor] ile bildirirse o süre boyunca da görünür.
-/// Yeniden deneme yine başarısızsa buton eski hâline döner.
+/// Yeniden deneme yine başarısızsa buton eski hâline döner; buton türü
+/// hiç değişmez, klavye odağı butona geri verilir (UI-K7-01).
 class HataDurumu extends StatefulWidget {
   const HataDurumu({
     super.key,
@@ -42,12 +43,18 @@ class HataDurumu extends StatefulWidget {
 class _HataDurumuState extends State<HataDurumu> {
   Timer? _zamanlayici;
 
+  /// Buton türü ve odak düğümü bekleme boyunca aynı kalır (UI-K7-01);
+  /// pasifken kaybolan klavye odağı bekleme bitince geri verilir.
+  final FocusNode _odak = FocusNode(debugLabel: 'Tekrar dene');
+  bool _odagiGeriVer = false;
+
   bool get _bekliyor => _zamanlayici != null || widget.yeniliyor;
 
   void _dene() {
     final yeniden = widget.tekrarDene;
     if (yeniden == null || _bekliyor) return;
     setState(() {
+      _odagiGeriVer = _odak.hasFocus;
       _zamanlayici = Timer(HataDurumu.enAzBekleme, () {
         if (mounted) setState(() => _zamanlayici = null);
       });
@@ -55,15 +62,26 @@ class _HataDurumuState extends State<HataDurumu> {
     yeniden();
   }
 
+  void _odagiDondur() {
+    if (!_odagiGeriVer || _bekliyor) return;
+    _odagiGeriVer = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _odak.canRequestFocus) _odak.requestFocus();
+    });
+  }
+
   @override
   void dispose() {
     _zamanlayici?.cancel();
+    _odak.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final renkler = Theme.of(context).colorScheme;
+    final bekliyor = _bekliyor;
+    _odagiDondur();
     return BosDurum(
       ikon: Icons.error_outline,
       ikonRengi: renkler.error,
@@ -71,27 +89,31 @@ class _HataDurumuState extends State<HataDurumu> {
       aciklama: widget.aciklama,
       buton: widget.tekrarDene == null
           ? null
-          : _bekliyor
-              ? OutlinedButton(
-                  onPressed: null,
-                  child: Semantics(
-                    label: Metinler.yukleniyor,
-                    liveRegion: true,
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: renkler.primary,
+          : OutlinedButton(
+              focusNode: _odak,
+              onPressed: bekliyor ? null : _dene,
+              child: bekliyor
+                  ? Semantics(
+                      label: Metinler.yukleniyor,
+                      liveRegion: true,
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: renkler.primary,
+                        ),
                       ),
+                    )
+                  : const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.refresh, size: 18),
+                        SizedBox(width: 8),
+                        Text(Metinler.tekrarDene),
+                      ],
                     ),
-                  ),
-                )
-              : OutlinedButton.icon(
-                  onPressed: _dene,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text(Metinler.tekrarDene),
-                ),
+            ),
     );
   }
 }
