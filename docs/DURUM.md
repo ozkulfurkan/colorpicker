@@ -6,12 +6,12 @@
 - Aktif kilometre taşı: yok – dağıtım bekleniyor (TestFlight + web yayını)
 - Yarım kalan görev: yok
 - Sıradaki görev: (1) Furkan GitHub Secrets'a Apple anahtarlarını ekleyince CI'ya TestFlight yükleme işi + iOS cihaz doğrulamaları (HEIC→JPEG, galeri izni, EXIF tarihi, bellek, dosya seçme/paylaşım). (2) Furkan web barındırmayı seçince yayın (`build/web`, `frame-ancestors 'none'` HTTP başlığı). (3) Beklerken: ertelenen küçük bulgular (UI-105, UI-107, UI-202, UI-208, UI-306, G-304, B-209..B-212) ve Dependabot #3 (birleştirilebilir) / #9 (kilit yeniden üretilmeli).
-- Tester raporları: `docs/test-raporlari/` (son: `*-k5-2026-12-07.md`)
+- Tester raporları: `docs/test-raporlari/` (son: `k6-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
 ## Furkan'dan beklenenler
 
-- [ ] **Web yayını – Cloudflare Pages (seçildi, 2026-12-07):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
+- [x] **Web yayını – Cloudflare Pages (tamam, 2026-12-07; adres renk-recetesi.pages.dev):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
   Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
   1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).
   2. **Account ID:** Giriş yapınca sol menüden "Workers & Pages"e (veya herhangi bir alan adına) tıklayın; sağ tarafta "Account ID" yazan uzun kodu kopyalayın.
@@ -28,6 +28,7 @@
 
 ## Son oturum
 
+- 2026-12-07 (3): Web yayını Cloudflare Pages'te açıldı (`renk-recetesi.pages.dev`, main'e her birleştirmede otomatik). K6 Miktarla reçete girişi (Furkan'ın isteği): reçetede parti miktarı (kg), pigmentler g/kg/mg ile, phr içeride hesaplanır; şema v5; CSV'de parti/miktar/birim. Üç tester turu: kritik yok, yüksek B1 (yedek geri yükleme) dahil bulgular kapatıldı. CI 1201 test yeşil. Apple anahtarları bekleniyor (TestFlight).
 - 2026-12-07 (2): **Faz 0 kapandı.** K5: şema v4 (B-206, eski tablolara DB CHECK'leri, normalleştiren ve geri alınabilen göç), CSV/ZIP içe aktarma (3 dosyalı şablon, ön izleme, Excel satır numaralı hata raporu, aynı kod atlanır, tek transaction) ve ZIP yedek dışa aktarma (G-207), web CSP (G-205). Üç tester K5 turu: kritik yok; orta G-601 (symlink ZIP bombası) ve UI-1 (web donması) dahil tüm bulgular kapatıldı. 2000 reçete içe aktarma < 1 sn. CI 1133 test yeşil, iOS derlemesi yeşil.
 
 ### Faz 0 özeti

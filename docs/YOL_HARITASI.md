@@ -74,7 +74,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 - [x] Tasarım: parti miktarı + pigment g/kg/mg girişi, detay ve öneri formuyla uyum
 - [x] Şema v5 (parti miktarı, kalem giriş birimi), form, detay, CSV
-- [ ] Testler, tester turu
+- [x] Testler, tester turu
 
 ## Sonraki fazlar (şimdi yapılmaz)
 

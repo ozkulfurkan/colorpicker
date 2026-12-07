@@ -2824,7 +2824,7 @@ K6: isteğe bağlı `miktar` + `birim` sütunları eklendi, `oran_phr` partili r
 | --- | --- | --- | --- |
 | `recete_kod` | Evet | Aynı içe aktarmada **eklenen** reçetenin kodu (karar 3) | hata |
 | `pigment_kod` | Evet | Uygulamadaki ya da aynı içe aktarmadaki pigmentin kodu | hata |
-| `oran_phr` | Evet | 0 < x ≤ 1000, en çok 3 ondalık | hata |
+| `oran_phr` | Evet | 0 < x ≤ 1000, en çok 10 ondalık (K6, 14.6) | hata |
 
 - Bir reçetenin satırları **dosyadaki sırayla** `sira` alır (0'dan). Satırların ardışık olması gerekmez.
 - Dışa aktarmada reçete koduna, sonra `sira`'ya göre yazılır.
@@ -3188,7 +3188,7 @@ Yalnız "Pigmentler" bölümü değişir; başlık alanları ve "Diğer bilgiler
 | Önceki → yeni | Kalemlere ne olur | Kullanıcıya |
 | --- | --- | --- |
 | boş → değer | Her kalem miktar hâline geçer: miktar = phr × parti ÷ 100, **uygun birim**de, 14.2'ye göre yuvarlanmış gösterim; kesin phr korunur (karar 5). Oranı boş/hatalı kalemin miktarı boş, birimi **g** | Mesaj yok (kartlar görünür biçimde değişir) |
-| değer → başka değer | phr sabit; miktarlar yeni partiyle yeniden hesaplanır, birim korunur (14.2'deki geçiş kuralıyla). Kullanıcının o anda hatalı yazdığı miktar alanına dokunulmaz | SnackBar `partiDegisti(kg)` "Miktarlar <kg> kg'a göre yeniden hesaplandı. Oranlar (phr) değişmedi." + "Geri al" |
+| değer → başka değer | phr sabit; miktarlar yeni partiyle yeniden hesaplanır, birim uygun birim kuralıyla yeniden seçilir (14.2; < 1 g mg, < 1000 g g, değilse kg). Parti değiştikten sonra kalem eklenir ya da kaldırılırsa "Geri al" çubuğu kapanır. Kullanıcının o anda hatalı yazdığı miktar alanına dokunulmaz | SnackBar `partiDegisti(kg)` "Miktarlar <kg> kg'a göre yeniden hesaplandı. Oranlar (phr) değişmedi." + "Geri al" |
 | değer → boş | Kalemler phr hâline döner: oran alanında phr en çok 3 ondalıkla görünür (3 ondalıkta 0'a düşen çok küçük değer 4 anlamlı basamakla, ör. "0,0002286"); dokunulmadıkça kesin phr korunur. "En çok 3 ondalık" doğrulaması yalnız kullanıcının yazdığı metne uygulanır | SnackBar `partiSilindi` "Parti miktarı silindi. Pigmentler phr ile gösteriliyor." + "Geri al" |
 
 - "Geri al": partiyi ve bütün kalem alanlarını (metin + birim) bir önceki hâline getirir. SnackBar süresi 7.7 ile aynı.
