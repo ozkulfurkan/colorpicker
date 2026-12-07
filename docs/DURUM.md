@@ -2,12 +2,12 @@
 
 ## Şu an
 
-- Aktif faz: Faz 0 – Fotoğraflı reçete arşivi **tamamlandı** (2026-12-07, `main`'e birleşti). Sonraki faz Furkan'a bağlı (aşağıdaki liste).
-- Aktif kilometre taşı: yok – dağıtım bekleniyor (TestFlight + web yayını)
-- Yarım kalan görev: yok
-- Sıradaki görev: (1) Furkan GitHub Secrets'a Apple anahtarlarını ekleyince CI'ya TestFlight yükleme işi + iOS cihaz doğrulamaları (HEIC→JPEG, galeri izni, EXIF tarihi, bellek, dosya seçme/paylaşım). (2) Web yayını Cloudflare Pages'te açık (`renk-recetesi.pages.dev`; `main`'e her birleştirmede CI'daki `web-yayin` işiyle otomatik, `frame-ancestors 'none'` başlığı `web/_headers` ile). (3) Beklerken: G-304, B-211 (Supabase) ve Dependabot #3. UI-105/107/202/208/306, B-209/210/212 ve Dependabot #9 (build_runner 2.17.1) K7 bakımında kapandı.
+- Aktif faz: Faz 0 tamamlandı; K7 (dağıtım hazırlığı ve bakım) tamamlandı (2026-12-07).
+- Aktif kilometre taşı: **K8 – Merkezi veritabanı (Supabase)** (KARARLAR 2026-12-07). Mimari (`docs/BULUT.md`, `supabase/migrations/`) ve tasarım (TASARIM 15) hazırlanıyor.
+- Yarım kalan görev: K8 mimari + tasarım belgeleri
+- Sıradaki görev: K8 belgeleri bitince Furkan'a Supabase anahtar adımları; ardından Supabase depoları ve giriş. Furkan Apple secret'larını eklerse TestFlight işi bir sonraki `main` birleştirmesinde ilk kez çalışır. Web yayını: `renk-recetesi.pages.dev` (main birleştirmesinde otomatik).
 - Web duman testi (B-212): `tool/web_duman_testi.sh [--derle]` — Playwright ile `build/web`'i açar, Drift worker/IndexedDB ve kod çakışmasını dener (README). CI'da `analiz-test-web` içinde web derlemesinden sonra çalışır (runner'daki google-chrome + `tool/package-lock.json` ile sabit playwright-core); kırmızıysa `web-yayin` yayınlamaz (K7).
-- Tester raporları: `docs/test-raporlari/` (son: `k6-2026-12-07.md`)
+- Tester raporları: `docs/test-raporlari/` (son: `k7-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
 ## Furkan'dan beklenenler
