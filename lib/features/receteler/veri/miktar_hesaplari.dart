@@ -216,13 +216,13 @@ String hesaplananPhrEtiketi(double phr) {
   return hesaplananPhrYaz(phr);
 }
 
-/// Parti silinince oran alanında gösterilecek phr (TASARIM 14.3.2): en çok
-/// 3 ondalık; 3 ondalıkta 0'a düşen çok küçük değer 4 anlamlı basamakla
-/// ("0,0002286").
-String phrAlanMetni(double phr) {
-  final uc = ondalikYaz(phr, 3);
-  if (uc != '0' || phr <= 0) return uc;
-  var yazim = phr.toStringAsPrecision(4);
+/// Form alanına yazılacak sayı: en çok [ondalik] basamak (yarımı yukarı,
+/// gereksiz sıfırsız); bu yuvarlamada 0'a düşen çok küçük pozitif değer 4
+/// anlamlı basamakla ("0,0002286"). Metin `fiyatCoz` ile geri çözülür.
+String alanMetni(double sayi, int ondalik) {
+  final kisa = ondalikYaz(sayi, ondalik);
+  if (kisa != '0' || !(sayi > 0)) return kisa;
+  var yazim = sayi.toStringAsPrecision(4);
   if (yazim.contains('e')) {
     // 4 anlamlı basamak, üssüz: 2.286e-7 → "0.0000002286".
     final us = int.parse(yazim.split('e')[1]);
@@ -234,3 +234,13 @@ String phrAlanMetni(double phr) {
   }
   return yazim.replaceAll('.', ',');
 }
+
+/// Parti silinince oran alanında gösterilecek phr (TASARIM 14.3.2): en çok
+/// 3 ondalık; 3 ondalıkta 0'a düşen çok küçük değer 4 anlamlı basamakla
+/// ("0,0002286").
+String phrAlanMetni(double phr) => alanMetni(phr, 3);
+
+/// Hesaplanan miktarın form alanındaki metni: birimin ondalık sayısıyla
+/// (mg 1, g 2, kg 3; 14.2), çok küçükse 4 anlamlı basamak.
+String miktarAlanMetni(double miktar, MiktarBirimi birim) =>
+    alanMetni(miktar, birimOndaligi(birim));

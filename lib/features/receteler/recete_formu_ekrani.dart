@@ -32,6 +32,7 @@ import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_suzgeci.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 
@@ -159,10 +160,17 @@ class _RecetelereDonButonu extends StatelessWidget {
   }
 }
 
-/// Formdaki bir pigment kalemi: pigment, oran alanı ve odağı.
+/// Formdaki bir pigment kalemi: pigment, oran (phr) ya da miktar + birim
+/// alanı ve odağı (TASARIM 9.5.2, 14.3.3). Partisiz reçetede oran,
+/// partilide miktar alanı görünür; odak hangisi görünüyorsa onundur.
 class _Kalem {
-  _Kalem({required this.pigment, required this.ilkOran})
-      : oran = TextEditingController(text: ilkOran);
+  _Kalem({
+    required this.pigment,
+    required this.ilkOran,
+    this.ilkMiktar = '',
+    this.birim = MiktarBirimi.g,
+  })  : oran = TextEditingController(text: ilkOran),
+        miktar = TextEditingController(text: ilkMiktar);
 
   /// Eklendiği andaki pigment; güncel stok/arşiv bilgisi formun pigment
   /// listesinden okunur.
@@ -171,14 +179,86 @@ class _Kalem {
   /// Açılıştaki oran metni (yeni kalemde boş). Kayıtlı değer değişmedikçe
   /// ondalık sınırı yeniden sorulmaz (kg fiyatı kuralı gibi).
   final String ilkOran;
+
+  /// Açılıştaki miktar metni (partili reçetede).
+  final String ilkMiktar;
   final TextEditingController oran;
+  final TextEditingController miktar;
+  MiktarBirimi birim;
+
+  /// Birim seçici programla değiştiğinde yeniden kurulsun diye sayaç.
+  int birimSurumu = 0;
+
+  /// Uygulamanın hesapladığı alanın taşıdığı kesin phr (TASARIM 14.0 karar
+  /// 5): alan metni [hesaplananMetin] (ve miktar hâlinde birim
+  /// [hesaplananBirim]) değişmedikçe kaydedilen ve yeniden hesaplanan phr
+  /// budur; böylece yuvarlama birikmez.
+  double? kesinPhr;
+  String? hesaplananMetin;
+  MiktarBirimi? hesaplananBirim;
   final FocusNode odak = FocusNode();
+
+  /// Hesaplanmış değeri kalem alanlarına yazar.
+  void hesaplananYaz({
+    required double? phr,
+    String? oranMetni,
+    String? miktarMetni,
+    MiktarBirimi? yeniBirim,
+  }) {
+    kesinPhr = phr;
+    if (oranMetni != null) {
+      oran.text = oranMetni;
+      hesaplananMetin = oranMetni;
+      hesaplananBirim = null;
+    }
+    if (miktarMetni != null) {
+      miktar.text = miktarMetni;
+      hesaplananMetin = miktarMetni;
+      if (yeniBirim != null && yeniBirim != birim) {
+        birim = yeniBirim;
+        birimSurumu++;
+      }
+      hesaplananBirim = birim;
+    }
+  }
+
+  /// Parti değişikliğinden önceki hâl ("Geri al").
+  _KalemGorunumu gorunum() => (
+        oran: oran.text,
+        miktar: miktar.text,
+        birim: birim,
+        kesinPhr: kesinPhr,
+        hesaplananMetin: hesaplananMetin,
+        hesaplananBirim: hesaplananBirim,
+      );
+
+  void geriYukle(_KalemGorunumu g) {
+    oran.text = g.oran;
+    miktar.text = g.miktar;
+    if (birim != g.birim) {
+      birim = g.birim;
+      birimSurumu++;
+    }
+    kesinPhr = g.kesinPhr;
+    hesaplananMetin = g.hesaplananMetin;
+    hesaplananBirim = g.hesaplananBirim;
+  }
 
   void dispose() {
     oran.dispose();
+    miktar.dispose();
     odak.dispose();
   }
 }
+
+typedef _KalemGorunumu = ({
+  String oran,
+  String miktar,
+  MiktarBirimi birim,
+  double? kesinPhr,
+  String? hesaplananMetin,
+  MiktarBirimi? hesaplananBirim,
+});
 
 /// Formdaki değerlerin anlık görüntüsü (kaydedilmemiş değişiklik denetimi).
 /// Kalemler "pigment=oran" dizisi olarak karşılaştırılır (sıra dahil).
@@ -188,6 +268,7 @@ typedef _Degerler = (
   RenkAilesi? renkAilesi,
   String? bazId,
   ReceteDurumu durum,
+  String parti,
   String kalemler,
   String musteri,
   DateTime? tarih,
@@ -236,6 +317,15 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   late final TextEditingController _kalinlik;
   late final TextEditingController _notlar;
 
+  /// Parti miktarı (kg) alanı ve en son uygulanan değeri (TASARIM 14.3.1):
+  /// uygulanan parti doluysa kalemler miktarla, boşsa phr ile girilir.
+  late final TextEditingController _parti;
+  late final String _ilkParti;
+  double? _uygulananParti;
+
+  /// Yeni kalemin birimi: bu formda en son seçilen; yoksa g (14.3.3).
+  MiktarBirimi _sonBirim = MiktarBirimi.g;
+
   final _kodOdak = FocusNode();
   final _renkAdiOdak = FocusNode();
   final _aileOdak = FocusNode();
@@ -244,6 +334,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   final _tarihOdak = FocusNode(debugLabel: 'tarih');
   final _kalinlikOdak = FocusNode();
   final _notlarOdak = FocusNode();
+  final _partiOdak = FocusNode();
 
   RenkAilesi? _aile;
   String? _bazId;
@@ -308,17 +399,49 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       _tarih = gun == null ? null : DateTime(gun.year, gun.month, gun.day);
     }
     _tarihMetni = TextEditingController(text: _tarihYaz(_tarih));
+    final parti = r?.partiMiktariKg;
+    _ilkParti = parti == null ? '' : kgYaz(parti);
+    _parti = TextEditingController(text: _ilkParti);
+    _uygulananParti = parti;
     for (final k in d?.kalemler ?? const <ReceteKalemi>[]) {
-      _kalemler.add(_yeniKalem(k.pigment, fiyatYaz(k.oranPhr)));
+      if (parti == null) {
+        _kalemler.add(_yeniKalem(k.pigment, fiyatYaz(k.oranPhr)));
+        continue;
+      }
+      // Partili reçete kayıtlı miktar + birimle açılır (yeniden
+      // hesaplanmaz, 14.3.2); kesin phr korunur.
+      final kayitli = k.girisMiktari;
+      final birim = k.girisBirimi;
+      final ({double miktar, MiktarBirimi birim}) m =
+          kayitli != null && birim != null
+              ? (miktar: kayitli, birim: birim)
+              : uygunMiktar(k.oranPhr * parti / 100);
+      final metin = alanMetni(m.miktar, GirdiSinirlari.miktarOndalikEnCok);
+      final kalem = _yeniKalem(k.pigment, '', miktar: metin, birim: m.birim)
+        ..kesinPhr = k.oranPhr
+        ..hesaplananMetin = metin
+        ..hesaplananBirim = m.birim;
+      _kalemler.add(kalem);
     }
     final oneri = widget.oneri;
     if (d == null && oneri != null) {
       _oneriyleDoldur(oneri);
     }
     _ilkDegerler = _degerler();
-    for (final denetleyici in [_kod, _renkAdi, _musteri, _kalinlik, _notlar]) {
+    for (final denetleyici in [
+      _kod,
+      _renkAdi,
+      _musteri,
+      _kalinlik,
+      _notlar,
+      _parti,
+    ]) {
       denetleyici.addListener(_degisiklikDenetle);
     }
+    // Parti alan odaktan çıkınca uygulanır (14.0 karar 3).
+    _partiOdak.addListener(() {
+      if (!_partiOdak.hasFocus && mounted) _partiyiUygula();
+    });
     CikisKorumasi.kaydet(_cikisSorusu);
   }
 
@@ -332,6 +455,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       _tarihMetni,
       _kalinlik,
       _notlar,
+      _parti,
     ]) {
       denetleyici.dispose();
     }
@@ -344,6 +468,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       _tarihOdak,
       _kalinlikOdak,
       _notlarOdak,
+      _partiOdak,
     ]) {
       odak.dispose();
     }
@@ -370,9 +495,20 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     }
   }
 
-  _Kalem _yeniKalem(Pigment pigment, String oran) {
-    final kalem = _Kalem(pigment: pigment, ilkOran: oran);
+  _Kalem _yeniKalem(
+    Pigment pigment,
+    String oran, {
+    String miktar = '',
+    MiktarBirimi birim = MiktarBirimi.g,
+  }) {
+    final kalem = _Kalem(
+      pigment: pigment,
+      ilkOran: oran,
+      ilkMiktar: miktar,
+      birim: birim,
+    );
     kalem.oran.addListener(_degisiklikDenetle);
+    kalem.miktar.addListener(_degisiklikDenetle);
     return kalem;
   }
 
@@ -382,7 +518,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         _aile,
         _bazId,
         _durum,
-        [for (final k in _kalemler) '${k.pigment.id}=${k.oran.text}'].join('|'),
+        _parti.text,
+        [
+          for (final k in _kalemler)
+            '${k.pigment.id}=${k.oran.text}/${k.miktar.text}/${k.birim.name}',
+        ].join('|'),
         _musteri.text,
         _tarih,
         _kalinlik.text,
@@ -442,18 +582,202 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         GirdiSinirlari.notlarEnCok,
       );
 
-  String? _oranDogrula(String? deger, String ilkMetin) {
+  /// "En çok 3 ondalık" yalnız kullanıcının yazdığı metne uygulanır:
+  /// açılıştaki ve uygulamanın hesapladığı metin muaftır (14.3.2).
+  String? _oranDogrula(String? deger, _Kalem kalem) {
     final metin = (deger ?? '').trim();
     if (metin.isEmpty) return Metinler.oranBos;
     final oran = fiyatCoz(metin);
     if (oran == null) return Metinler.oranGecersiz;
     if (oran <= 0) return Metinler.oranSifirdanBuyuk;
-    if (metin != ilkMetin &&
+    if (metin != kalem.ilkOran &&
+        metin != kalem.hesaplananMetin &&
         fiyatOndalikSayisi(metin) > GirdiSinirlari.oranPhrOndalikEnCok) {
       return Metinler.oranOndalik;
     }
     if (oranPhrDenetle(oran) != null) return Metinler.oranCokBuyuk;
     return null;
+  }
+
+  /// Miktar alanı (14.3.3): boş, sayı değil, ≤ 0, > 3 ondalık (yazılan
+  /// metinde), parti için fazla (phr > 1000).
+  String? _miktarDogrula(String? deger, _Kalem kalem) {
+    final metin = (deger ?? '').trim();
+    if (metin.isEmpty) return Metinler.miktarBos;
+    final miktar = fiyatCoz(metin);
+    if (miktar == null) return Metinler.kalemMiktarGecersiz;
+    if (miktar <= 0) return Metinler.miktarSifirdanBuyuk;
+    if (metin != kalem.ilkMiktar &&
+        metin != kalem.hesaplananMetin &&
+        fiyatOndalikSayisi(metin) > GirdiSinirlari.miktarOndalikEnCok) {
+      return Metinler.oranOndalik;
+    }
+    final parti = _uygulananParti;
+    if (parti != null &&
+        kalemMiktariDenetle(miktar, kalem.birim, parti) ==
+            MiktarHatasi.partiIcinFazla) {
+      return Metinler.miktarPartiIcinFazla(kgYaz(partiIcinEnCokKg(parti)));
+    }
+    return null;
+  }
+
+  /// Parti alanı (14.3.1): boş geçerli; sayı değil, ≤ 0, > 10000, > 3
+  /// ondalık hatadır.
+  String? _partiDogrula(String? deger) {
+    final metin = (deger ?? '').trim();
+    if (metin.isEmpty) return null;
+    final kg = fiyatCoz(metin);
+    if (kg == null) return Metinler.partiGecersiz;
+    if (kg <= 0) return Metinler.miktarSifirdanBuyuk;
+    if (kg > GirdiSinirlari.partiMiktariEnCokKg) return Metinler.partiCokBuyuk;
+    if (metin != _ilkParti &&
+        fiyatOndalikSayisi(metin) > GirdiSinirlari.miktarOndalikEnCok) {
+      return Metinler.oranOndalik;
+    }
+    return null;
+  }
+
+  /// Kalemin hesaplanmış alanı kullanıcı dokunmadan duruyor mu?
+  bool _dokunulmamis(_Kalem k) {
+    if (k.kesinPhr == null) return false;
+    if (_uygulananParti == null) return k.oran.text == k.hesaplananMetin;
+    return k.miktar.text == k.hesaplananMetin && k.birim == k.hesaplananBirim;
+  }
+
+  /// Kalemin şu anki phr'si (geçerli değilse `null`): dokunulmamış
+  /// hesaplanmış alanda kesin phr; değilse yazılan oran ya da miktardan.
+  double? _kalemPhr(_Kalem k) {
+    final p = _uygulananParti;
+    if (_dokunulmamis(k)) return k.kesinPhr;
+    if (p == null) {
+      final oran = fiyatCoz(k.oran.text);
+      return oran != null && oran > 0 && oran.isFinite ? oran : null;
+    }
+    final miktar = fiyatCoz(k.miktar.text);
+    if (miktar == null || !(miktar > 0)) return null;
+    return phrHesapla(miktar, k.birim, p);
+  }
+
+  // Parti (TASARIM 14.3.1, 14.3.2).
+
+  /// Parti alanındaki değeri uygular. Hatalıysa kartlar bir önceki geçerli
+  /// hâlinde kalır. Değişmediyse bir şey yapmaz.
+  void _partiyiUygula() {
+    if (_isleniyor) return;
+    if (_partiDogrula(_parti.text) != null) return;
+    final metin = _parti.text.trim();
+    final yeni = metin.isEmpty ? null : fiyatCoz(metin);
+    final eski = _uygulananParti;
+    if (yeni == eski) return;
+    final onceki = (
+      metin: eski == null ? '' : kgYaz(eski),
+      parti: eski,
+      kalemler: {for (final k in _kalemler) k: k.gorunum()},
+    );
+    setState(() {
+      for (final k in _kalemler) {
+        if (eski == null) {
+          // boş → değer: miktar uygun birimde, kesin phr korunur.
+          final phr = _kalemPhr(k);
+          if (phr == null) {
+            k
+              ..hesaplananYaz(
+                phr: null,
+                miktarMetni: '',
+                yeniBirim: MiktarBirimi.g,
+              )
+              ..hesaplananMetin = null;
+            continue;
+          }
+          final m = uygunMiktar(phr * yeni! / 100);
+          k.hesaplananYaz(
+            phr: phr,
+            miktarMetni: miktarAlanMetni(m.miktar, m.birim),
+            yeniBirim: m.birim,
+          );
+        } else if (yeni == null) {
+          // değer → boş: phr hâline döner.
+          final phr = _kalemPhr(k);
+          if (phr == null) {
+            k
+              ..oran.text = ''
+              ..kesinPhr = null
+              ..hesaplananMetin = null;
+            continue;
+          }
+          k.hesaplananYaz(phr: phr, oranMetni: phrAlanMetni(phr));
+        } else {
+          // değer → değer: phr sabit, miktar yeni partiyle; hatalı alana
+          // dokunulmaz.
+          if (_miktarDogrula(k.miktar.text, k) != null &&
+              !_dokunulmamis(k)) {
+            continue;
+          }
+          final phr = _kalemPhr(k);
+          if (phr == null) continue;
+          final m = olcekliMiktar(phr, yeni, k.birim);
+          k.hesaplananYaz(
+            phr: phr,
+            miktarMetni: miktarAlanMetni(m.miktar, m.birim),
+            yeniBirim: m.birim,
+          );
+        }
+      }
+      _uygulananParti = yeni;
+    });
+    _degisiklikDenetle();
+    if (eski == null) return;
+    _mesajGoster(
+      yeni == null ? Metinler.partiSilindi : Metinler.partiDegisti(kgYaz(yeni)),
+      eylem: SnackBarAction(
+        label: Metinler.geriAl,
+        onPressed: () => _partiGeriAl(onceki),
+      ),
+    );
+  }
+
+  /// "Geri al": partiyi ve kalem alanlarını bir önceki hâline getirir.
+  void _partiGeriAl(
+    ({
+      String metin,
+      double? parti,
+      Map<_Kalem, _KalemGorunumu> kalemler,
+    }) onceki,
+  ) {
+    if (!mounted || _isleniyor) return;
+    setState(() {
+      _parti.text = onceki.metin;
+      _uygulananParti = onceki.parti;
+      for (final k in _kalemler) {
+        final g = onceki.kalemler[k];
+        if (g != null) k.geriYukle(g);
+      }
+    });
+    _degisiklikDenetle();
+  }
+
+  /// Kaydedilecek kalem (14.3.5): dokunulmamış hesaplanmış alanda kesin phr
+  /// ve ondan türetilen miktar; yazılan miktarda ondan hesaplanan phr.
+  ReceteKalemGirdisi _kalemGirdisi(_Kalem k) {
+    final parti = _uygulananParti;
+    final phr = _kalemPhr(k)!;
+    if (parti == null) {
+      return ReceteKalemGirdisi(pigmentId: k.pigment.id, oranPhr: phr);
+    }
+    if (_dokunulmamis(k)) {
+      return ReceteKalemGirdisi(
+        pigmentId: k.pigment.id,
+        oranPhr: phr,
+        girisMiktari: miktarHesapla(phr, parti, k.birim),
+        girisBirimi: k.birim,
+      );
+    }
+    return ReceteKalemGirdisi.miktarla(
+      pigmentId: k.pigment.id,
+      miktar: fiyatCoz(k.miktar.text)!,
+      birim: k.birim,
+      partiKg: parti,
+    );
   }
 
   String? _kalinlikDogrula(String? deger) {
@@ -478,7 +802,14 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       (_renkAdiDogrula(_renkAdi.text), _renkAdiOdak),
       (_aileDogrula(_aile), _aileOdak),
       (_bazDogrula(_bazId), _bazOdak),
-      for (final k in _kalemler) (_oranDogrula(k.oran.text, k.ilkOran), k.odak),
+      (_partiDogrula(_parti.text), _partiOdak),
+      for (final k in _kalemler)
+        (
+          _uygulananParti == null
+              ? _oranDogrula(k.oran.text, k)
+              : _miktarDogrula(k.miktar.text, k),
+          k.odak,
+        ),
       (_musteriDogrula(_musteri.text), _musteriOdak),
       (_kalinlikDogrula(_kalinlik.text), _kalinlikOdak),
       (_notlarDogrula(_notlar.text), _notlarOdak),
@@ -512,7 +843,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     final secilen = await _pigmentSec(context, secilebilir, recetedekiler);
     if (secilen == null || !mounted) return;
     if (_kalemler.any((k) => k.pigment.id == secilen.id)) return;
-    final kalem = _yeniKalem(secilen, '');
+    final kalem = _yeniKalem(secilen, '', birim: _sonBirim);
     setState(() => _kalemler.add(kalem));
     _degisiklikDenetle();
     // Yeni kartın oran alanı odaklı gelir ve görünür olur.
@@ -556,6 +887,8 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     if (_isleniyor) return;
     final form = _formAnahtari.currentState;
     if (form == null) return;
+    // Parti önce uygulanır (14.0 karar 3).
+    _partiyiUygula();
     setState(() => _dogrulama = AutovalidateMode.onUserInteraction);
     if (!form.validate()) {
       _ilkHatayaOdaklan();
@@ -572,13 +905,8 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       musteri: _musteri.text,
       tarih: _tarih,
       notlar: _notlar.text,
-      kalemler: [
-        for (final k in _kalemler)
-          ReceteKalemGirdisi(
-            pigmentId: k.pigment.id,
-            oranPhr: fiyatCoz(k.oran.text)!,
-          ),
-      ],
+      partiMiktariKg: _uygulananParti,
+      kalemler: [for (final k in _kalemler) _kalemGirdisi(k)],
     );
     final depo = ref.read(receteDeposuProvider);
     final duzenlenen = widget.baslangic;
@@ -964,9 +1292,37 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     final etkin = !_isleniyor;
+    final parti = _uygulananParti;
+    final ikincil = tema.textTheme.bodySmall?.copyWith(
+      color: renkler.onSurfaceVariant,
+    );
     return [
       _bolumBasligi(context, Metinler.pigmentlerBaslik),
-      const SizedBox(height: Bosluk.b2),
+      Text(Metinler.phrAciklama, style: ikincil, maxLines: 3),
+      const SizedBox(height: Bosluk.b3),
+      // Parti miktarı (14.3.1): odaktan çıkınca / "Bitti" ile uygulanır.
+      TextFormField(
+        controller: _parti,
+        focusNode: _partiOdak,
+        enabled: etkin,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.done,
+        inputFormatters: [LengthLimitingTextInputFormatter(15)],
+        decoration: const InputDecoration(
+          label: Text(
+            Metinler.partiMiktari,
+            semanticsLabel: '${Metinler.partiMiktari}, kilogram',
+          ),
+          hintText: Metinler.partiMiktariOrnek,
+          helperText: Metinler.partiMiktariYardim,
+          helperMaxLines: 3,
+          errorMaxLines: 3,
+          suffixText: Metinler.kg,
+        ),
+        validator: _partiDogrula,
+        onFieldSubmitted: (_) => _partiyiUygula(),
+      ),
+      const SizedBox(height: Bosluk.b3),
       if (_kalemler.isEmpty)
         Text(
           Metinler.henuzPigmentYok,
@@ -979,10 +1335,20 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         _KalemKarti(
           key: ValueKey(kalem.pigment.id),
           pigment: _guncel(kalem.pigment),
-          oran: kalem.oran,
-          odak: kalem.odak,
+          kalem: kalem,
+          partili: parti != null,
           etkin: etkin,
-          dogrula: (deger) => _oranDogrula(deger, kalem.ilkOran),
+          dogrula: (deger) => parti == null
+              ? _oranDogrula(deger, kalem)
+              : _miktarDogrula(deger, kalem),
+          yardim: () => _miktarYardimi(kalem),
+          birimDegisti: (birim) {
+            setState(() {
+              kalem.birim = birim;
+              _sonBirim = birim;
+            });
+            _degisiklikDenetle();
+          },
           kaldir: () => _kalemiKaldir(kalem),
         ),
       ],
@@ -999,24 +1365,73 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         const SizedBox(height: Bosluk.b3),
         // Yazdıkça güncellenir; ekran okuyucuya her tuşta okunmaz.
         ListenableBuilder(
-          listenable: Listenable.merge([for (final k in _kalemler) k.oran]),
-          builder: (context, _) => Text(
-            Metinler.formToplam(phrYaz(_toplamPhr()), _kalemler.length),
-            style: tema.textTheme.bodyLarge?.copyWith(
-              color: renkler.onSurface,
-            ),
-          ),
+          listenable: Listenable.merge([
+            for (final k in _kalemler) ...[k.oran, k.miktar],
+          ]),
+          builder: (context, _) => _toplamSatirlari(context),
         ),
       ],
     ];
   }
 
-  /// Geçerli oranların toplamı; boş/geçersiz oran 0 sayılır.
+  /// Toplam satırı (9.5.2) ya da partili iki satır (14.3.4).
+  Widget _toplamSatirlari(BuildContext context) {
+    final tema = Theme.of(context);
+    final renkler = tema.colorScheme;
+    final stil = tema.textTheme.bodyLarge?.copyWith(
+      color: renkler.onSurface,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final toplamPhr = _toplamPhr();
+    final parti = _uygulananParti;
+    if (parti == null) {
+      return Text(
+        Metinler.formToplam(phrYaz(toplamPhr), _kalemler.length),
+        style: stil,
+      );
+    }
+    final kg = toplamPhr * parti / 100;
+    final m = uygunMiktar(kg);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          Metinler.formToplamMiktar(
+            miktarYaz(m.miktar, m.birim),
+            ondalikYaz(toplamPhr, 4),
+          ),
+          style: stil,
+        ),
+        Text(
+          Metinler.formToplamKarisim(_kalemler.length, kgYaz(parti + kg)),
+          style: stil?.copyWith(color: renkler.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+
+  /// Miktar alanının canlı yardım metni (14.3.3): "`<phr> phr`" ve varsa
+  /// uyarı; boş/hatalıysa `null`.
+  String? _miktarYardimi(_Kalem k) {
+    if (_uygulananParti == null) return null;
+    if (_miktarDogrula(k.miktar.text, k) != null) return null;
+    final phr = _kalemPhr(k);
+    if (phr == null) return null;
+    final uyari = switch (miktarUyarisi(phr)) {
+      MiktarUyarisi.cokFazla => Metinler.miktarCokFazlaUyari,
+      MiktarUyarisi.cokAz => Metinler.miktarCokAzUyari,
+      null => null,
+    };
+    final metin = hesaplananPhrYaz(phr);
+    return uyari == null ? metin : '$metin · $uyari';
+  }
+
+  /// Geçerli kalemlerin phr toplamı; boş/geçersiz olan 0 sayılır.
   double _toplamPhr() {
     var toplam = 0.0;
     for (final k in _kalemler) {
-      final oran = fiyatCoz(k.oran.text);
-      if (oran != null && oranPhrDenetle(oran) == null) toplam += oran;
+      final phr = _kalemPhr(k);
+      if (phr != null && oranPhrDenetle(phr) == null) toplam += phr;
     }
     return toplam;
   }
@@ -1129,24 +1544,28 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   }
 }
 
-/// Kalem kartı (TASARIM 9.5.2): pigment adı, "Kaldır", gerekiyorsa durum
-/// notu ve oran alanı.
+/// Kalem kartı (TASARIM 9.5.2, 14.3.3): pigment adı, "Kaldır", gerekiyorsa
+/// durum notu ve oran (phr) ya da miktar + birim alanı.
 class _KalemKarti extends StatelessWidget {
   const _KalemKarti({
     super.key,
     required this.pigment,
-    required this.oran,
-    required this.odak,
+    required this.kalem,
+    required this.partili,
     required this.etkin,
     required this.dogrula,
+    required this.yardim,
+    required this.birimDegisti,
     required this.kaldir,
   });
 
   final Pigment pigment;
-  final TextEditingController oran;
-  final FocusNode odak;
+  final _Kalem kalem;
+  final bool partili;
   final bool etkin;
   final FormFieldValidator<String> dogrula;
+  final String? Function() yardim;
+  final ValueChanged<MiktarBirimi> birimDegisti;
   final VoidCallback kaldir;
 
   @override
@@ -1230,29 +1649,112 @@ class _KalemKarti extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: Bosluk.b2),
-              TextFormField(
-                controller: oran,
-                focusNode: odak,
-                enabled: etkin,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                textInputAction: TextInputAction.next,
-                inputFormatters: [LengthLimitingTextInputFormatter(15)],
-                // Ekran okuyucu "Oran, phr" okur; birim ayrı düğüm değil
-                // (TASARIM 9.7, UI-304).
-                decoration: const InputDecoration(
-                  label: Text(
-                    Metinler.oran,
-                    semanticsLabel: Metinler.oranEtiketi,
-                  ),
-                  suffix: ExcludeSemantics(child: Text(Metinler.phr)),
-                ),
-                validator: dogrula,
-              ),
+              if (partili) _miktarAlanlari(context) else _oranAlani(),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _oranAlani() {
+    return TextFormField(
+      key: const ValueKey('oran'),
+      controller: kalem.oran,
+      focusNode: kalem.odak,
+      enabled: etkin,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
+      inputFormatters: [LengthLimitingTextInputFormatter(15)],
+      // Ekran okuyucu "Oran, phr" okur; birim ayrı düğüm değil
+      // (TASARIM 9.7, UI-304).
+      decoration: const InputDecoration(
+        label: Text(
+          Metinler.oran,
+          semanticsLabel: Metinler.oranEtiketi,
+        ),
+        suffix: ExcludeSemantics(child: Text(Metinler.phr)),
+      ),
+      validator: dogrula,
+    );
+  }
+
+  /// Miktar alanı + birim seçici (14.3.3); 320 px ya da yazı ≥ 1,5× ise
+  /// seçici alanın altına iner (14.7).
+  Widget _miktarAlanlari(BuildContext context) {
+    final dar = MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final miktarAlani = ListenableBuilder(
+      listenable: kalem.miktar,
+      builder: (context, _) => TextFormField(
+        key: const ValueKey('miktar'),
+        controller: kalem.miktar,
+        focusNode: kalem.odak,
+        enabled: etkin,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.next,
+        inputFormatters: [LengthLimitingTextInputFormatter(15)],
+        decoration: InputDecoration(
+          label: Text(
+            Metinler.miktar,
+            semanticsLabel: Metinler.miktarAlaniEtiketi(kalem.birim),
+          ),
+          helperText: yardim(),
+          helperMaxLines: 3,
+          errorMaxLines: 3,
+          helperStyle: const TextStyle(
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        validator: dogrula,
+      ),
+    );
+    final birimSecici = DropdownButtonFormField<MiktarBirimi>(
+      key: ValueKey('birim-${kalem.birimSurumu}'),
+      initialValue: kalem.birim,
+      isExpanded: true,
+      decoration: InputDecoration(
+        label: Text(
+          Metinler.birim,
+          semanticsLabel: Metinler.birimSeciciEtiketi(kalem.birim),
+        ),
+      ),
+      items: [
+        for (final b in MiktarBirimi.values)
+          DropdownMenuItem(
+            value: b,
+            child: Text(
+              Metinler.birimKisa(b),
+              semanticsLabel: Metinler.birimAdi(b),
+            ),
+          ),
+      ],
+      onChanged: etkin
+          ? (b) {
+              if (b != null && b != kalem.birim) birimDegisti(b);
+            }
+          : null,
+    );
+    if (dar) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          miktarAlani,
+          const SizedBox(height: Bosluk.b2),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(width: 120, child: birimSecici),
+          ),
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: miktarAlani),
+        const SizedBox(width: Bosluk.b2),
+        SizedBox(width: 104, child: birimSecici),
+      ],
     );
   }
 }
