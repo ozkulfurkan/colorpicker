@@ -4,6 +4,7 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-07 | K4½ yolları Sonuçlar altına taşındı: `/renk-bul/sonuc/oneri`, `…/oneri/kaydet`, `…/oneri/recete/:id` (önceki satırı geçersiz kılar); öneri belleği son aramaya bağlı, arama değişince/silinince ve kayıtta temizlenir. Güven eşikleri gösterilen 1 ondalıklı ΔE'ye uygulanır. Kaynak yüzdeleri en büyük kalan yöntemiyle toplam 100; 0 çıkan ama ağırlığı > 0 olan "< %1" | Tester turu (UI-2..4, B-1..3, G-501): geri tuşu her durumda Sonuçlar'a, sayı ile sözcük çelişmez | Proje müdürü |
 | 2026-12-07 | Ekran açılınca odak elle AppBar başlığına taşınmaz; platform varsayılanı (ilk öğe) yeterli (TASARIM 11.6, 12.6 güncellendi) | UI tester: VoiceOver yeni sayfada ilk öğeden başlıyor, elle odak çift duyuru yapar | Proje müdürü |
 | 2026-12-07 | K4 tester turu bulguları düzeltilecek: öneri belleği yeni aramada ve kayıtta temizlenir; öneri yolları Sonuçlar altına taşınır; güven eşikleri gösterilen yuvarlanmış ΔE'ye uygulanır; kaynak yüzdeleri toplam 100'e sabitlenir; çözücüye girdi denetimi; pasif baz gerekçesi AA kontrastla | Üç tester turu: kritik yok; orta 2, küçük 7 | Proje müdürü |
 | 2026-12-07 | K4½ yolları: önerili form `/renk-bul/oneri/kaydet` (kök gezgin, ön değerler bellekteki `oneriFormuProvider`'dan; bellek boşsa geri çevrilir); kaynak reçete detayı `ReceteKonumu.oneri` (`/renk-bul/oneri/recete/:id`) | K4'teki sekme içi gezinme deseniyle aynı; adres çubuğunda veri yok | Proje müdürü |

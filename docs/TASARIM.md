@@ -2211,11 +2211,11 @@ Yeniden kullanılan bileşenler: `RenkKutucugu`, `BosDurum`, `HataDurumu`, `Yukl
 | Ekran | Yol (go_router) | Gezgin | Ana iş | Ana eylem |
 | --- | --- | --- | --- | --- |
 | Baz seçimi | Alt sayfa (yol yok), Sonuçlar ekranının üstünde | — | Hangi bazda öneri isteneceğini seçmek | (yok; satıra dokunulur) |
-| Reçete önerisi | `/renk-bul/oneri` | Sekme dalı (alt menü görünür) | Önerilen reçeteyi okumak | `FilledButton` "Reçete olarak kaydet" (`KaydetCubugu` biçimi) |
+| Reçete önerisi | `/renk-bul/sonuc/oneri` | Sekme dalı (alt menü görünür) | Önerilen reçeteyi okumak | `FilledButton` "Reçete olarak kaydet" (`KaydetCubugu` biçimi) |
 | Reçete formu (önerili) | 9.5'in yeni reçete formu, öneriyle dolu | Kök (alt menü yok) | Kod ve renk adını yazıp kaydetmek | `FilledButton` "Kaydet" |
 
-- Yeni `Yollar` sabiti: `renkBulOneri = '/renk-bul/oneri'`. Seçilen baz, hedefle birlikte **bellekte** tutulur (11.5 ile aynı sağlayıcı ailesi); adres çubuğuna yazılmaz.
-  `/renk-bul/oneri` doğrudan açılırsa (web, yenileme) bellekte hedef/baz yoktur → sessizce `go('/renk-bul')`.
+- Yeni `Yollar` sabiti: `renkBulOneri = '/renk-bul/sonuc/oneri'`. Seçilen baz, hedefle birlikte **bellekte** tutulur (11.5 ile aynı sağlayıcı ailesi); adres çubuğuna yazılmaz.
+  `/renk-bul/sonuc/oneri` doğrudan açılırsa (web, yenileme) bellekte hedef/baz yoktur → sessizce `go('/renk-bul')`.
 - Öneri ekranından kaynak reçete detayı Renk bul sekmesinde açılır (11'deki detay yolu); geri öneriye döner.
 
 **Temel kararlar (grafiker, 2026-12-06):**
@@ -2282,7 +2282,7 @@ Yeniden kullanılan bileşenler: `RenkKutucugu`, `BosDurum`, `HataDurumu`, `Yukl
 - Sayı `n` = o bazdaki, arşivsiz, ana fotoğrafı olan, ana fotoğrafının Foto L\*a\*b\*'i dolu ve **düzeltilmiş** (beyaz/gri zemin, eski `referans`) reçeteler.
   Düzeltmesiz ya da düzeltme bilgisi okunamayan ana fotoğraflar sayılmaz (yöntem kararı). Kalemi olmayan reçete de sayılmaz (pigment katkısı yok).
 - `n ≥ 2` → etkin; başlık baz adı (`bodyLarge`), alt yazı "<n> fotoğraflı reçete", `trailing` `chevron_right`. Dokununca alt sayfa kapanır,
-  baz belleğe yazılır, `TekGezinme.push('/renk-bul/oneri')`.
+  baz belleğe yazılır, `TekGezinme.push('/renk-bul/sonuc/oneri')`.
 - `n < 2` → `enabled: false`, `trailing` yok; alt yazı "1 fotoğraflı reçete · en az 2 gerekir" ya da "Fotoğraflı reçete yok · en az 2 gerekir". Satır yine görünür (neden seçilemediği okunsun).
 - **Hiçbir baz uygun değilse** başlık açıklamasının altına 8 px ile `bodyLarge` `onSurfaceVariant`:
   "Öneri için bir bazda en az 2 fotoğraflı reçete gerekir. Reçetelerinize fotoğraf ekledikçe öneri açılır." (`oneriHicBazUygunDegil`). Buton konmaz.

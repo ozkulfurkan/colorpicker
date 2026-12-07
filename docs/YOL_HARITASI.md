@@ -54,13 +54,13 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 ## K4 – Renk bul
 
 - [x] Fotoğraf veya L\*a\*b\* girişi → en yakın 10 reçete (ΔE2000), "yaklaşık" uyarısı
-- [ ] Testler, tester turu
+- [x] Testler, tester turu
 
 ## K4½ – Deneysel reçete önerisi (Furkan'ın önceliği)
 
 - [x] Öneri motoru: aynı bazda en yakın k reçetenin ağırlıklı karışımı (negatif olmayan, toplamı 1), tahmini renk/ΔE, güven göstergesi
 - [x] Tasarım + ekran: hedef + baz seç → önerilen reçete → formu doldur (durum "deneme")
-- [ ] Testler, tester turu
+- [x] Testler, tester turu
 
 ## K5 – İçe / dışa aktarma ve Faz 0 kapanışı
 
