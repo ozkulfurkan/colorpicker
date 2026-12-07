@@ -87,7 +87,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 - [x] Mimari: şema (Postgres), RLS (yönetici / izleyici), Storage, göç yönetimi, anahtarlar
 - [x] Tasarım: giriş ekranı, izleyici (salt okunur) görünüm, bağlantı yok durumu, oturum
-- [ ] Supabase depoları (mevcut depo arayüzleriyle), oturum açma, fotoğraf yükleme
+- [x] Supabase depoları (mevcut depo arayüzleriyle), oturum açma, fotoğraf yükleme
 - [ ] Yerelden buluta taşıma (ZIP yedekle), yerel veritabanının kaldırılması
 - [ ] Testler, tester turu (RLS ve yetki ağırlıklı)
 
