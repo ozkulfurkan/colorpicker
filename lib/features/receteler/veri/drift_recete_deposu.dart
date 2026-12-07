@@ -73,6 +73,8 @@ class DriftReceteDeposu implements ReceteDeposu {
             pigment: DriftPigmentDeposu.satirdan(p),
             oranPhr: k.oranPhr,
             sira: k.sira,
+            girisMiktari: k.girisMiktari,
+            girisBirimi: k.girisBirimi,
           ),
         );
       }
@@ -122,6 +124,7 @@ class DriftReceteDeposu implements ReceteDeposu {
                 musteri: Value(g.musteri),
                 tarih: Value(g.tarih),
                 notlar: Value(g.notlar),
+                partiMiktariKg: Value(g.partiMiktariKg),
                 olusturmaZamani: simdi,
                 guncellemeZamani: simdi,
               ),
@@ -167,6 +170,7 @@ class DriftReceteDeposu implements ReceteDeposu {
             musteri: Value(g.musteri),
             tarih: Value(g.tarih),
             notlar: Value(g.notlar),
+            partiMiktariKg: Value(g.partiMiktariKg),
             guncellemeZamani: Value(simdi),
           ),
         );
@@ -204,15 +208,22 @@ class DriftReceteDeposu implements ReceteDeposu {
                 pigmentId: kalem.pigmentId,
                 oranPhr: kalem.oranPhr,
                 sira: sira,
+                girisMiktari: Value(kalem.girisMiktari),
+                girisBirimi: Value(kalem.girisBirimi),
                 olusturmaZamani: simdi,
                 guncellemeZamani: simdi,
               ),
             );
-      } else if (eski.oranPhr != kalem.oranPhr || eski.sira != sira) {
+      } else if (eski.oranPhr != kalem.oranPhr ||
+          eski.sira != sira ||
+          eski.girisMiktari != kalem.girisMiktari ||
+          eski.girisBirimi != kalem.girisBirimi) {
         await (_db.update(_k)..where((t) => t.id.equals(eski.id))).write(
           ReceteKalemTablosuCompanion(
             oranPhr: Value(kalem.oranPhr),
             sira: Value(sira),
+            girisMiktari: Value(kalem.girisMiktari),
+            girisBirimi: Value(kalem.girisBirimi),
             guncellemeZamani: Value(simdi),
           ),
         );
@@ -319,5 +330,6 @@ class DriftReceteDeposu implements ReceteDeposu {
         anaFotografId: s.anaFotografId,
         olusturmaZamani: s.olusturmaZamani.toUtc(),
         guncellemeZamani: s.guncellemeZamani.toUtc(),
+        partiMiktariKg: s.partiMiktariKg,
       );
 }

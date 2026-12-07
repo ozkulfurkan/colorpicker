@@ -3,8 +3,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 
@@ -79,36 +79,11 @@ void main() {
       expect(gramHesapla(1000, 25000), 250000);
     });
 
-    test('0,01 g\'a yuvarlanır, ondalık virgül, binlik ayırıcı yok (KARARLAR)',
-        () {
-      expect(gramYaz(25), '25,00 g');
-      expect(gramYaz(0.01), '0,01 g');
-      expect(gramYaz(1.234), '1,23 g');
-      expect(gramYaz(1.235), '1,24 g');
-      expect(gramYaz(0.015), '0,02 g');
-      expect(gramYaz(999.999), '1000,00 g');
-      expect(gramYaz(1234.5), '1234,50 g');
-      expect(gramYaz(1234567.891), '1234567,89 g');
-    });
-
-    test('0,01 g altı "< 0,01 g" yazılır', () {
-      expect(gramYaz(gramHesapla(0.001, 100)), '< 0,01 g');
-      expect(gramYaz(0.0099), '< 0,01 g');
-      expect(gramYaz(0.005), '< 0,01 g');
-    });
-
-    test('Sıfır ve sonsuz', () {
-      expect(gramYaz(0), '0,00 g');
-      expect(gramYaz(double.nan), '– g');
-    });
-
-    test('Yarım kuruş ondalık olarak yukarı yuvarlanır (B-302)', () {
-      expect(gramYaz(gramHesapla(0.5, 201)), '1,01 g'); // 1,005 g
-      expect(gramYaz(1.005), '1,01 g');
-      expect(gramYaz(2.675), '2,68 g');
-      expect(gramYaz(1.0049), '1,00 g');
-      expect(gramYaz(0.0149), '0,01 g');
-      expect(gramYaz(1e7), '10000000,00 g');
+    // Gösterim K6'da `miktarYaz`'a geçti (TASARIM 14.2); kuralları
+    // miktar_hesaplari_test.dart'ta. Gram hesabıyla birlikte:
+    test('gram, g gösteriminde 2 ondalığa yarım yukarı yuvarlanır', () {
+      expect(miktarYaz(gramHesapla(0.5, 201), MiktarBirimi.g), '1,01 g');
+      expect(miktarYaz(gramHesapla(2.5, 1000), MiktarBirimi.g), '25 g');
     });
 
     test('Geçersiz girdi reddedilir, eksi işareti düşmez (B-303)', () {
@@ -117,7 +92,6 @@ void main() {
       expect(() => gramHesapla(1, double.infinity), throwsArgumentError);
       expect(() => gramHesapla(-1, 100), throwsArgumentError);
       expect(gramHesapla(1, 0), 0);
-      expect(gramYaz(-0.5), '-0,50 g');
     });
   });
 
@@ -149,35 +123,6 @@ void main() {
     });
   });
 
-  group('Baz malzeme miktarı (TASARIM 9.6)', () {
-    test('boş metin: miktar yok, hata yok', () {
-      expect(bazMiktariCoz(''), (gram: null, hata: null));
-      expect(bazMiktariCoz('   '), (gram: null, hata: null));
-    });
-
-    test('virgül ve nokta ondalık; binlik ayırıcı yok', () {
-      expect(bazMiktariCoz('1000').gram, 1000);
-      expect(bazMiktariCoz(' 12,5 ').gram, 12.5);
-      expect(bazMiktariCoz('1.000').gram, 1);
-      expect(bazMiktariCoz(',5').gram, 0.5);
-      expect(bazMiktariCoz('1000000').gram, 1000000);
-    });
-
-    test('sayı değil, ≤ 0 ve 1000000 üstü reddedilir', () {
-      for (final metin in ['abc', '1,2,3', '1e3', '-', ',', '1 000']) {
-        expect(
-            bazMiktariCoz(metin), (gram: null, hata: Metinler.miktarGecersiz),
-            reason: metin);
-      }
-      expect(bazMiktariCoz('0').hata, Metinler.miktarSifirdanBuyuk);
-      expect(bazMiktariCoz('0,0').hata, Metinler.miktarSifirdanBuyuk);
-      expect(bazMiktariCoz('-5').hata, Metinler.miktarSifirdanBuyuk);
-      expect(bazMiktariCoz('1000000,01').hata, Metinler.miktarCokBuyuk);
-      // B-404: sonsuza taşan rakam dizisi de "çok büyük"tür.
-      expect(bazMiktariCoz('9' * 400).hata, Metinler.miktarCokBuyuk);
-    });
-  });
-
   group('Eksik pigmentler ve toplam gram', () {
     test('stokta olmayan ve arşivli kalemler sırayla; arşiv önce gelir', () {
       final eksik = eksikPigmentler([
@@ -197,9 +142,10 @@ void main() {
         _kalem('P2', 0.4),
         _kalem('P3', 0.4)
       ];
-      // Her satır 0,004 g ("< 0,01 g"); toplam 0,012 g → "0,01 g".
-      expect(gramYaz(gramHesapla(0.4, 1)), Metinler.gramCokAz);
-      expect(gramYaz(toplamGramHesapla(kalemler, 1)), '0,01 g');
+      // Her satır 0,004 g ("0 g"); toplam 0,012 g → "0,01 g".
+      expect(miktarYaz(gramHesapla(0.4, 1), MiktarBirimi.g), '0 g');
+      expect(
+          miktarYaz(toplamGramHesapla(kalemler, 1), MiktarBirimi.g), '0,01 g');
       expect(toplamGramHesapla(kalemler, 1000), closeTo(12, 1e-9));
       expect(toplamGramHesapla(const [], 1000), 0);
     });

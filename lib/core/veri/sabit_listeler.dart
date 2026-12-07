@@ -43,3 +43,12 @@ enum ReceteDurumu {
   deneme,
   iptal,
 }
+
+/// Reçete kaleminin giriş birimi (K6, şema v5). Değer adları veritabanında
+/// (`recete_kalem.giris_birimi`) ve CSV'de olduğu gibi yazılır. Sıra formdaki
+/// seçici sırasıdır: en sık kullanılan önde (TASARIM 14.3.3).
+enum MiktarBirimi {
+  g,
+  kg,
+  mg,
+}

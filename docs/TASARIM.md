@@ -3,7 +3,7 @@
 Bu dosyanın sahibi grafikerdir. Yazılımcı tema kodunu (`lib/core/theme/`) bu belgeden **birebir** üretir.
 Burada yazmayan bir değer gerekiyorsa uydurma; grafikerden iste, önce bu belgeye eklensin.
 
-Sürüm: 7 (K5 – İçe / dışa aktarma eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
+Sürüm: 8 (K6 – Miktarla reçete girişi eklendi) · Yalnızca açık tema. Koyu tema sonraki sürümde.
 
 ## İlkeler
 
@@ -1107,6 +1107,7 @@ renk kutucuğunda kullanılır (arayüzün başka hiçbir yerinde değil). K3'te
 └──────────────────────────────────────────┘
 ```
 
+- **K6:** "Pigmentler" bölümüne `phrAciklama` satırı ve "Parti miktarı" alanı eklenir; parti doluyken kalemler g / kg / mg ile girilir — bkz. **14.3**.
 - Gövde, alt çubuk, odak (yeni kayıtta `autofocus` Kod), klavye, "İsteğe bağlı" `helperText`, kaydedilmemiş değişiklik diyaloğu: 7.4 ile aynı.
 - Sıra gerekçesi: zorunlu başlık alanları → ana iş (pigmentler) → isteğe bağlı bilgiler en altta.
 - **Arşivle butonu formda yok** (karar 4; detayda, 9.6).
@@ -1257,6 +1258,7 @@ Zamanlama 7.4 ile aynı (ilk "Kaydet"ten sonra yazdıkça). Hatalı ilk alana ka
 └──────────────────────────────────────────┘
 ```
 
+- **K6:** "Baz malzeme miktarı" alanı **kg** olur, kayıtlı parti varsa onunla dolu gelir; miktarlar girilen birimle ("350 g", "1,2 kg", "800 mg") ve gereksiz sıfırsız gösterilir — bkz. **14.4**, biçim 14.2. Aşağıdaki g'li alan ve "12,50 g" kuralı 14'le değişmiştir.
 - Gövde `SingleChildScrollView` + `IcerikAlani`, yatay kenar 16. FAB yok; `FilledButton` yok (ana iş okumak + tek alana yazmak).
 - **AppBar:** başlık `kod` (kısa, kesilmez); `actions`: `TextButton.icon(Icons.edit_outlined, 'Düzenle')`, 8.1'deki Ayarlar butonunun biçimiyle (ikon `onSurfaceVariant`, metin `onSurface`, ≥ 48 × 48, aynı sağ boşluk) → `/receteler/:id/duzenle`.
 - **Renk kutusu:** `RenkKutucugu` detay biçimi, **yükseklik 96** (gerçek renk değilken büyük yüzey vermiyoruz; K3'te fotoğraf/Foto L\*a\*b\* gelince 4.1'deki 160 px'e döner).
@@ -2393,7 +2395,7 @@ Yeniden kullanılan bileşenler: `RenkKutucugu`, `BosDurum`, `HataDurumu`, `Yukl
 
 ### 12.4 Reçete olarak kaydet — önerili form (9.5'in üzerine)
 
-Form 9.5'in **aynısıdır** (yeni reçete); farkları yalnız şunlar:
+Form 9.5'in **aynısıdır** (yeni reçete); farkları yalnız şunlar (K6: parti alanı boş gelir, kalemler phr ile; parti yazılırsa miktarlar hesaplanır — bkz. **14.5**):
 
 | Alan | Önerili formda |
 | --- | --- |
@@ -2798,6 +2800,8 @@ için); aynı kod varsa atlanır (B9 tohumları bu yüzden çoğalmaz).
 
 #### 13.5.4 `receteler.csv`
 
+K6: isteğe bağlı `parti_miktari_kg` sütunu eklendi — bkz. **14.6**.
+
 | Sütun | Zorunlu | Biçim / izinli değer | Boşsa |
 | --- | --- | --- | --- |
 | `kod` | Evet | Kod kuralı, ör. `R001` | hata |
@@ -2814,11 +2818,13 @@ için); aynı kod varsa atlanır (B9 tohumları bu yüzden çoğalmaz).
 
 #### 13.5.5 `recete_pigmentleri.csv`
 
+K6: isteğe bağlı `miktar` + `birim` sütunları eklendi, `oran_phr` partili reçetede zorunlu değil; tür tanıma ve yeni hatalar — bkz. **14.6**.
+
 | Sütun | Zorunlu | Biçim | Boşsa |
 | --- | --- | --- | --- |
 | `recete_kod` | Evet | Aynı içe aktarmada **eklenen** reçetenin kodu (karar 3) | hata |
 | `pigment_kod` | Evet | Uygulamadaki ya da aynı içe aktarmadaki pigmentin kodu | hata |
-| `oran_phr` | Evet | 0 < x ≤ 1000, en çok 3 ondalık | hata |
+| `oran_phr` | Evet | 0 < x ≤ 1000, en çok 10 ondalık (K6, 14.6) | hata |
 
 - Bir reçetenin satırları **dosyadaki sırayla** `sira` alır (0'dan). Satırların ardışık olması gerekmez.
 - Dışa aktarmada reçete koduna, sonra `sira`'ya göre yazılır.
@@ -3045,10 +3051,363 @@ Her hata: dosya + satır no + sütun + neden. Metinler "siz" dilinde, kısa, dü
 - Ön izlemede satır düzeltme; hatalı satırları uygulamada düzenleme.
 - Filtreli ya da tek reçete dışa aktarma; PDF/yazdırma.
 
+## 14. Miktarla reçete girişi (K6)
+
+Furkan'ın isteği (KARARLAR 2026-12-07, şema v5): reçeteyi üretimdeki gibi yazabilmek — "350 kg baz malzemeye 1,2 kg beyaz, 350 g mavi, 800 mg siyah".
+Bu bölüm 9.5 (form), 9.6 (detay), 12.4 (önerili form) ve 13.5 (CSV) üzerine yazılır; çelişkide **bu bölüm geçerlidir**. Dart kodu yok.
+
+**Değişmeyen ilke:** **phr kanonik değerdir.** Öneri motoru, Renk bul, ölçekleme ve CSV yine phr ile çalışır. Miktar ve birim yalnız "kullanıcının
+nasıl yazdığı"dır; ekranda aynı biçimde geri gösterilmek için saklanır.
+
+### 14.0 Temel kararlar (grafiker, 2026-12-07)
+
+| # | Karar | Gerekçe |
+| --- | --- | --- |
+| 1 | **Mod anahtarı yok.** "Parti miktarı" doluysa kalemler miktar (g/kg/mg) ile, boşsa phr ile girilir. | Tek ana iş; kullanıcı "phr mı miktar mı" diye ayrı bir karar vermez — partiyi yazmak zaten kararın kendisi. Anahtar + alan iki kontrol olurdu, ikisi çelişebilirdi. |
+| 2 | Parti alanı formda **"Pigmentler" bölümünün en üstünde**, kalemlerden hemen önce; birimi sabit **kg**. | Pigment girişinin biçimini o belirliyor; "Diğer bilgiler"in en altında kalırsa kullanıcı onu görmeden phr yazmaya başlar. Furkan bazı kg ile düşünüyor (350 kg). |
+| 3 | Parti değeri **alan odaktan çıkınca (ya da klavyede "Bitti")** uygulanır, her tuşta değil. | "700" yazarken "7" ve "70" ara değerleriyle kartlar zıplamasın. Kaydet'e basılırsa önce uygulanır. |
+| 4 | Parti **değişirse phr sabit kalır, miktarlar yeni partiye göre yeniden hesaplanır** ve bir kez SnackBar ile söylenir, **"Geri al"** ile. | Reçete = renk; renk phr'dedir. Partiyi değiştiren çoğunlukla "bu kez 700 kg yapacağım" der. Yanlışlıkla değiştirdiyse "Geri al" eski parti ve miktarları tek dokunuşla getirir (PM önerisine yalnız "Geri al" eklendi). |
+| 5 | Miktarlar her zaman **phr'den** hesaplanır (bir önceki miktardan değil). Kullanıcının dokunmadığı hesaplanmış alan, ekranda yuvarlanmış görünse de **kesin phr'yi** taşır. | Arka arkaya parti değişikliklerinde yuvarlama birikmez; sil-geri al döngüsü değeri bozmaz. |
+| 6 | Detaydaki "Baz malzeme miktarı" alanının birimi **g → kg** olur; kayıtlı parti varsa onunla **dolu** gelir. | Form ve detay aynı birimle konuşsun. Furkan detayı açınca yazdığı reçeteyi aynen görsün; farklı miktar yazarsa ölçeklenmiş hâli görür. |
+| 7 | Gösterimde **gereksiz sıfır yok** ("12,5 g", "1,2 kg", "800 mg"); 9.6'daki "her zaman 2 ondalık (12,50 g)" kuralının yerine geçer. | Birimler karışık olduğu için sabit ondalık zaten hizalamıyor; Furkan'ın yazdığı biçimle aynı olsun. |
+| 8 | CSV'de **miktar + birim + parti desteklenir** (isteğe bağlı sütunlar); phr ile yazılmış dosyalar aynen çalışır. | Furkan'ın 200+ eski reçetesi büyük olasılıkla gramla tutuluyor; elle phr'ye çevirtmek hem yük hem hata kaynağı. |
+
+### 14.1 Veri (yazılımcı için, şema v5)
+
+| Tablo.alan | Tür | Kural |
+| --- | --- | --- |
+| `recete.parti_miktari_kg` | REAL, NULL olabilir | NULL ya da 0 < x ≤ **10 000**; en çok 3 ondalık (1 g çözünürlük). CHECK ile |
+| `recete_kalem.oran_phr` | REAL, NOT NULL (değişmez) | 0 < x ≤ 1000 (CHECK aynı). Miktarla girilen kalemde **yuvarlanmadan** saklanır: `phr = miktar_kg ÷ parti_kg × 100` |
+| `recete_kalem.giris_miktari` | REAL, NULL olabilir | NULL ya da > 0; en çok 3 ondalık (girildiği birimde) |
+| `recete_kalem.giris_birimi` | TEXT, NULL olabilir | NULL ya da `'g'`, `'kg'`, `'mg'`. CHECK: `giris_miktari` ve `giris_birimi` ikisi birlikte NULL ya da birlikte dolu |
+
+- **Depo kuralı (CHECK değil, `ReceteDeposu` doğrular):** reçetede `parti_miktari_kg` doluysa **her** kalemde miktar + birim dolu; boşsa hiçbir kalemde dolu değil.
+  Doluysa `|oran_phr − miktar_kg ÷ parti × 100|` göreli olarak ≤ 1e-9 değilse kayıt reddedilir (`MiktarTutarsizHatasi`; arayüz engellediği için beklenmez → `receteKaydedilemedi`).
+- v4 → v5 göçü: iki alan eklenir, eski reçetelerde NULL kalır (davranış değişmez).
+- Birim çarpanları: `mg = 0,000001 kg`, `g = 0,001 kg`, `kg = 1 kg`.
+- **phr ≤ 1000'in miktardaki karşılığı:** `miktar_kg ≤ parti_kg × 10` (pigment, bazın en çok 10 katı).
+
+**Uygun birim** (uygulama bir miktarı kendisi ürettiğinde — phr'den çevirme, CSV'de birimsiz satır, phr ile girilmiş reçetenin detayı):
+gram cinsinden `g < 1` → **mg**; `1 ≤ g < 1000` → **g**; `g ≥ 1000` → **kg**.
+
+### 14.2 Sayı gösterimi ve yuvarlama
+
+| Değer | Gösterim | Örnek |
+| --- | --- | --- |
+| Kullanıcının yazdığı miktar (form alanı, detayda parti = kayıtlı parti) | Yazıldığı gibi, en kısa, virgüllü. Kayıtlı `giris_miktari` 3 ondalıkla tam ifade edilemiyorsa hesaplanmıştır: aşağıdaki hesaplanan miktar kuralıyla (mg 1, g 2, kg 3 ondalık) gösterilir; formda dokunulmazsa kesin phr korunur (UI-4) | "350 g", "1,2 kg", "800 mg"; "1166,67 g" |
+| Hesaplanan miktar — **mg** | en çok 1 ondalık, gereksiz sıfırsız; 0 < x < 0,1 → **"< 0,1 mg"** | "812,5 mg", "8 mg" |
+| Hesaplanan miktar — **g** | en çok 2 ondalık | "12,5 g", "349,99 g" |
+| Hesaplanan miktar — **kg** | en çok 3 ondalık | "1,2 kg", "2,45 kg" |
+| phr (miktardan hesaplanan) | en çok 4 ondalık, gereksiz sıfırsız; 0 < x < 0,0001 → **"< 0,0001 phr"** | "0,3429 phr", "0,1 phr" |
+| phr (phr ile girilen) | girildiği gibi (en çok 3 ondalık, 9.5.3 değişmez) | "1,25 phr" |
+| Parti / baz | kg, en çok 3 ondalık | "350 kg", "12,5 kg" |
+| Toplam pigment | toplamın **uygun birimi**nde, yukarıdaki kurallarla | "1,562 kg" |
+| Toplam karışım | kg, en çok 3 ondalık | "351,562 kg" |
+
+- Yuvarlama yarımı yukarı (0,005 → 0,01). Toplamlar yuvarlanmamış değerlerin toplamı yuvarlanarak bulunur (9.6 ile aynı).
+- **Ölçeklenen / hesaplanan miktarın birimi (B4, UI-6):** **uygun birim**, gösterimdeki yuvarlamadan **sonra** seçilir: yuvarlanmış değer < 1 g → mg, < 1000 g → g, değilse kg.
+  Kalemin giriş birimi korunmaz (350 kg → 500 kg: 750 g → "1,071 kg", 800 mg → "1,14 g"); 999,996 g → "1 kg", 999,96 mg → "1 g", 9999,996 g → "10 kg".
+- Binlik ayırıcı yok (karar 6, 9). `tabularFigures` sürer.
+
+### 14.3 Reçete formu (9.5'in üzerine)
+
+Yalnız "Pigmentler" bölümü değişir; başlık alanları ve "Diğer bilgiler" aynı.
+
+**Partisiz (phr modu, bugünkü hâl + iki ek):**
+
+```
+│ Pigmentler                                │  titleMedium, header
+│ phr: 100 kg baz malzemeye katılan          │  bodySmall onSurfaceVariant (phrAciklama)
+│ pigmentin kg'ı.                            │
+│ ↕ 12                                      │
+│ [ Parti miktarı                   kg ]    │  YENİ — TextFormField
+│   İsteğe bağlı. Girerseniz pigmentleri     │  helperText (2 satır olabilir)
+│   g, kg veya mg ile yazarsınız.            │
+│ ↕ 12                                      │
+│ ┌ P003 · Ultramarin Mavi     [× Kaldır] ┐ │  KalemKarti (9.5.2, değişmez)
+│ │ [ Oran                         phr ]   │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 12                                      │
+│ [+ Pigment ekle]                          │
+│ ↕ 12                                      │
+│ Toplam: 3,75 phr · 2 pigment              │  9.5.2 ile aynı
+```
+
+**Partili (miktar modu):**
+
+```
+│ Pigmentler                                │
+│ phr: 100 kg baz malzemeye katılan          │
+│ pigmentin kg'ı.                            │
+│ ↕ 12                                      │
+│ [ Parti miktarı              350  kg ]    │
+│   İsteğe bağlı. Girerseniz pigmentleri     │
+│   g, kg veya mg ile yazarsınız.            │
+│ ↕ 12                                      │
+│ ┌ P011 · Titan Beyazı        [× Kaldır] ┐ │  KalemKarti — miktar hâli
+│ │ [ Miktar          1,2 ] [ kg      ▾ ] │ │  TextFormField (Expanded) + birim seçici (104 px)
+│ │   0,3429 phr                          │ │  helperText = hesaplanan phr
+│ └────────────────────────────────────────┘ │
+│ ↕ 8                                       │
+│ ┌ P003 · Ultramarin Mavi     [× Kaldır] ┐ │
+│ │ [ Miktar          350 ] [ g       ▾ ] │ │
+│ │   0,1 phr                             │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 8                                       │
+│ ┌ P001 · Karbon Siyahı       [× Kaldır] ┐ │
+│ │ [ Miktar          800 ] [ mg      ▾ ] │ │
+│ │   0,0002 phr                          │ │
+│ └────────────────────────────────────────┘ │
+│ ↕ 12                                      │
+│ [+ Pigment ekle]                          │
+│ ↕ 12                                      │
+│ Toplam pigment: 1,551 kg · 0,4431 phr     │  bodyLarge
+│ 3 pigment · Toplam karışım: 351,551 kg    │  bodyLarge onSurfaceVariant
+```
+
+#### 14.3.1 Parti miktarı alanı
+
+| Özellik | Değer |
+| --- | --- |
+| Bileşen | `TextFormField`, tam genişlik, ≥ 52 px |
+| `labelText` | "Parti miktarı" (`partiMiktari`) |
+| `suffixText` | "kg" |
+| `hintText` | "Örn. 350" (`partiMiktariOrnek`) |
+| `helperText` | "İsteğe bağlı. Girerseniz pigmentleri g, kg veya mg ile yazarsınız." (`partiMiktariYardim`); en çok 2 satır, kesilmez |
+| Klavye | `numberWithOptions(decimal: true)`, virgül/nokta ondalık, `TextInputAction.done` |
+| Sınır | boş ya da 0 < x ≤ 10 000, en çok 3 ondalık |
+| Uygulanma | odak çıkınca / "Bitti" / Kaydet'e basınca (karar 3) |
+| Model alanı | `partiMiktariKg` |
+
+- Yeni reçetede boş, otomatik odak yok (odak Kod'da kalır, 9.5).
+- **Hata (yazdıkça, 9.5.3 zamanlamasıyla):** sayı değil → `partiGecersiz`; ≤ 0 → `miktarSifirdanBuyuk`; > 10 000 → `partiCokBuyuk`; > 3 ondalık → `oranOndalik`.
+  Parti hatalıyken kartlar bir önceki geçerli hâlinde kalır (mod değişmez); Kaydet hatalı alana kaydırır.
+
+#### 14.3.2 Parti uygulandığında kalemler
+
+| Önceki → yeni | Kalemlere ne olur | Kullanıcıya |
+| --- | --- | --- |
+| boş → değer | Her kalem miktar hâline geçer: miktar = phr × parti ÷ 100, **uygun birim**de, 14.2'ye göre yuvarlanmış gösterim; kesin phr korunur (karar 5). Oranı boş/hatalı kalemin miktarı boş, birimi **g** | Mesaj yok (kartlar görünür biçimde değişir) |
+| değer → başka değer | phr sabit; miktarlar yeni partiyle yeniden hesaplanır, birim uygun birim kuralıyla yeniden seçilir (14.2; < 1 g mg, < 1000 g g, değilse kg). Parti değiştikten sonra kalem eklenir ya da kaldırılırsa "Geri al" çubuğu kapanır. Kullanıcının o anda hatalı yazdığı miktar alanına dokunulmaz | SnackBar `partiDegisti(kg)` "Miktarlar <kg> kg'a göre yeniden hesaplandı. Oranlar (phr) değişmedi." + "Geri al" |
+| değer → boş | Kalemler phr hâline döner: oran alanında phr en çok 3 ondalıkla görünür (3 ondalıkta 0'a düşen çok küçük değer 4 anlamlı basamakla, ör. "0,0002286"); dokunulmadıkça kesin phr korunur. "En çok 3 ondalık" doğrulaması yalnız kullanıcının yazdığı metne uygulanır | SnackBar `partiSilindi` "Parti miktarı silindi. Pigmentler phr ile gösteriliyor." + "Geri al" |
+
+- "Geri al": partiyi ve bütün kalem alanlarını (metin + birim) bir önceki hâline getirir. SnackBar süresi 7.7 ile aynı.
+- Düzenlemede kayıtlı parti varsa form partili açılır; kalemler **kayıtlı miktar + birim** ile (yeniden hesaplanmaz).
+
+#### 14.3.3 Kalem kartı — miktar hâli
+
+```
+┌────────────────────────────────────────┐
+│ P011 · Titan Beyazı          [× Kaldır] │  9.5.2 ile aynı
+│ Stokta yok                              │  (yalnız gerekirse)
+│ ↕ 8                                     │
+│ [ Miktar                1,2 ] [ kg ▾ ]  │  Row: Expanded(TextFormField) · 8 · SizedBox(104, DropdownButtonFormField)
+│   0,3429 phr                            │  helperText
+└────────────────────────────────────────┘
+```
+
+- **Miktar alanı:** `labelText` "Miktar" (`miktar`), `suffixText` yok (birim yandaki seçicide), `numberWithOptions(decimal: true)`, virgül/nokta; ≥ 52 px.
+- **Birim seçici:** `DropdownButtonFormField<MiktarBirimi>`, genişlik 104, ≥ 52 px (miktar alanıyla aynı yükseklik), `labelText` "Birim" (`birim`).
+  Öğeler sırayla **g · kg · mg** (en sık kullanılan önde), her biri ≥ 48 px. `SegmentedButton` değil: 320 px'te miktar alanını 90 px'e düşürürdü.
+- **Yeni kalemin birimi:** bu formda en son seçilen birim; hiç seçilmediyse **g**. Pigment eklenince miktar alanı boş ve odaklı (9.5.2 gibi).
+- **Birim değişince** yazılı sayı **aynı kalır**, phr yeniden hesaplanır (kullanıcı "350"yi g yerine kg seçtiyse kastettiği 350 kg'dır; çevirmek yanlış olur).
+- **`helperText` (canlı, her tuşta):**
+  - geçerli miktar → "<phr> phr" (14.2) — Furkan'ın "phr nedir" sorusunun pratik cevabı: yazdığının karşılığını görür;
+  - uyarı varsa (aşağıda) → "<phr> phr · <uyarı>";
+  - boş/hatalı → helper yok (hata `errorText`'te).
+- **Yumuşak uyarılar** (kaydı engellemez; asıl amaç **birim hatasını** yakalamak — "350"yi g yerine kg seçmek gibi):
+
+| Koşul | Uyarı (helperText sonuna) | Sabit |
+| --- | --- | --- |
+| phr > 20 (pigment bazın %20'sinden fazla) | Çok fazla görünüyor; birimi kontrol edin. | `miktarCokFazlaUyari` |
+| 0 < phr < 0,0001 (350 kg partide 35 mg'dan az) | Çok az görünüyor; birimi kontrol edin. | `miktarCokAzUyari` |
+
+  Uyarılar renksiz (`onSurfaceVariant`); hata rengi yalnız gerçek hatada.
+
+- **Hatalar (`errorText`, 9.5.3 zamanlaması):**
+
+| Koşul | Mesaj | Sabit |
+| --- | --- | --- |
+| Boş | Lütfen miktarı girin. | `miktarBos` |
+| Sayı değil | Geçerli bir miktar girin. Örn. 350 | `kalemMiktarGecersiz` |
+| ≤ 0 | Miktar sıfırdan büyük olmalı. | `miktarSifirdanBuyuk` (var) |
+| > 3 ondalık | En çok 3 ondalık basamak girin. | `oranOndalik` (var) |
+| phr > 1000 (miktar_kg > parti × 10) | Bu miktar parti için çok fazla. En çok <parti × 10> kg olabilir. | `miktarPartiIcinFazla(ustKg)` |
+
+#### 14.3.4 Toplam satırı (miktar hâli)
+
+- İki satır, kalem varsa, "Pigment ekle"nin altında:
+  1. `bodyLarge`: "Toplam pigment: <toplam miktar> · <toplam phr> phr" (`formToplamMiktar`)
+  2. `bodyLarge` `onSurfaceVariant`: "<n> pigment · Toplam karışım: <parti + toplam pigment> kg" (`formToplamKarisim`)
+- Geçerli kalemler toplanır, boş/hatalı 0 sayılır (9.5.2 gibi). `liveRegion` yok.
+- Partisizken 9.5.2'deki tek satır ("Toplam: 3,75 phr · 2 pigment") aynen kalır.
+
+#### 14.3.5 Kaydetme
+
+- Parti doluysa her kalem: `giris_miktari` = yazılan sayı (ya da dokunulmamış hesaplanmış alanda gösterilen yuvarlanmış sayı), `giris_birimi`,
+  `oran_phr` = **yazılan miktardan** hesaplanan kesin değer; dokunulmamış hesaplanmış alanda kesin phr korunur ve miktar ondan yeniden türetilir
+  (depo tutarlılık kuralı 14.1 sağlansın diye yazılımcı `miktar`'ı kesin phr'den hesaplar, gösterim yuvarlaması yalnız ekrandadır).
+- Parti boşsa kalemlerde miktar/birim NULL (bugünkü kayıt).
+- "Kaydedilmemiş değişiklik" parti, miktar ve birim değişikliklerini de kapsar.
+
+### 14.4 Reçete detay (9.6'nın üzerine)
+
+```
+│ Pigmentler                                │  titleMedium, header
+│ phr: 100 kg baz malzemeye katılan          │  bodySmall onSurfaceVariant (phrAciklama)
+│ pigmentin kg'ı.                            │
+│ ↕ 8                                       │
+│ [ Baz malzeme miktarı        350  kg ]    │  kayıtlı parti ile dolu
+│   Kayıtlı parti 350 kg. Başka miktar       │  helperText
+│   yazarsanız miktarlar ölçeklenir.         │
+│ ↕ 8                                       │
+│ P011 · Titan Beyazı           1,2 kg      │  girilen birimle
+│                               0,3429 phr  │
+│ ─────────────────────────────────────── │
+│ P003 · Ultramarin Mavi        350 g       │
+│                               0,1 phr     │
+│ ─────────────────────────────────────── │
+│ P001 · Karbon Siyahı          800 mg      │
+│                               0,0002 phr  │
+│ ─────────────────────────────────────── │
+│ Toplam pigment (3)            1,551 kg    │  titleSmall
+│                               0,4431 phr  │
+│ Toplam karışım              351,551 kg    │
+```
+
+- **Alan birimi kg** (karar 6): `suffixText` "kg", `hintText` "Örn. 350" (`partiMiktariOrnek`), sınır 0 < x ≤ 10 000, en çok 3 ondalık.
+  Hatalar: `partiGecersiz`, `miktarSifirdanBuyuk`, `partiCokBuyuk`, `oranOndalik`; hatalıyken miktar sütunu gizlenir (9.6 gibi). `miktarGecersiz` / `miktarCokBuyuk` (g'li eski metinler) kalkar.
+- **Kayıtlı parti varsa:** alan açılışta partiyle dolu; `helperText` `detayPartiYardim(kg)` "Kayıtlı parti <kg> kg. Başka miktar yazarsanız miktarlar ölçeklenir."
+  - Alan = parti → kalemler **kayıtlı miktar + birim**, yazıldığı gibi ("350 g").
+  - Alan ≠ parti → miktar = phr × alan ÷ 100, kalemin kendi biriminde, 14.2 kuralları ve birim geçişiyle.
+  - Alan boşaltılırsa yalnız phr gösterilir (9.6'nın miktarsız hâli). Alan **kaydedilmez** (9 karar 5 sürer): sayfadan çıkınca parti değerine döner.
+- **Partisiz reçete:** alan boş, `helperText` `bazMiktariYardim` (değişir) "Pigment miktarlarını görmek için girin."; girilince her kalem **uygun birim**de.
+- **Kalem satırı:** sağ sütun üstte `titleSmall` miktar, altta `bodySmall` "<phr> phr" (9.6 düzeni; yalnız biçim 14.2'ye göre). "< 0,1 mg" ve "< 0,0001 phr" yazımları geçerli.
+- **Toplam pigment:** toplam miktar uygun birimde + toplam phr. **Toplam karışım:** "<alan + toplam pigment> kg".
+
+### 14.5 Önerili form (12.4'ün üzerine) ve öneri ekranı (12.3)
+
+- Öneri ekranı (12.3) değişmez: öneri phr verir; ekrana parti alanı **eklenmez** (tek iş: öneriyi değerlendirmek). Yalnız "Önerilen pigmentler" başlığının altına
+  `phrAciklama` satırı eklenir (bodySmall onSurfaceVariant, 4 px).
+- Önerili formda parti alanı **boş** gelir → kalemler phr hâlinde (12.4'teki gibi, 3 ondalık).
+  Kullanıcı parti yazıp alandan çıkarsa 14.3.2 "boş → değer" satırı uygulanır: miktarlar önerilen phr'den, uygun birimde hesaplanır; kesin (3 ondalıklı) phr korunur.
+- Kaydedilmemiş değişiklik: parti yazmak değişikliktir (12.4'teki "dokunmadan geri" kuralı aynen).
+
+### 14.6 CSV (13.5'in üzerine)
+
+**`receteler.csv` — yeni isteğe bağlı sütun:**
+
+| Sütun | Zorunlu | Biçim | Boşsa |
+| --- | --- | --- | --- |
+| `parti_miktari_kg` | Hayır | 0 < x ≤ 10 000, en çok 3 ondalık | yok (phr ile reçete) |
+
+**`recete_pigmentleri.csv` — yeni isteğe bağlı sütunlar, `oran_phr` koşullu zorunlu olur:**
+
+| Sütun | Zorunlu | Biçim | Boşsa |
+| --- | --- | --- | --- |
+| `oran_phr` | Reçetede parti **yoksa** evet; varsa hayır | 0 < x ≤ 1000; partili ve partisiz reçetede en çok **10** ondalık (B1: parti silinip kaydedilen kesin phr de geri yüklenir; formdaki 3 ondalık yalnız kullanıcının yazdığı metin içindir) | partisizde hata |
+| `miktar` | Hayır (yalnız partili reçetede) | > 0, en çok 3 ondalık | — |
+| `birim` | `miktar` doluysa evet | `g`, `kg`, `mg` (büyük/küçük harf duyarsız; `gr`, `gram`, `kilogram`, `miligram` da kabul) | — |
+
+**Okuma kuralları (satır başına):**
+
+1. Reçetede parti **var**, `miktar` + `birim` dolu → phr = miktar_kg ÷ parti × 100; `oran_phr` doluysa **yok sayılır** (dışa aktarılmış dosya tutarlıdır; düzeltilen değer miktardır).
+2. Reçetede parti **var**, `miktar` boş, `oran_phr` dolu → miktar phr'den **uygun birim**de hesaplanır (eski phr listesine yalnız parti eklemek yeter).
+3. Reçetede parti **yok** → `oran_phr` zorunlu; `miktar` ya da `birim` doluysa hata `csvPartiYok`.
+4. Ne `oran_phr` ne `miktar` → hata `csvOranYaDaMiktar` (sütun `oran_phr`).
+
+- **Dosya türü tanıma** (13.5.1 tablosu değişir): reçete pigmentleri = `recete_kod` + `pigment_kod` + (`oran_phr` **ya da** `miktar`). Gramla tutulmuş dosyada `oran_phr` sütunu hiç olmayabilir.
+- **Dışa aktarma:** `parti_miktari_kg` (doluysa); her kalemde `oran_phr` **her zaman** — üssüz, en çok 10 ondalık, gereksiz sıfırsız (B3); 10 ondalıkta 0'a düşen çok küçük phr "0" değil "0,0000000001" yazılır (0 phr asla yazılmaz).
+  `miktar` + `birim` kayıtlıysa, en çok 3 ondalıkla; miktar 3 ondalıkta 0'a yuvarlanıyorsa ikisi de boş kalır, geri yüklemede phr'den hesaplanır (kural 2). Sütun sırası: `recete_kod; pigment_kod; oran_phr; miktar; birim`.
+- **Şablon:** `receteler.csv` başlığına `parti_miktari_kg`, `recete_pigmentleri.csv` başlığına `miktar; birim` eklenir. `OKU-BENI.txt`'e kısa paragraf:
+  "Pigmentleri gramla yazmak için receteler.csv'de parti_miktari_kg (ör. 350) girin; recete_pigmentleri.csv'de miktar (ör. 350) ve birim (g, kg ya da mg) yazın.
+  Parti yoksa oran_phr kullanılır. phr: 100 kg baz malzemeye katılan pigmentin kg'ı. İkisi birden yazılırsa miktar geçerlidir."
+- **Yeni satır hataları** (13.5.7 tablosuna eklenir):
+
+| Durum | Neden metni | Sabit |
+| --- | --- | --- |
+| Miktar var, birim boş | Birim boş olamaz. g, kg ya da mg yazın. | `csvBirimBos` |
+| Birim tanınmadı | `csvGecersizDeger(d, "g, kg, mg")` (var) | — |
+| Birim var, miktar boş | Boş olamaz. | `csvBos` (var, sütun `miktar`) |
+| Partisiz reçetede miktar | Miktar için receteler.csv'de bu reçetenin parti_miktari_kg değeri gerekir. Ya parti girin ya da oran_phr kullanın. | `csvPartiYok` |
+| Ne oran ne miktar | oran_phr ya da miktar ve birim girin. | `csvOranYaDaMiktar` |
+| phr > 1000 (miktardan) | Bu miktar parti için çok fazla. En çok <parti × 10> kg olabilir. | `csvMiktarPartiIcinFazla(ustKg)` |
+| `miktar` / `parti_miktari_kg` sayı değil, ≤ 0, fazla ondalık, aralık dışı | Var olan `csvSayiDegil` (örnek: `miktar` 350 · `parti_miktari_kg` 350), `csvSifirdanBuyuk`, `csvOndalikSayisi(3)`, `csvAralik(0, 10000)` | — |
+
+- Reçete satırının `parti_miktari_kg`'si hatalıysa reçete eklenmez; kalemleri `csvReceteHatali(n)` alır (13.5.7 akışı). Yumuşak uyarılar (14.3.3) CSV'de **yoktur**.
+
+### 14.7 Erişilebilirlik, 320 px / 2,0× yazı, klavye
+
+- Dokunma: parti alanı ve miktar alanı ≥ 52; birim seçici ≥ 52 (açılan öğeler ≥ 48); "Geri al" SnackBar eylemi ≥ 48.
+- **320 px veya yazı ≥ 1,5×:** kalem kartında birim seçici miktar alanının **altına** iner (sola yaslı, genişlik 120, 8 px boşluk); helper metni (phr + uyarı) serbestçe satır kırar.
+  Toplam satırları serbestçe akar, kesilmez. Detayda 12.6 / 11.4'teki kural: ekran < 360 px ya da yazı ≥ 1,5× ise miktar ve phr adın altına tek satır iner ("350 g · 0,1 phr").
+  `phrAciklama`, formdaki parti yardım metni ve detaydaki baz alanı yardım metni **satır sınırı olmadan** kırılır, hiçbir genişlik/yazı boyunda kesilmez (UI-5; yardım `helper` widget'ıyla verilir).
+- **Klavye (web):** kart içinde Tab sırası: Kaldır → Miktar → Birim. Parti alanında Enter = "Bitti" = uygula. Birim seçici ok tuşları + Enter.
+- **iOS ondalık klavye ("Bitti" yok, UI-3):** formdaki parti alanının ve detaydaki baz alanının dışına dokunmak odağı kaldırır (`onTapOutside`); parti böylece uygulanır.
+- Detay baz alanı en çok 15 karakter (G-704).
+- `tabularFigures`: helper phr, detay miktar/phr sütunu, toplamlar.
+
+| Öğe | Etiket / davranış |
+| --- | --- |
+| `phrAciklama` | Düz metin; başlıktan hemen sonra okunur |
+| Parti alanı | "Parti miktarı, kilogram, <değer / boş>"; helper okunur |
+| Baz alanı (detay) | "Baz malzeme miktarı, kilogram, <değer / boş>" (UI-8); helper okunur |
+| Miktar alanı | "Miktar, <birim adı>" ("Miktar, gram"); helper "0,3429 phr" ve uyarı okunur |
+| Birim seçici | "Birim, <gram / kilogram / miligram>"; öğeler tam adla okunur ("gram"), görünen "g" |
+| Kalem satırı (detay) | `MergeSemantics`: "<kod> <ad>, 350 gram, 0,1 phr" ("< 0,1 mg" → "0,1 miligramdan az"; "< 0,0001 phr" → "0,0001 phr'den az") |
+| Toplam (detay) | "Toplam pigment, <n> pigment, <miktar birim adıyla>, <phr> phr"; "Toplam karışım, <x> kilogram" |
+| Toplam (form) | İki satır ayrı okunur; `liveRegion` yok |
+| SnackBar'lar | Varsayılan duyuru; "Geri al" eylemi okunur |
+
+### 14.8 Yeni / değişen metinler (`Metinler`)
+
+| Sabit | Metin |
+| --- | --- |
+| `phrAciklama` | phr: 100 kg baz malzemeye katılan pigmentin kg'ı. |
+| `partiMiktari` | Parti miktarı |
+| `partiMiktariOrnek` | Örn. 350 |
+| `partiMiktariYardim` | İsteğe bağlı. Girerseniz pigmentleri g, kg veya mg ile yazarsınız. |
+| `partiGecersiz` | Geçerli bir miktar girin. Örn. 350 |
+| `partiCokBuyuk` | Parti en çok 10000 kg olabilir. |
+| `partiDegisti(kg)` | Miktarlar <kg> kg'a göre yeniden hesaplandı. Oranlar (phr) değişmedi. |
+| `partiSilindi` | Parti miktarı silindi. Pigmentler phr ile gösteriliyor. |
+| `miktar` | Miktar |
+| `birim` | Birim |
+| `birimKisa(b)` / `birimAdi(b)` | g · kg · mg / gram · kilogram · miligram |
+| `miktarBos` | Lütfen miktarı girin. |
+| `kalemMiktarGecersiz` | Geçerli bir miktar girin. Örn. 350 |
+| `miktarPartiIcinFazla(ustKg)` | Bu miktar parti için çok fazla. En çok <ustKg> kg olabilir. |
+| `miktarCokFazlaUyari` | Çok fazla görünüyor; birimi kontrol edin. |
+| `miktarCokAzUyari` | Çok az görünüyor; birimi kontrol edin. |
+| `formToplamMiktar(miktar, phr)` | Toplam pigment: <miktar> · <phr> phr |
+| `formToplamKarisim(n, kg)` | <n> pigment · Toplam karışım: <kg> kg |
+| `detayPartiYardim(kg)` | Kayıtlı parti <kg> kg. Başka miktar yazarsanız miktarlar ölçeklenir. |
+| `bazMiktariYardim` (değişir) | Pigment miktarlarını görmek için girin. |
+| `bazMiktariOrnek` (değişir) | Örn. 350 |
+| `mgAz` / `mgAzEtiketi` | < 0,1 mg / 0,1 miligramdan az |
+| `phrAz` / `phrAzEtiketi` | < 0,0001 phr / 0,0001 phr'den az |
+| `csvBirimBos` | Birim boş olamaz. g, kg ya da mg yazın. |
+| `csvPartiYok` | Miktar için receteler.csv'de bu reçetenin parti_miktari_kg değeri gerekir. Ya parti girin ya da oran_phr kullanın. |
+| `csvOranYaDaMiktar` | oran_phr ya da miktar ve birim girin. |
+| `csvMiktarPartiIcinFazla(ustKg)` | Bu miktar parti için çok fazla. En çok <ustKg> kg olabilir. |
+
+**Kalkanlar:** `miktarGecersiz` ("… Örn. 1000"), `miktarCokBuyuk` ("… 1000000 g …"), `gramAz` / `gramAzEtiketi` ("< 0,01 g") — yerlerini `partiGecersiz`, `partiCokBuyuk`, `mgAz` alır.
+`gram` ("g") sabiti `birimKisa(g)` ile değişir. `<ustKg>` 14.2 kg kuralıyla yazılır ("3500").
+
+İkon yok (yeni bileşenler metinli alanlardır).
+
+### 14.9 Kapsam dışı (K6'da yapılmaz)
+
+- Parti miktarının baz malzemeye ya da kullanıcıya göre hatırlanması / varsayılan parti; ton, lb, oz gibi birimler.
+- Bazın "toplam karışım"a göre yazılması (parti her zaman **baz malzeme** miktarıdır, pigmentler hariç).
+- Miktarla girilmiş reçetede "phr ile düzenle" anahtarı (partiyi silmek bunu yapar).
+- Terazi bağlantısı, tartım listesi yazdırma.
+
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği
 - [x] Bileşenler: renk kutucuğu, reçete satırı, pigment satırı, boş durum, hata durumu, yükleniyor durumu
 - [x] Her ekranın metin tabanlı yerleşim taslağı — bölüm 5, 7–13 (Faz 0 ekranlarının tamamı)
 - [x] Uygulama simgesi (`assets/ikon/`)
+- [x] K6 miktarla reçete girişi — bölüm 14
 - [ ] Koyu tema (sonraki sürüm)

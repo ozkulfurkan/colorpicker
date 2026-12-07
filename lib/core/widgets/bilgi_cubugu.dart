@@ -26,14 +26,13 @@ SnackBar bilgiCubugu(
 }
 
 /// [mesajci] üzerinde öncekini kapatıp yeni bilgi çubuğunu gösterir.
-void bilgiGoster(
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? bilgiGoster(
   ScaffoldMessengerState? mesajci,
   BuildContext context,
   String mesaj, {
   SnackBarAction? eylem,
 }) {
-  if (mesajci == null) return;
-  mesajci
-    ..hideCurrentSnackBar()
-    ..showSnackBar(bilgiCubugu(context, mesaj, eylem: eylem));
+  if (mesajci == null) return null;
+  mesajci.hideCurrentSnackBar();
+  return mesajci.showSnackBar(bilgiCubugu(context, mesaj, eylem: eylem));
 }

@@ -20,6 +20,7 @@ import 'package:renk_recetesi/features/pigmentler/veri/drift_pigment_deposu.dart
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/drift_recete_deposu.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
@@ -659,33 +660,31 @@ void main() {
       expect(yapilabilirMi(const []), isFalse);
     });
 
-    test('Gram: en küçük ve en büyük oranlarla', () {
-      // 0,001 phr × 100 g = 0,001 g
-      expect(gramYaz(gramHesapla(0.001, 100)), '< 0,01 g');
-      // 1000 phr × 1.000.000 g (K2 sınırları) = 10.000.000 g; ondalık doğru.
+    test('Gram: en küçük ve en büyük oranlarla (K6 gösterimi 14.2)', () {
+      // 0,001 phr × 100 g = 0,001 g → uygun birim mg: "1 mg".
+      final kucuk = uygunMiktar(gramHesapla(0.001, 100) / 1000);
+      expect(miktarYaz(kucuk.miktar, kucuk.birim), '1 mg');
+      // 1000 phr × 1.000.000 g = 10.000.000 g; ondalık doğru.
       expect(gramHesapla(1000, 1000000), 10000000);
-      expect(gramYaz(gramHesapla(1000, 1000000)), endsWith(',00 g'));
-      expect(gramYaz(0.01), '0,01 g');
-      expect(gramYaz(0.009999), '< 0,01 g');
-      expect(gramYaz(0.0149), '0,01 g');
-      expect(gramYaz(0.015), '0,02 g');
-      expect(gramYaz(0), '0,00 g');
-      expect(gramYaz(double.nan), '– g');
+      expect(ondalikYaz(gramHesapla(1000, 1000000), 2), '10000000');
+      expect(ondalikYaz(0.0149, 2), '0,01');
+      expect(ondalikYaz(0.015, 2), '0,02');
+      expect(ondalikYaz(double.nan, 2), '–');
     });
 
     test(
       'B-302: yarım kuruş yukarı yuvarlanır (0,5 phr × 201 g = 1,005 g)',
       () {
-        expect(gramYaz(gramHesapla(0.5, 201)), '1,01 g');
-        expect(gramYaz(gramHesapla(2.5, 107)), '2,68 g'); // 2,675 g
+        expect(ondalikYaz(gramHesapla(0.5, 201), 2), '1,01');
+        expect(ondalikYaz(gramHesapla(2.5, 107), 2), '2,68'); // 2,675 g
       },
     );
 
     test(
-      'B-303: negatif ya da sonsuz baz gramı geçersiz; negatif gram işaretsiz '
+      'B-303: negatif ya da sonsuz baz gramı geçersiz; negatif değer işaretsiz '
       'yazılmaz',
       () {
-        expect(gramYaz(-0.5), isNot('0,50 g'));
+        expect(ondalikYaz(-0.5, 2), '-0,5');
         expect(() => gramHesapla(1, -100), throwsA(anything));
       },
     );

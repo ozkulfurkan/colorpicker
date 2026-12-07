@@ -9,11 +9,12 @@ import 'package:renk_recetesi/features/aktarim/veri/csv.dart';
 import 'package:renk_recetesi/features/aktarim/veri/zip.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
+import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
 // İçe aktarma (TASARIM 13; KARARLAR K5): dosyaları okuma ve doğrulama saf
 // Dart'tır (veritabanına gitmez, isolate'te çalışabilir). Kurallar formla
-// ve şema v4 CHECK'leriyle aynı kaynaktan gelir: `GirdiSinirlari`,
+// ve şema v5 CHECK'leriyle aynı kaynaktan gelir: `GirdiSinirlari`,
 // `kodDeseni`, `sabit_listeler.dart` enum'ları ve en sonda modellerin
 // `normallestir()`'i.
 
@@ -194,6 +195,15 @@ OkunanDosya _csvDosyasiOku(String ad, Uint8List bayt) {
       );
     }
   }
+  if (tur.birindenBiri.isNotEmpty &&
+      !tur.birindenBiri.any(anahtarlar.containsKey)) {
+    return OkunanDosya(
+      ad: ad,
+      tur: tur,
+      satirSayisi: satir,
+      hata: Metinler.sutunYok(tur.birindenBiri.first),
+    );
+  }
   final okunan = <String, int>{};
   final cihaz = <String>[], foto = <String>[], taninmayan = <String>[];
   for (final MapEntry(key: a, value: i) in anahtarlar.entries) {
@@ -307,8 +317,18 @@ final class PlanRecete {
   final ReceteGirdisi girdi;
   final String bazKod;
   final bool arsiv;
-  final List<({String pigmentKod, double oranPhr})> kalemler;
+  final List<PlanKalem> kalemler;
 }
+
+/// Eklenecek bir reçete kalemi. Partili reçetede [girisMiktari] ve
+/// [girisBirimi] doludur ve [oranPhr] onlardan yuvarlanmadan hesaplanmıştır
+/// (TASARIM 14.1); partisizde ikisi de `null`.
+typedef PlanKalem = ({
+  String pigmentKod,
+  double oranPhr,
+  double? girisMiktari,
+  MiktarBirimi? girisBirimi,
+});
 
 /// Doğrulamadan geçen ve eklenecek kayıtlar.
 final class IceAktarmaPlani {
@@ -434,6 +454,10 @@ class _Dogrulayici {
   final Map<String, PlanPigment> _planPigment = {};
   final Map<String, (PlanRecete, int)> _planRecete = {};
   final List<_Kalem> _kalemler = [];
+
+  /// Reçete kodu → parti (kg; `null` = partisiz). Yalnız parti hücresi
+  /// okunabilen (ilk) satır yazılır; yoksa kalemin partisi bilinmez.
+  final Map<String, double?> _partiler = {};
   var _satirSayaci = 0;
 
   /// Her [_parcaSatiri] satırda bir `true` (parça sonu).
@@ -484,13 +508,15 @@ class _Dogrulayici {
     }
 
     // Kalemler reçete koduna göre tek geçişte gruplanır (B-K5-04: O(n)).
-    final receteKalemleri =
-        <String, List<({String pigmentKod, double oranPhr})>>{};
+    final receteKalemleri = <String, List<PlanKalem>>{};
     for (final k in kalemler) {
       if (k.durum != _Durum.eklenecek) continue;
-      receteKalemleri
-          .putIfAbsent(k.receteKod!, () => [])
-          .add((pigmentKod: k.pigmentKod!, oranPhr: k.oran!));
+      receteKalemleri.putIfAbsent(k.receteKod!, () => []).add((
+        pigmentKod: k.pigmentKod!,
+        oranPhr: k.oran!,
+        girisMiktari: k.miktar,
+        girisBirimi: k.birim,
+      ));
     }
     final receteler = <PlanRecete>[];
     for (final MapEntry(key: kod, value: (plan, _)) in _planRecete.entries) {
@@ -707,6 +733,18 @@ class _Dogrulayici {
           satirli: true,
         );
         final arsiv = s.evetHayir(Sutun.arsivlendi, varsayilan: false);
+        final partiHucresi = s._hucre(Sutun.partiMiktariKg);
+        final parti = s.sayi(
+          Sutun.partiMiktariKg,
+          ondalik: GirdiSinirlari.miktarOndalikEnCok,
+          alt: 0,
+          ust: GirdiSinirlari.partiMiktariEnCokKg,
+          altHaric: true,
+          ornek: '350',
+        );
+        if (kod.isNotEmpty && (parti != null || partiHucresi.trim().isEmpty)) {
+          _partiler.putIfAbsent(kod, () => parti);
+        }
         if (s.hatali || kod.isEmpty) return false;
         final girdi = s.normallestir(
           () => ReceteGirdisi(
@@ -719,6 +757,7 @@ class _Dogrulayici {
             musteri: musteri,
             tarih: tarih,
             notlar: notlar,
+            partiMiktariKg: parti,
           ).normallestir(),
         );
         if (girdi == null) return false;
@@ -793,25 +832,102 @@ class _Dogrulayici {
           }
         }
       }
+      final (oran, miktar, birim) = _oranVeMiktar(
+        s,
+        receteKod == null || !_partiler.containsKey(receteKod)
+            ? const _PartiBilinmiyor()
+            : _Parti(_partiler[receteKod]),
+      );
+      kalem
+        ..pigmentKod = pigmentKod
+        ..oran = oran
+        ..miktar = miktar
+        ..birim = birim
+        ..kendiHatali = s.hatali;
+      kalem.durum =
+          s.hatali || kalem.receteHatali ? _Durum.hatali : _Durum.eklenecek;
+    }
+  }
+
+  /// Bir kalemin phr'si ve (partili reçetede) miktarı ile birimi
+  /// (TASARIM 14.6 okuma kuralları 1–4). Parti bilinmiyorsa (reçete yok ya
+  /// da parti hücresi hatalı; satır zaten hatalıdır) yalnız hücreler
+  /// biçimce denetlenir.
+  (double?, double?, MiktarBirimi?) _oranVeMiktar(_Satir s, _PartiDurumu p) {
+    final miktarVar = s._hucre(Sutun.miktar).trim().isNotEmpty;
+    final birimVar = s._hucre(Sutun.birim).trim().isNotEmpty;
+    final oranVar = s._hucre(Sutun.oranPhr).trim().isNotEmpty;
+    final parti = switch (p) {
+      _Parti(:final kg) => kg,
+      _PartiBilinmiyor() => null,
+    };
+    final bilinmiyor = p is _PartiBilinmiyor;
+
+    // Formdaki 3 ondalık yalnız kullanıcının yazdığı metin içindir; CSV'de
+    // partili ve partisiz en çok 10 ondalık (B1).
+    double? oranOku() {
       final oran = s.sayi(
         Sutun.oranPhr,
         zorunlu: true,
-        ondalik: GirdiSinirlari.oranPhrOndalikEnCok,
+        ondalik: GirdiSinirlari.oranPhrOndalikEnCokAktarim,
         alt: 0,
         ust: GirdiSinirlari.oranPhrEnCok,
         altHaric: true,
         ornek: '1,25',
       );
-      if (oran != null && oranPhrDenetle(oran) != null) {
-        s.hata(Sutun.oranPhr, oranPhrDenetle(oran)!);
+      final hata = oran == null ? null : oranPhrDenetle(oran);
+      if (hata != null) {
+        s.hata(Sutun.oranPhr, hata);
+        return null;
       }
-      kalem
-        ..pigmentKod = pigmentKod
-        ..oran = oran
-        ..kendiHatali = s.hatali;
-      kalem.durum =
-          s.hatali || kalem.receteHatali ? _Durum.hatali : _Durum.eklenecek;
+      return oran;
     }
+
+    // Kural 3: partisiz reçetede miktar/birim yazılamaz; oran zorunlu.
+    if (!bilinmiyor && parti == null) {
+      if (miktarVar || birimVar) {
+        s.hata(miktarVar ? Sutun.miktar : Sutun.birim, Metinler.csvPartiYok);
+        if (oranVar) oranOku();
+        return (null, null, null);
+      }
+      return (oranOku(), null, null);
+    }
+
+    if (miktarVar || birimVar) {
+      // Kural 1: miktar + birim; oran_phr yok sayılır.
+      final birim = s.birim(Sutun.birim);
+      if (!birimVar) s.hata(Sutun.birim, Metinler.csvBirimBos);
+      final miktar = s.sayi(
+        Sutun.miktar,
+        zorunlu: true,
+        ondalik: GirdiSinirlari.miktarOndalikEnCok,
+        alt: 0,
+        ust: _miktarEnCok,
+        altHaric: true,
+        ornek: '350',
+      );
+      if (parti == null || miktar == null || birim == null) {
+        return (null, null, null);
+      }
+      if (kalemMiktariDenetle(miktar, birim, parti) != null) {
+        s.hata(
+          Sutun.miktar,
+          Metinler.csvMiktarPartiIcinFazla(kgYaz(partiIcinEnCokKg(parti))),
+        );
+        return (null, null, null);
+      }
+      return (phrHesapla(miktar, birim, parti), miktar, birim);
+    }
+    if (!oranVar) {
+      // Kural 4.
+      s.hata(Sutun.oranPhr, Metinler.csvOranYaDaMiktar);
+      return (null, null, null);
+    }
+    // Kural 2: miktar phr'den, uygun birimde.
+    final oran = oranOku();
+    if (oran == null || parti == null) return (null, null, null);
+    final m = uygunMiktar(oran * parti / 100);
+    return (oran, m.miktar, m.birim);
   }
 
   /// Karar 3: kalemi hatalı reçete hatalı olur; hatalı reçetenin (kendisi
@@ -851,6 +967,30 @@ class _Dogrulayici {
   }
 }
 
+/// Kalemin reçetesinin parti bilgisi.
+sealed class _PartiDurumu {
+  const _PartiDurumu();
+}
+
+/// Reçete bu içe aktarmada okundu; [kg] `null` ise partisiz.
+final class _Parti extends _PartiDurumu {
+  const _Parti(this.kg);
+
+  final double? kg;
+}
+
+/// Reçete yok ya da parti hücresi hatalı.
+final class _PartiBilinmiyor extends _PartiDurumu {
+  const _PartiBilinmiyor();
+}
+
+/// CSV `miktar` için biçimsel üst sınır: en büyük parti × 10, mg cinsinden
+/// (asıl sınır partiye göre `csvMiktarPartiIcinFazla`).
+const double _miktarEnCok = GirdiSinirlari.partiMiktariEnCokKg *
+    GirdiSinirlari.oranPhrEnCok /
+    100 *
+    1000000;
+
 final class _Kalem {
   _Kalem(this.satirNo, this.receteKod);
 
@@ -858,6 +998,8 @@ final class _Kalem {
   final String? receteKod;
   String? pigmentKod;
   double? oran;
+  double? miktar;
+  MiktarBirimi? birim;
   bool kendiHatali = false;
   bool receteHatali = false;
   _Durum durum = _Durum.hatali;
@@ -971,6 +1113,8 @@ final class _Satir {
           ornek: ornek,
         ),
       );
+
+  MiktarBirimi? birim(String sutun) => _al(sutun, birimOku(_hucre(sutun)));
 
   int? tamSayi(
     String sutun, {

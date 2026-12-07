@@ -191,11 +191,18 @@ class ReceteTablosu extends Table {
 
   DateTimeColumn get guncellemeZamani => dateTime()();
 
+  /// Parti miktarı: reçetenin yazıldığı baz malzeme miktarı, kg (K6, şema
+  /// v5). Doluysa her kalemde giriş miktarı + birimi doludur; boşsa hiçbirinde
+  /// (depo kuralı, TASARIM 14.1).
+  RealColumn get partiMiktariKg => real().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 
   /// Veritabanı düzeyi kurallar (v4, B-206; bkz. `PigmentTablosu`).
-  /// Cihaz L\*a\*b\* aralıkları B12 ile aynıdır.
+  /// Cihaz L\*a\*b\* aralıkları B12 ile aynıdır. Parti (v5): 0 < x ≤ 10000
+  /// kg (`GirdiSinirlari.partiMiktariEnCokKg`), en çok 3 ondalık
+  /// (`ondalikUygunMu` ile aynı tolerans).
   @override
   List<String> get customConstraints => const [
         """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*')""",
@@ -208,6 +215,9 @@ class ReceteTablosu extends Table {
         'CHECK (cihaz_l IS NULL OR cihaz_l BETWEEN 0 AND 100)',
         'CHECK (cihaz_a IS NULL OR cihaz_a BETWEEN -128 AND 127)',
         'CHECK (cihaz_b IS NULL OR cihaz_b BETWEEN -128 AND 127)',
+        'CHECK (parti_miktari_kg IS NULL OR (parti_miktari_kg > 0 AND '
+            'parti_miktari_kg <= 10000 AND abs(parti_miktari_kg * 1000 - '
+            'round(parti_miktari_kg * 1000)) < 0.000001))',
       ];
 }
 
@@ -239,6 +249,13 @@ class ReceteKalemTablosu extends Table {
 
   DateTimeColumn get guncellemeZamani => dateTime()();
 
+  /// Kullanıcının yazdığı miktar, [girisBirimi] cinsinden (K6, şema v5).
+  /// Yalnız partili reçetede dolu; `oran_phr` ondan yuvarlanmadan hesaplanır.
+  RealColumn get girisMiktari => real().nullable()();
+
+  /// Giriş birimi (`g`, `kg`, `mg`); [girisMiktari] ile birlikte dolu.
+  TextColumn get girisBirimi => textEnum<MiktarBirimi>().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 
@@ -248,11 +265,15 @@ class ReceteKalemTablosu extends Table {
       ];
 
   /// Veritabanı düzeyi kurallar (v4, B-206): oran en çok 1000 phr
-  /// (`GirdiSinirlari.oranPhrEnCok`), sıra 0'dan başlar.
+  /// (`GirdiSinirlari.oranPhrEnCok`), sıra 0'dan başlar. v5 (K6): giriş
+  /// miktarı > 0, birim listede (`MiktarBirimi` adları), ikisi birlikte.
   @override
   List<String> get customConstraints => const [
         'CHECK (oran_phr <= 1000)',
         'CHECK (sira >= 0)',
+        'CHECK (giris_miktari IS NULL OR giris_miktari > 0)',
+        "CHECK (giris_birimi IS NULL OR giris_birimi IN ('g', 'kg', 'mg'))",
+        'CHECK ((giris_miktari IS NULL) = (giris_birimi IS NULL))',
       ];
 }
 
@@ -403,7 +424,7 @@ class Veritabani extends _$Veritabani {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -448,10 +469,10 @@ class Veritabani extends _$Veritabani {
       );
 
   /// `eskiSurum` → `eskiSurum + 1` göçü. Yeni sürümde buraya bir `case`
-  /// eklenir (ör. `case 4:` v4 → v5).
+  /// eklenir (ör. `case 5:` v5 → v6).
   ///
   /// Her adım o sürümün SABİT biçimini kurar: `createTable` tablonun GÜNCEL
-  /// tanımını kurduğu için eski adımlar ham SQL kullanır (şema dökümleriyle
+  /// tanımını kurduğu için bütün adımlar ham SQL kullanır (şema dökümleriyle
   /// birebir; göç testleri v1 → vN ve v2 → vN'yi denetler). Yalnız en son
   /// adım güncel tanımı kullanabilir; yeni sürüm eklenince o da sabit SQL'e
   /// çevrilir.
@@ -476,6 +497,14 @@ class Veritabani extends _$Veritabani {
         // (UNIQUE dizinleri tabloyla kurulur; `fotograf_recete_id`
         // fotograf tablosundadır ve değişmez).
         await _v4Goc();
+      case 4:
+        // v4 → v5: miktarla reçete girişi (K6). `recete.parti_miktari_kg`,
+        // `recete_kalem.giris_miktari` ve `giris_birimi` CHECK'leriyle
+        // eklenir. Tablo düzeyi CHECK (birim ile miktar birlikte) ADD
+        // COLUMN ile eklenemediği için iki tablo v4'teki gibi yeniden
+        // kurulur; eski satırlarda yeni alanlar NULL kalır (davranış
+        // değişmez).
+        await _v5Goc();
       default:
         throw StateError(
           'Tanımsız şema göçü: v$eskiSurum → v${eskiSurum + 1}',
@@ -508,6 +537,31 @@ class Veritabani extends _$Veritabani {
       }
       await customStatement('DROP TABLE "$tablo"');
       await customStatement('ALTER TABLE "${tablo}_v4" RENAME TO "$tablo"');
+    }
+  }
+
+  /// v4 → v5 adımı (K6). Eski satırlar yeni CHECK'lere zaten uyar (yeni
+  /// alanlar NULL); yine de kopyalama başarısız olursa işlem geri alınır ve
+  /// veritabanı v4'te kalır.
+  Future<void> _v5Goc() async {
+    final fk = await customSelect('PRAGMA foreign_keys').getSingle();
+    if (fk.data.values.single != 0) {
+      throw StateError('v5 göçü yabancı anahtarlar kapalıyken çalışmalı.');
+    }
+    for (final (tablo, sql, sutunlar) in _v5Tablolar) {
+      await customStatement(sql);
+      try {
+        await customStatement(
+          'INSERT INTO "${tablo}_v5" ($sutunlar) SELECT $sutunlar FROM "$tablo"',
+        );
+      } catch (hata) {
+        throw StateError(
+          'v5 göçü: "$tablo" tablosu kopyalanamadı; veritabanı v4\'te '
+          'bırakıldı. $hata',
+        );
+      }
+      await customStatement('DROP TABLE "$tablo"');
+      await customStatement('ALTER TABLE "${tablo}_v5" RENAME TO "$tablo"');
     }
   }
 
@@ -721,6 +775,69 @@ class Veritabani extends _$Veritabani {
     (
       'recete_kalem',
       _v4ReceteKalemSql,
+      'id, recete_id, pigment_id, oran_phr, sira, olusturma_zamani, '
+          'guncelleme_zamani',
+    ),
+  ];
+
+  /// v5'teki `recete` tablosu, geçici `recete_v5` adıyla
+  /// (drift_schemas/drift_schema_v5.json).
+  static const String _v5ReceteSql =
+      'CREATE TABLE "recete_v5" ("id" TEXT NOT NULL, '
+      '"kod" TEXT NOT NULL UNIQUE, "renk_adi" TEXT NOT NULL, '
+      """"renk_ailesi" TEXT NOT NULL CHECK("renk_ailesi" IN ('beyaz', """
+      """'siyah', 'gri', 'kirmizi', 'turuncu', 'sari', 'yesil', 'mavi', """
+      """'mor', 'pembe', 'kahverengi', 'bej', 'seffaf', 'diger')), """
+      '"baz_malzeme_id" TEXT NOT NULL REFERENCES baz_malzeme (id) ON DELETE RESTRICT, '
+      '"numune_kalinligi_mm" REAL NULL, '
+      """"durum" TEXT NOT NULL DEFAULT 'deneme' CHECK("durum" IN ('onayli', """
+      """'deneme', 'iptal')), "musteri" TEXT NULL, "tarih" TEXT NULL, """
+      '"notlar" TEXT NULL, '
+      '"arsivlendi" INTEGER NOT NULL DEFAULT 0 CHECK ("arsivlendi" IN (0, '
+      '1)), "ana_fotograf_id" TEXT NULL, "cihaz_l" REAL NULL, '
+      '"cihaz_a" REAL NULL, "cihaz_b" REAL NULL, '
+      '"olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, "parti_miktari_kg" REAL NULL, '
+      'PRIMARY KEY ("id"), '
+      """CHECK (length(kod) BETWEEN 1 AND 20 AND kod NOT GLOB '*[^A-Z0-9._-]*'), """
+      'CHECK (length(renk_adi) BETWEEN 1 AND 80 AND renk_adi = trim(renk_adi)), '
+      'CHECK (numune_kalinligi_mm IS NULL OR (numune_kalinligi_mm > 0 AND numune_kalinligi_mm <= 50)), '
+      'CHECK (musteri IS NULL OR (length(musteri) BETWEEN 1 AND 80 AND musteri = trim(musteri))), '
+      'CHECK (notlar IS NULL OR (length(notlar) BETWEEN 1 AND 2000 AND notlar = trim(notlar))), '
+      'CHECK (cihaz_l IS NULL OR cihaz_l BETWEEN 0 AND 100), '
+      'CHECK (cihaz_a IS NULL OR cihaz_a BETWEEN -128 AND 127), '
+      'CHECK (cihaz_b IS NULL OR cihaz_b BETWEEN -128 AND 127), '
+      'CHECK (parti_miktari_kg IS NULL OR (parti_miktari_kg > 0 AND parti_miktari_kg <= 10000 AND abs(parti_miktari_kg * 1000 - round(parti_miktari_kg * 1000)) < 0.000001)))';
+
+  /// v5'teki `recete_kalem` tablosu, geçici `recete_kalem_v5` adıyla
+  /// (drift_schemas/drift_schema_v5.json).
+  static const String _v5ReceteKalemSql =
+      'CREATE TABLE "recete_kalem_v5" ("id" TEXT NOT NULL, '
+      '"recete_id" TEXT NOT NULL REFERENCES recete (id) ON DELETE RESTRICT, '
+      '"pigment_id" TEXT NOT NULL REFERENCES pigment (id) ON DELETE RESTRICT, '
+      '"oran_phr" REAL NOT NULL CHECK("oran_phr" > 0.0), '
+      '"sira" INTEGER NOT NULL, "olusturma_zamani" TEXT NOT NULL, '
+      '"guncelleme_zamani" TEXT NOT NULL, "giris_miktari" REAL NULL, '
+      '"giris_birimi" TEXT NULL, PRIMARY KEY ("id"), '
+      'UNIQUE ("recete_id", "pigment_id"), CHECK (oran_phr <= 1000), '
+      'CHECK (sira >= 0), '
+      'CHECK (giris_miktari IS NULL OR giris_miktari > 0), '
+      """CHECK (giris_birimi IS NULL OR giris_birimi IN ('g', 'kg', """
+      """'mg')), CHECK ((giris_miktari IS NULL) = (giris_birimi IS NULL)))""";
+
+  /// v5'te yeniden kurulan tablolar ve eski (v4) sütunları; yeni sütunlar
+  /// (`parti_miktari_kg`, `giris_miktari`, `giris_birimi`) NULL kalır.
+  static const List<(String tablo, String sql, String sutunlar)> _v5Tablolar = [
+    (
+      'recete',
+      _v5ReceteSql,
+      'id, kod, renk_adi, renk_ailesi, baz_malzeme_id, numune_kalinligi_mm, '
+          'durum, musteri, tarih, notlar, arsivlendi, ana_fotograf_id, '
+          'cihaz_l, cihaz_a, cihaz_b, olusturma_zamani, guncelleme_zamani',
+    ),
+    (
+      'recete_kalem',
+      _v5ReceteKalemSql,
       'id, recete_id, pigment_id, oran_phr, sira, olusturma_zamani, '
           'guncelleme_zamani',
     ),

@@ -1,5 +1,6 @@
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
+import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/features/aktarim/veri/csv.dart';
 
@@ -27,6 +28,12 @@ abstract final class Sutun {
   static const String receteKod = 'recete_kod';
   static const String pigmentKod = 'pigment_kod';
   static const String oranPhr = 'oran_phr';
+
+  /// K6 (TASARIM 14.6): reçetenin parti miktarı (kg), kalemin miktarı ve
+  /// birimi. Üçü de isteğe bağlıdır.
+  static const String partiMiktariKg = 'parti_miktari_kg';
+  static const String miktar = 'miktar';
+  static const String birim = 'birim';
 
   /// Yazılmaz, okunmaz; dosyada varsa sessizce yok sayılır (13.5.1).
   static const Set<String> sessizYokSayilan = {
@@ -75,17 +82,34 @@ enum DosyaTuru {
       Sutun.numuneKalinligiMm,
       Sutun.notlar,
       Sutun.arsivlendi,
+      Sutun.partiMiktariKg,
     ],
     {Sutun.kod, Sutun.renkAdi, Sutun.renkAilesi, Sutun.bazKod},
   ),
+
+  /// `oran_phr` koşullu zorunludur (14.6): dosyada `oran_phr` ya da
+  /// `miktar` sütunundan en az biri olmalı ([birindenBiri]).
   recetePigmentleri(
     'recete_pigmentleri.csv',
     Metinler.turRecetePigmentleri,
-    [Sutun.receteKod, Sutun.pigmentKod, Sutun.oranPhr],
-    {Sutun.receteKod, Sutun.pigmentKod, Sutun.oranPhr},
+    [
+      Sutun.receteKod,
+      Sutun.pigmentKod,
+      Sutun.oranPhr,
+      Sutun.miktar,
+      Sutun.birim
+    ],
+    {Sutun.receteKod, Sutun.pigmentKod},
+    birindenBiri: [Sutun.oranPhr, Sutun.miktar],
   );
 
-  const DosyaTuru(this.dosyaAdi, this.turAdi, this.sutunlar, this.zorunlu);
+  const DosyaTuru(
+    this.dosyaAdi,
+    this.turAdi,
+    this.sutunlar,
+    this.zorunlu, {
+    this.birindenBiri = const [],
+  });
 
   /// Şablondaki ve yedekteki dosya adı.
   final String dosyaAdi;
@@ -96,6 +120,10 @@ enum DosyaTuru {
   /// İçe aktarmada okunan sütunlar; şablonun ve dışa aktarmanın sırası.
   final List<String> sutunlar;
   final Set<String> zorunlu;
+
+  /// Boş değilse dosyada bu sütunlardan en az biri olmalı; hiçbiri yoksa
+  /// hata ilkinin adıyla verilir (`sutunYok(oran_phr)`).
+  final List<String> birindenBiri;
 }
 
 /// Başlık hücresini anahtara çevirir (13.5.1): görünmez karakterler atılır,
@@ -288,6 +316,32 @@ Okunan<T> listeOku<T extends Enum>(
     Metinler.csvGecersizDeger(
       metinTemizle(ham).trim(),
       degerler.map(gorunenAd).join(', '),
+    ),
+  );
+}
+
+const Map<String, MiktarBirimi> _birimler = {
+  'g': MiktarBirimi.g,
+  'gr': MiktarBirimi.g,
+  'gram': MiktarBirimi.g,
+  'kg': MiktarBirimi.kg,
+  'kilogram': MiktarBirimi.kg,
+  'mg': MiktarBirimi.mg,
+  'miligram': MiktarBirimi.mg,
+};
+
+/// Kalem birimi (14.6): `g`, `kg`, `mg`; `gr`, `gram`, `kilogram`,
+/// `miligram` da kabul (büyük/küçük harf ve Türkçe harf duyarsız). Boşsa
+/// `null` (zorunluluğu çağıran denetler).
+Okunan<MiktarBirimi> birimOku(String ham) {
+  final a = baslikAnahtari(formulKorumasiniKaldir(ham.trim()));
+  if (a.isEmpty) return _deger(null);
+  final birim = _birimler[a];
+  if (birim != null) return _deger(birim);
+  return _hata(
+    Metinler.csvGecersizDeger(
+      metinTemizle(ham).trim(),
+      MiktarBirimi.values.map((b) => b.name).join(', '),
     ),
   );
 }

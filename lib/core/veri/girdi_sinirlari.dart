@@ -34,12 +34,22 @@ abstract final class GirdiSinirlari {
   /// Formda oranın (phr) en çok ondalık basamak sayısı.
   static const int oranPhrOndalikEnCok = 3;
 
+  /// CSV / ZIP `oran_phr`'nin en çok ondalığı, partili ve partisiz
+  /// reçetede (TASARIM 14.6, B1): parti silinip kaydedilen kesin phr de
+  /// yedekten geri yüklenebilsin. Dışa aktarma da bununla yazar (B3).
+  static const int oranPhrOndalikEnCokAktarim = 10;
+
   /// Formda numune kalınlığının (mm) en çok ondalık basamak sayısı.
   static const int numuneKalinligiOndalikEnCok = 2;
 
-  /// Reçete detayındaki baz malzeme miktarı (g); 0'dan büyük olmalı.
-  /// Kaydedilmez (TASARIM 9, karar 5).
-  static const double bazMiktariEnCok = 1000000;
+  /// Reçetenin parti miktarı (baz malzeme, kg; K6, şema v5): 0'dan büyük,
+  /// en çok bu kadar. Veritabanı CHECK'i aynı değeri kullanır (testle
+  /// korunur).
+  static const double partiMiktariEnCokKg = 10000;
+
+  /// Parti miktarının (kg) ve kullanıcının yazdığı pigment miktarının en çok
+  /// ondalık basamak sayısı (1 g çözünürlük, TASARIM 14.1).
+  static const int miktarOndalikEnCok = 3;
 
   /// Reçete tarihinin en erken yılı (G-303; formdaki tarih seçiciyle aynı).
   static const int receteTarihiIlkYil = 2000;

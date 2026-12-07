@@ -182,8 +182,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.171.0"
-          preCommands: |
-            npx wrangler pages project list --json | grep -q '"Project Name": "renk-recetesi"' || npx wrangler pages project create renk-recetesi --production-branch=main
           command: pages deploy build/web --project-name=renk-recetesi --branch=main --commit-hash=${{ github.sha }} --commit-dirty=false
 
   ios:

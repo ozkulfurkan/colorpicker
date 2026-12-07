@@ -14,10 +14,10 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
 
-  test('Şema sürümü 4 (K5: B-206 CHECK kısıtları)', () async {
+  test('Şema sürümü 5 (K6: miktarla reçete girişi)', () async {
     final db = Veritabani(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 4);
+    expect(db.schemaVersion, 5);
   });
 
   test('İlk açılışta tam 5 varsayılan baz malzeme eklenir (B9)', () async {
@@ -127,6 +127,7 @@ void main() {
       'cihaz_b',
       'olusturma_zamani',
       'guncelleme_zamani',
+      'parti_miktari_kg',
     });
     expect(await sutunlar('recete_kalem'), {
       'id',
@@ -136,6 +137,8 @@ void main() {
       'sira',
       'olusturma_zamani',
       'guncelleme_zamani',
+      'giris_miktari',
+      'giris_birimi',
     });
   });
 

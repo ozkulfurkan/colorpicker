@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:renk_recetesi/core/veri/kimlik.dart';
+import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
@@ -138,6 +139,8 @@ class BellekReceteDeposu implements ReceteDeposu {
           pigment: (await _pigmentDeposu.getir(k.pigmentId))!,
           oranPhr: k.oranPhr,
           sira: k.sira,
+          girisMiktari: k.girisMiktari,
+          girisBirimi: k.girisBirimi,
         ),
       );
     }
@@ -174,7 +177,8 @@ class BellekReceteDeposu implements ReceteDeposu {
     _receteler[id] = _yeni(id, g, simdi, simdi, arsivlendi: false);
     _kalemler[id] = [
       for (final (sira, k) in g.kalemler.indexed)
-        _Kalem(yeniKimlik(), k.pigmentId, k.oranPhr, sira),
+        _Kalem(yeniKimlik(), k.pigmentId, k.oranPhr, sira, k.girisMiktari,
+            k.girisBirimi),
     ];
     _degisti.add(null);
     return (await getir(id))!;
@@ -215,6 +219,8 @@ class BellekReceteDeposu implements ReceteDeposu {
           k.pigmentId,
           k.oranPhr,
           sira,
+          k.girisMiktari,
+          k.girisBirimi,
         ),
     ];
     _degisti.add(null);
@@ -247,6 +253,7 @@ class BellekReceteDeposu implements ReceteDeposu {
       anaFotografId: fotografId,
       olusturmaZamani: r.olusturmaZamani,
       guncellemeZamani: r.guncellemeZamani,
+      partiMiktariKg: r.partiMiktariKg,
     );
     _degisti.add(null);
   }
@@ -270,6 +277,7 @@ class BellekReceteDeposu implements ReceteDeposu {
       anaFotografId: r.anaFotografId,
       olusturmaZamani: r.olusturmaZamani,
       guncellemeZamani: _simdi(),
+      partiMiktariKg: r.partiMiktariKg,
     );
     _degisti.add(null);
   }
@@ -297,14 +305,24 @@ class BellekReceteDeposu implements ReceteDeposu {
         anaFotografId: anaFotografId,
         olusturmaZamani: olusturma,
         guncellemeZamani: guncelleme,
+        partiMiktariKg: g.partiMiktariKg,
       );
 }
 
 class _Kalem {
-  _Kalem(this.id, this.pigmentId, this.oranPhr, this.sira);
+  _Kalem(
+    this.id,
+    this.pigmentId,
+    this.oranPhr,
+    this.sira, [
+    this.girisMiktari,
+    this.girisBirimi,
+  ]);
 
   final String id;
   final String pigmentId;
   final double oranPhr;
   final int sira;
+  final double? girisMiktari;
+  final MiktarBirimi? girisBirimi;
 }

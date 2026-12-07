@@ -70,6 +70,12 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] iOS derlemesi CI'da (elle tetikleme), web derlemesi yayına hazır (CSP'li, CDN'siz)
 - [x] `main` dalına birleştirme, `docs/DURUM.md` içine Faz 0 özeti
 
+## K6 – Miktarla reçete girişi (Furkan'ın isteği, 2026-12-07)
+
+- [x] Tasarım: parti miktarı + pigment g/kg/mg girişi, detay ve öneri formuyla uyum
+- [x] Şema v5 (parti miktarı, kalem giriş birimi), form, detay, CSV
+- [x] Testler, tester turu
+
 ## Sonraki fazlar (şimdi yapılmaz)
 
 - Faz 1: spektrofotometre bağlantısı, kalibrasyon merdivenleri, Cihaz L\*a\*b\* ve spektral veri

@@ -44,6 +44,13 @@ class AnaFotografArsivlenemezHatasi extends VeriHatasi {
   AnaFotografArsivlenemezHatasi() : super(Metinler.anaArsivlenemez);
 }
 
+/// Partili reçetede kalemin miktarı ile phr'si tutarsız, ya da parti ile
+/// kalem miktarları birlikte dolu/boş değil (K6, TASARIM 14.1). Arayüz
+/// bunu engellediği için beklenmez; mesaj `receteKaydedilemedi`.
+class MiktarTutarsizHatasi extends GecersizVeriHatasi {
+  MiktarTutarsizHatasi() : super(Metinler.receteKaydedilemedi);
+}
+
 /// İstenen kimlikte kayıt yok.
 class KayitBulunamadiHatasi extends VeriHatasi {
   KayitBulunamadiHatasi() : super(Metinler.kayitBulunamadi);
