@@ -78,7 +78,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K7 – Dağıtım hazırlığı ve bakım (Furkan'ı beklerken, 2026-12-07)
 
-- [ ] TestFlight CI işi (Apple anahtarları yoksa atlanır; eklenince main'de otomatik yükleme)
+- [x] TestFlight CI işi (Apple anahtarları yoksa atlanır; eklenince main'de otomatik yükleme)
 - [ ] Ertelenen bulgular: UI-105, UI-107, UI-202, UI-208, UI-306, B-209, B-210, B-212
 - [ ] Dependabot PR'ları (#3, #9)
 - [ ] Testler, tester turu
