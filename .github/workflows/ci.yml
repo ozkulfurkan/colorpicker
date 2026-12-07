@@ -152,6 +152,37 @@ jobs:
           include-hidden-files: false
           retention-days: 1
 
+  # K8 (docs/BULUT.md 6, 9-A): göçler yerel Supabase'e (yalnız Postgres
+  # kapsayıcısı) uygulanır, pgTAP testleri (supabase/tests) çalışır. Gizli
+  # gerekmez. CLI sürümü sabit; supabase/config.toml bu sürümle üretildi.
+  veritabani-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.1
+
+      - name: Yerel veritabanı ve göçler
+        run: |
+          supabase --version
+          supabase db start
+
+      - name: pgTAP testleri
+        run: supabase test db
+
+      - name: Yerel veritabanını durdur
+        if: always()
+        run: supabase stop --no-backup || true
+
   # Cloudflare Pages yayını (KARARLAR 2026-12-07). Testler ve web derlemesi
   # yeşilse çalışır; derlemeyi yeniden yapmaz, yukarıdaki çıktıyı (drift
   # worker/wasm SHA-256 denetimi dahil) yayınlar. Anahtarlar yoksa atlanır.

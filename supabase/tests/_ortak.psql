@@ -1,0 +1,97 @@
+-- Testlerin ortak hazırlığı (her test dosyası \ir ile çağırır; işlem
+-- sonunda geri alınır). pgTAP testi değildir: uzantısı .psql.
+--
+-- Kullanıcılar (sahte; gerçek e-posta yok):
+--   yönetici   00000000-0000-4000-8000-00000000000a
+--   izleyici   00000000-0000-4000-8000-00000000000b
+--   profilsiz  00000000-0000-4000-8000-00000000000c (profil satırı silinmiş)
+-- test_yardim.oturum('yonetici' | 'izleyici' | 'profilsiz' | 'anon' | 'postgres')
+-- PostgREST'in yaptığı gibi rolü ve JWT iddialarını işlem içinde ayarlar.
+-- test_yardim.hata(sql) çalıştırır, 'SQLSTATE|detail|hint' döndürür
+-- (hata yoksa 'hata yok'); istemcinin eşlediği detail/hint sözleşmesini sınar.
+
+create schema test_yardim;
+grant usage on schema test_yardim to anon, authenticated;
+
+create function test_yardim.oturum(p_kim text)
+returns void
+language plpgsql
+as $$
+declare
+  v_sub text;
+begin
+  v_sub := case p_kim
+    when 'yonetici' then '00000000-0000-4000-8000-00000000000a'
+    when 'izleyici' then '00000000-0000-4000-8000-00000000000b'
+    when 'profilsiz' then '00000000-0000-4000-8000-00000000000c'
+  end;
+  if p_kim = 'postgres' then
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('role', 'postgres', true);
+  elsif p_kim = 'anon' then
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+    perform set_config('role', 'anon', true);
+  elsif v_sub is not null then
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_sub, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+  else
+    raise exception 'bilinmeyen oturum: %', p_kim;
+  end if;
+end;
+$$;
+
+create function test_yardim.hata(p_sql text)
+returns text
+language plpgsql
+as $$
+declare
+  v_kod text;
+  v_detay text;
+  v_ipucu text;
+begin
+  execute p_sql;
+  return 'hata yok';
+exception when others then
+  get stacked diagnostics
+    v_kod = returned_sqlstate, v_detay = pg_exception_detail, v_ipucu = pg_exception_hint;
+  return v_kod || '|' || coalesce(v_detay, '') || '|' || coalesce(v_ipucu, '');
+end;
+$$;
+
+grant execute on all functions in schema test_yardim to anon, authenticated;
+
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-00000000000a', 'yonetici@ornek.test'),
+  ('00000000-0000-4000-8000-00000000000b', 'izleyici@ornek.test'),
+  ('00000000-0000-4000-8000-00000000000c', 'profilsiz@ornek.test');
+update public.profil set rol = 'yonetici'
+  where kullanici_id = '00000000-0000-4000-8000-00000000000a';
+delete from public.profil
+  where kullanici_id = '00000000-0000-4000-8000-00000000000c';
+
+-- Örnek veri (sahibi postgres; RLS'yi aşar):
+--   baz BZ1 10000000-…-001 · pigment P1 20000000-…-001, P2 20000000-…-002
+--   reçete R1 30000000-…-001 (partisiz) · kalem 40000000-…-001 (R1, P1)
+--   fotoğraf 50000000-…-001 (R1'in ana fotoğrafı; Storage nesnesi de var)
+insert into public.baz_malzeme (id, kod, ad, tip) values
+  ('10000000-0000-4000-8000-000000000001', 'BZ1', 'Baz 1', 'tpr');
+insert into public.pigment (id, kod, ad, renk_ailesi, tip) values
+  ('20000000-0000-4000-8000-000000000001', 'P1', 'Pigment 1', 'kirmizi', 'toz'),
+  ('20000000-0000-4000-8000-000000000002', 'P2', 'Pigment 2', 'mavi', 'masterbatch');
+insert into public.recete (id, kod, renk_adi, renk_ailesi, baz_malzeme_id) values
+  ('30000000-0000-4000-8000-000000000001', 'R1', 'Kırmızı', 'kirmizi',
+   '10000000-0000-4000-8000-000000000001');
+insert into public.recete_kalem (id, recete_id, pigment_id, oran_phr, sira) values
+  ('40000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001',
+   '20000000-0000-4000-8000-000000000001', 1.5, 0);
+insert into storage.objects (bucket_id, name) values
+  ('fotograflar', '30000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-000000000001.jpg');
+insert into public.fotograf (id, recete_id, cekim_tarihi, bolge_x, bolge_y, bolge_gen,
+  bolge_yuk, duzeltme_bilgisi, ham_r, ham_g, ham_b, foto_l, foto_a, foto_b,
+  genislik, yukseklik, boyut_bayt) values
+  ('50000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001',
+   '2026-12-01T10:00:00Z', 0.25, 0.25, 0.5, 0.5, '{"v": 1, "yontem": "yok"}',
+   0.8, 0.1, 0.1, 45, 60, 40, 2048, 1536, 300000);
+update public.recete set ana_fotograf_id = '50000000-0000-4000-8000-000000000001'
+  where id = '30000000-0000-4000-8000-000000000001';
