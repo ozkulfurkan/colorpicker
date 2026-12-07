@@ -3,6 +3,7 @@ import 'dart:ui' show Color;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
 import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
 import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
@@ -59,7 +60,10 @@ final bekleyenFotografProvider =
 
 class BekleyenFotografDenetcisi extends Notifier<BekleyenFotograf?> {
   @override
-  BekleyenFotograf? build() => null;
+  BekleyenFotograf? build() {
+    ref.watch(oturumKullanicisiProvider); // çıkışta sıfırlanır
+    return null;
+  }
 
   void koy(BekleyenFotograf fotograf) => state = fotograf;
 

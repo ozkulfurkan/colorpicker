@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
@@ -30,7 +31,10 @@ final oneriSecimiProvider =
 
 class OneriSecimiDenetcisi extends Notifier<OneriSecimi?> {
   @override
-  OneriSecimi? build() => null;
+  OneriSecimi? build() {
+    ref.watch(oturumKullanicisiProvider); // çıkışta sıfırlanır
+    return null;
+  }
 
   void koy(OneriSecimi secim) => state = secim;
 
@@ -52,7 +56,10 @@ final oneriFormuProvider = NotifierProvider<OneriFormuDenetcisi, OneriFormu?>(
 
 class OneriFormuDenetcisi extends Notifier<OneriFormu?> {
   @override
-  OneriFormu? build() => null;
+  OneriFormu? build() {
+    ref.watch(oturumKullanicisiProvider); // çıkışta sıfırlanır
+    return null;
+  }
 
   void koy(OneriFormu form) => state = form;
 

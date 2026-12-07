@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/features/receteler/recete_suzgeci.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
@@ -36,7 +37,10 @@ final receteSuzgeciProvider =
 
 class ReceteSuzgeciDenetcisi extends Notifier<ReceteSuzgeci> {
   @override
-  ReceteSuzgeci build() => const ReceteSuzgeci();
+  ReceteSuzgeci build() {
+    ref.watch(oturumKullanicisiProvider); // çıkışta sıfırlanır
+    return const ReceteSuzgeci();
+  }
 
   void aramaYaz(String metin) => state = state.copyWith(arama: metin);
 

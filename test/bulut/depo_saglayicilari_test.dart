@@ -12,6 +12,7 @@ import 'package:renk_recetesi/features/fotograflar/veri/supabase_fotograf_deposu
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu_provider.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/supabase_pigment_deposu.dart';
+import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dart';
 import 'package:renk_recetesi/features/receteler/veri/supabase_recete_deposu.dart';
 
@@ -50,7 +51,14 @@ void main() {
     addTearDown(dinleyici.close);
     final ilk = dinleyici.read();
     expect(identical(k.read(bazMalzemeDeposuProvider), ilk), isTrue);
+    // Kullanıcı verisini bellekte tutan sağlayıcılar da sıfırlanır.
+    final suzgec = k.listen(receteSuzgeciProvider, (_, __) {});
+    addTearDown(suzgec.close);
+    k.read(receteSuzgeciProvider.notifier).aramaYaz('mavi');
+    expect(suzgec.read().arama, 'mavi');
+
     await k.read(oturumProvider.notifier).cikisYap();
     expect(identical(k.read(bazMalzemeDeposuProvider), ilk), isFalse);
+    expect(suzgec.read().arama, '');
   });
 }

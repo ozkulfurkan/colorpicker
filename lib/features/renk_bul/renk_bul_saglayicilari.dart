@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
 import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
 
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
@@ -72,7 +73,10 @@ final sonAramaProvider =
 
 class SonAramaDenetcisi extends Notifier<RenkBulAramasi?> {
   @override
-  RenkBulAramasi? build() => null;
+  RenkBulAramasi? build() {
+    ref.watch(oturumKullanicisiProvider); // çıkışta sıfırlanır
+    return null;
+  }
 
   void koy(RenkBulAramasi arama) {
     _oneriyiTemizle();
@@ -107,7 +111,16 @@ final renkBulFotografiProvider =
 
 class RenkBulFotografiDenetcisi extends Notifier<RenkBulFotografi?> {
   @override
-  RenkBulFotografi? build() => null;
+  RenkBulFotografi? build() {
+    ref.watch(oturumKullanicisiProvider);
+    // Çıkışta (yeniden kurulurken) görüntü önbellekten de atılır (G-502).
+    ref.onDispose(() {
+      try {
+        _onbellektenAt();
+      } catch (_) {}
+    });
+    return null;
+  }
 
   void koy(RenkBulFotografi fotograf) {
     if (!identical(state?.bayt, fotograf.bayt)) _onbellektenAt();
