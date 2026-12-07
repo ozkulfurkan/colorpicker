@@ -100,8 +100,10 @@ create trigger profil_olustur
 
 -- Zaman damgaları (B3, B-207) ve iyimser eşzamanlılık (B-211).
 --
--- INSERT: verilen zamanlar korunur (taşıma), yoksa now(); milisaniyeye
--- kırpılır (web'de Dart DateTime milisaniyelidir, karşılaştırma şaşmasın).
+-- INSERT: verilen zamanlar korunur (taşıma), yoksa now(); güncelleme zamanı
+-- verilmezse oluşturma zamanı. Milisaniyeye kırpılır (web'de Dart DateTime
+-- milisaniyelidir, karşılaştırma şaşmasın). Sütunlarda varsayılan değer
+-- bilerek yok: doğrudan ekleme ile toplu_ekle aynı sonucu versin.
 -- UPDATE: güncelleyen `guncelleme_zamani` gönderdiyse bu BEKLENEN değerdir;
 -- kayıttakiyle aynı değilse RR409. Göndermediyse denetim yapılmaz (arşivle,
 -- stok gibi tek alanlı değişiklikler). Sonra zaman kesin artacak biçimde
@@ -150,8 +152,8 @@ create table public.baz_malzeme (
   tip text not null,
   notlar text,
   arsivlendi boolean not null default false,
-  olusturma_zamani timestamptz not null default now(),
-  guncelleme_zamani timestamptz not null default now(),
+  olusturma_zamani timestamptz not null,  -- ozel.zaman_damgasi doldurur
+  guncelleme_zamani timestamptz not null,
   constraint baz_malzeme_kod_gecerli check (kod ~ '^[A-Z0-9._-]{1,20}$'),
   constraint baz_malzeme_ad_gecerli check (char_length(ad) between 1 and 80 and ad = btrim(ad)),
   constraint baz_malzeme_tip_gecerli check (tip in ('tpr', 'pvc_mikrolayt', 'pvc_airblow', 'tpu', 'diger')),
@@ -170,8 +172,8 @@ create table public.pigment (
   isi_dayanimi_c integer,
   notlar text,
   arsivlendi boolean not null default false,
-  olusturma_zamani timestamptz not null default now(),
-  guncelleme_zamani timestamptz not null default now(),
+  olusturma_zamani timestamptz not null,  -- ozel.zaman_damgasi doldurur
+  guncelleme_zamani timestamptz not null,
   constraint pigment_kod_gecerli check (kod ~ '^[A-Z0-9._-]{1,20}$'),
   constraint pigment_ad_gecerli check (char_length(ad) between 1 and 80 and ad = btrim(ad)),
   constraint pigment_renk_ailesi_gecerli check (renk_ailesi in (
@@ -206,8 +208,8 @@ create table public.recete (
   cihaz_a double precision,
   cihaz_b double precision,
   parti_miktari_kg double precision,
-  olusturma_zamani timestamptz not null default now(),
-  guncelleme_zamani timestamptz not null default now(),
+  olusturma_zamani timestamptz not null,  -- ozel.zaman_damgasi doldurur
+  guncelleme_zamani timestamptz not null,
   constraint recete_kod_gecerli check (kod ~ '^[A-Z0-9._-]{1,20}$'),
   constraint recete_renk_adi_gecerli check (char_length(renk_adi) between 1 and 80 and renk_adi = btrim(renk_adi)),
   constraint recete_renk_ailesi_gecerli check (renk_ailesi in (
@@ -236,8 +238,8 @@ create table public.recete_kalem (
   sira integer not null,
   giris_miktari double precision,
   giris_birimi text,
-  olusturma_zamani timestamptz not null default now(),
-  guncelleme_zamani timestamptz not null default now(),
+  olusturma_zamani timestamptz not null,  -- ozel.zaman_damgasi doldurur
+  guncelleme_zamani timestamptz not null,
   constraint recete_kalem_pigment_key unique (recete_id, pigment_id),
   constraint recete_kalem_oran_gecerli check (oran_phr > 0 and oran_phr <= 1000),
   constraint recete_kalem_sira_gecerli check (sira >= 0),
@@ -275,8 +277,8 @@ create table public.fotograf (
   boyut_bayt integer not null,
   mime text not null default 'image/jpeg',
   dosya_yolu text generated always as (recete_id::text || '/' || id::text || '.jpg') stored,
-  olusturma_zamani timestamptz not null default now(),
-  guncelleme_zamani timestamptz not null default now(),
+  olusturma_zamani timestamptz not null,  -- ozel.zaman_damgasi doldurur
+  guncelleme_zamani timestamptz not null,
   -- recete.ana_fotograf_id FK'si için: ana fotoğraf aynı reçeteye ait olmalı.
   constraint fotograf_id_recete_key unique (id, recete_id),
   constraint fotograf_bolge_gecerli check (
@@ -795,6 +797,11 @@ $$;
 -- önceden "Atlandı" sayar; arada biri eklediyse kullanıcı yeniden dener).
 -- Zaman damgaları verilirse korunur. Arşiv bayrakları ve ana fotoğraflar
 -- en son uygulanır (B5: arşivli pigmentin kalemi önce eklenir).
+-- Var olan kimlikler INSERT'ten ÖNCE elenir: BEFORE tetikleyicileri ON
+-- CONFLICT'ten önce çalıştığı için, yoksa yeniden çalıştırmada önceki
+-- çalıştırmanın arşivlediği baz/pigment RR422 verirdi. Not: arşiv listesi
+-- parçalı çağrılarda yalnız SON parçada gönderilmeli (sonraki parçadaki
+-- reçete arşivlenmiş baza bağlanamaz).
 -- p: {"bazlar": [...], "pigmentler": [...], "receteler": [...],
 --     "kalemler": [...], "fotograflar": [...],
 --     "ana_fotograflar": [{"recete_id", "fotograf_id"}],
@@ -817,6 +824,7 @@ begin
   insert into public.baz_malzeme (id, kod, ad, tip, notlar, olusturma_zamani, guncelleme_zamani)
   select b.id, b.kod, b.ad, b.tip, b.notlar, b.olusturma_zamani, b.guncelleme_zamani
   from jsonb_populate_recordset(null::public.baz_malzeme, coalesce(p -> 'bazlar', '[]')) b
+  where not exists (select 1 from public.baz_malzeme t where t.id = b.id)
   on conflict (id) do nothing;
   get diagnostics v_baz = row_count;
 
@@ -825,6 +833,7 @@ begin
   select x.id, x.kod, x.ad, x.renk_ailesi, x.tip, x.tedarikci, x.kg_fiyati,
     coalesce(x.stokta, true), x.isi_dayanimi_c, x.notlar, x.olusturma_zamani, x.guncelleme_zamani
   from jsonb_populate_recordset(null::public.pigment, coalesce(p -> 'pigmentler', '[]')) x
+  where not exists (select 1 from public.pigment t where t.id = x.id)
   on conflict (id) do nothing;
   get diagnostics v_pigment = row_count;
 
@@ -835,6 +844,7 @@ begin
     r.numune_kalinligi_mm, coalesce(r.durum, 'deneme'), r.musteri, r.tarih,
     r.notlar, r.parti_miktari_kg, r.olusturma_zamani, r.guncelleme_zamani
   from jsonb_populate_recordset(null::public.recete, coalesce(p -> 'receteler', '[]')) r
+  where not exists (select 1 from public.recete t where t.id = r.id)
   on conflict (id) do nothing;
   get diagnostics v_recete = row_count;
 
@@ -843,6 +853,7 @@ begin
   select k.id, k.recete_id, k.pigment_id, k.oran_phr, k.sira,
     k.giris_miktari, k.giris_birimi, k.olusturma_zamani, k.guncelleme_zamani
   from jsonb_populate_recordset(null::public.recete_kalem, coalesce(p -> 'kalemler', '[]')) k
+  where not exists (select 1 from public.recete_kalem t where t.id = k.id)
   on conflict (id) do nothing;
   get diagnostics v_kalem = row_count;
 
@@ -855,6 +866,7 @@ begin
     f.foto_l, f.foto_a, f.foto_b, f.genislik, f.yukseklik, f.boyut_bayt,
     coalesce(f.mime, 'image/jpeg'), f.olusturma_zamani, f.guncelleme_zamani
   from jsonb_populate_recordset(null::public.fotograf, coalesce(p -> 'fotograflar', '[]')) f
+  where not exists (select 1 from public.fotograf t where t.id = f.id)
   on conflict (id) do nothing;
   get diagnostics v_fotograf = row_count;
 
