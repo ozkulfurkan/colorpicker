@@ -2,6 +2,7 @@
 // hazırlama hataları, üç adımlı sihirbaz (bölge → zemin → sonuç), geri ve
 // çıkış koruması, klavye ve ekran okuyucu ile taşıma, kaydetme.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/semantics.dart';
@@ -17,6 +18,7 @@ import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_alani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_secici.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/receteler/recete_detay_ekrani.dart';
 
@@ -477,6 +479,37 @@ void main() {
       expect(_sihirbaz, findsOneWidget);
       expect(find.text(Metinler.adim(3, 3)), findsOneWidget);
       expect(butonEtkin(tester, Metinler.kaydet), isTrue);
+    });
+
+    testWidgets('K8: yüzdeli ilerleme; bağlantı hatası "Tekrar dene" ile '
+        'aynı kimlikle yeniden kaydeder (TASARIM 15.5)', (tester) async {
+      final d = Depolar();
+      final kapi = Completer<void>();
+      d.fotograflar
+        ..ekleKapisi = kapi
+        ..ekleHatasi = BaglantiYokHatasi();
+      await _sihirbaziAc(tester, depolar: d);
+      await _devam(tester);
+      await tester.tap(find.text(Metinler.referansYok));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, Metinler.kaydet));
+      await tester.pump();
+      expect(find.text(Metinler.fotografYukleniyor(40)), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      kapi.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(Metinler.fotografYuklenemedi), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(_sihirbaz, findsOneWidget);
+      expect(find.text(Metinler.adim(3, 3)), findsOneWidget);
+
+      // Bağlantı geldi: "Tekrar dene" kaydeder, detaya dönülür.
+      d.fotograflar.ekleHatasi = null;
+      await tester.tap(find.text(Metinler.tekrarDene));
+      await tester.pumpAndSettle();
+      expect(_sihirbaz, findsNothing);
+      expect(d.fotograflar.ekleCagrisi, 2);
     });
 
     testWidgets('adres doğrudan açılırsa (bellekte fotoğraf yok) detaya döner',

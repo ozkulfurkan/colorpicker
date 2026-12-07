@@ -147,10 +147,16 @@ class DriftFotografDeposu implements FotografDeposu {
   }
 
   @override
-  Future<Fotograf> ekle(FotografGirdisi girdi) async {
+  Future<Fotograf> ekle(
+    FotografGirdisi girdi, {
+    String? id,
+    void Function(double oran)? ilerleme,
+  }) async {
     final simdi = _simdi();
     final cekim = fotografGirdisiniDenetle(girdi, simdi: simdi);
-    final id = yeniKimlik();
+    final kimlik = id ?? yeniKimlik();
+    final mevcut = await _sorgu(fotografId: kimlik).getSingleOrNull();
+    if (mevcut != null) return _modele(mevcut);
     await _db.transaction(() async {
       final recete = await (_db.select(_r)
             ..where((t) => t.id.equals(girdi.receteId)))
@@ -161,7 +167,7 @@ class DriftFotografDeposu implements FotografDeposu {
       final lab = girdi.fotoLab;
       await _db.into(_f).insert(
             FotografTablosuCompanion.insert(
-              id: id,
+              id: kimlik,
               receteId: girdi.receteId,
               cekimTarihi: cekim,
               bolgeX: b.x,
@@ -183,7 +189,7 @@ class DriftFotografDeposu implements FotografDeposu {
       await _db.into(_d).insert(
             FotografDosyaTablosuCompanion.insert(
               id: yeniKimlik(),
-              fotografId: id,
+              fotografId: kimlik,
               bayt: d.bayt,
               genislik: d.genislik,
               yukseklik: d.yukseklik,
@@ -193,10 +199,11 @@ class DriftFotografDeposu implements FotografDeposu {
             ),
           );
       if (recete.anaFotografId == null || girdi.anaYap) {
-        await _anaYaz(girdi.receteId, id, simdi);
+        await _anaYaz(girdi.receteId, kimlik, simdi);
       }
     });
-    return _modele(await _sorgu(fotografId: id).getSingle());
+    ilerleme?.call(1);
+    return _modele(await _sorgu(fotografId: kimlik).getSingle());
   }
 
   @override

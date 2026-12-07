@@ -1230,6 +1230,11 @@ abstract final class Metinler {
       'Değişiklikleriniz silinsin mi?';
   static const String degisikliklerSilinirAciklama =
       'Formdaki yazdıklarınız kaybolur, kaydın güncel hâli açılır.';
+  // K8 fotoğraf yükleme (TASARIM 15.5)
+  static String fotografYukleniyor(int yuzde) =>
+      'Fotoğraf yükleniyor… %$yuzde';
+  static const String fotografYuklenemedi =
+      'Fotoğraf yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
   static const String kayitArtikYok = 'Bu kayıt artık yok ya da arşivlendi.';
 
   /// Kaydetme başarısız olunca SnackBar metni (TASARIM 15.4): bağlantı ve
