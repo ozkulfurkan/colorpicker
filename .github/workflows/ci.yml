@@ -257,7 +257,20 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set +x
-          supabase db push --db-url "$SUPABASE_DB_URL" --yes
+          # Yapıştırmadan kalan boşluk/satır sonlarını temizle; biçimi değeri
+          # yazdırmadan denetle (parola günlüğe düşmez).
+          DB_URL="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          sorun=""
+          case "$DB_URL" in postgresql://*|postgres://*) ;; *) sorun="postgresql:// ile başlamıyor" ;; esac
+          case "$DB_URL" in *"["*|*"]"*) sorun="köşeli parantez var ([YOUR-DATABASE-PASSWORD] kısmı tam silinmemiş)" ;; esac
+          case "$DB_URL" in *[[:space:]]*) sorun="içinde boşluk var" ;; esac
+          [ "$(printf '%s' "$DB_URL" | tr -cd '@' | wc -c)" = "1" ] || sorun="'@' işareti bir kez geçmeli (parolada @ olmamalı)"
+          case "$DB_URL" in *pooler.supabase.com*) ;; *) sorun="${sorun:-Session pooler satırı değil (adreste pooler.supabase.com yok)}" ;; esac
+          if [ -n "$sorun" ]; then
+            echo "::error::SUPABASE_DB_URL biçimi hatalı: $sorun. docs/BULUT.md 9'a bakın."
+            exit 1
+          fi
+          supabase db push --db-url "$DB_URL" --yes
           echo "### Veritabanı göçleri uygulandı" >> "$GITHUB_STEP_SUMMARY"
 
   # Cloudflare Pages yayını (KARARLAR 2026-12-07). Testler ve web derlemesi
