@@ -1,0 +1,13 @@
+# Cloudflare Pages yanıt başlıkları (flutter build web bu dosyayı build/web'e kopyalar).
+# Asıl CSP web/index.html içindeki <meta> etiketindedir; frame-ancestors <meta>
+# içinde çalışmadığı için burada ayrı bir politika olarak verilir. Tarayıcı iki
+# politikayı birlikte uygular; bu politikada yalnız frame-ancestors olduğundan
+# meta CSP'nin izin verdiği hiçbir şeyi kısıtlamaz.
+# COOP/COEP bilerek yok: drift'in web depolama seçimini (IndexedDB/OPFS)
+# değiştirip mevcut veriyi görünmez yapabilir.
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
