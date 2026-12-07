@@ -595,6 +595,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       final kod = detay.recete.kod;
       if (duzenlenen == null) {
         bilgiGoster(kokMesajci, context, Metinler.eklendi(kod));
+        // Önerili form bir kez kaydedilir: kaydet adresi yeniden
+        // açılırsa form öneriyle dolmaz (UI-4).
+        if (widget.oneri != null) {
+          ref.read(oneriFormuProvider.notifier).temizle();
+        }
         // Form yeni reçetenin detayıyla değişir; geri listeye döner.
         context.go(Yollar.receteDetay(detay.recete.id));
       } else {

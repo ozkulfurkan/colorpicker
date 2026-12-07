@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
@@ -712,7 +713,17 @@ void main() {
   });
 
   group('Yönlendirme', () {
-    testWidgets('bellek boşken /renk-bul/oneri başlangıca döner',
+    test('öneri yolları Sonuçlar altında (UI-2)', () {
+      expect(Yollar.renkBulOneri, '/renk-bul/sonuc/oneri');
+      expect(Yollar.renkBulOneriKaydet, '/renk-bul/sonuc/oneri/kaydet');
+      expect(
+        Yollar.renkBulOneriReceteDetay('a b'),
+        '/renk-bul/sonuc/oneri/recete/a%20b',
+      );
+      expect(ReceteKonumu.oneri.ust, Yollar.renkBulOneri);
+    });
+
+    testWidgets('bellek boşken /renk-bul/sonuc/oneri başlangıca döner',
         (tester) async {
       final d = await _arsiv();
       await uygulamayiAc(tester, d);
@@ -721,6 +732,111 @@ void main() {
       expect(find.byType(RenkBulEkrani), findsOneWidget);
       await git(tester, Yollar.renkBulOneriKaydet);
       expect(_konum(tester), Yollar.renkBul);
+      await git(tester, Yollar.renkBulOneriReceteDetay('id-x'));
+      expect(_konum(tester), Yollar.renkBul);
+    });
+
+    testWidgets('seçim var ama son arama yoksa öneri başlangıca döner (G-501)',
+        (tester) async {
+      final d = await _arsiv();
+      await uygulamayiAc(tester, d);
+      _kap(tester).read(oneriSecimiProvider.notifier).koy(OneriSecimi(
+            arama: RenkBulAramasi.elle(_ortadaki),
+            baz: tpr,
+          ));
+      await git(tester, Yollar.renkBulOneri);
+      expect(_konum(tester), Yollar.renkBul);
+      expect(find.byType(ReceteOnerisiEkrani), findsNothing);
+    });
+
+    testWidgets(
+        '"Yeni arama" öneri belleğini siler; yeni aramadan sonra öneri '
+        'adresi başlangıca döner (backend-1, UI-3)', (tester) async {
+      final d = await _arsiv();
+      await _oneriyiAc(tester, d);
+      await dokun(tester, _kaydetButonu);
+      final kap = _kap(tester);
+      expect(kap.read(oneriFormuProvider), isNotNull);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RenkBulSonucEkrani), findsOneWidget);
+      await dokun(tester, find.text(Metinler.yeniArama).first);
+      expect(_konum(tester), Yollar.renkBul);
+      expect(kap.read(oneriSecimiProvider), isNull);
+      expect(kap.read(oneriFormuProvider), isNull);
+
+      // Yeni arama: öneri adresi eski seçimle açılmaz.
+      kap.read(sonAramaProvider.notifier).koy(RenkBulAramasi.elle(_lacivert));
+      await git(tester, Yollar.renkBulOneri);
+      expect(_konum(tester), Yollar.renkBul);
+      await git(tester, Yollar.renkBulOneriKaydet);
+      expect(_konum(tester), Yollar.renkBul);
+    });
+
+    testWidgets('her yeni son arama öneri belleğini siler', (tester) async {
+      final d = await _arsiv();
+      await _oneriyiAc(tester, d);
+      final kap = _kap(tester);
+      kap.read(oneriFormuProvider.notifier).koy(const OneriFormu(
+            degerler: OneriFormDegerleri(
+              bazMalzemeId: 'b',
+              kalemler: [],
+              arsivliCikarilan: [],
+            ),
+            notlar: '',
+          ));
+      expect(kap.read(oneriSecimiProvider), isNotNull);
+      kap.read(sonAramaProvider.notifier).koy(RenkBulAramasi.elle(_lacivert));
+      expect(kap.read(oneriSecimiProvider), isNull);
+      expect(kap.read(oneriFormuProvider), isNull);
+    });
+
+    testWidgets(
+        'doğrudan adresle açılan öneriden geri ve "Sonuçlara dön" '
+        'Sonuçlar\'a gider (UI-2)', (tester) async {
+      final d = await _arsiv();
+      final arama = RenkBulAramasi.elle(_ortadaki);
+      await uygulamayiAc(tester, d);
+      final kap = _kap(tester);
+      kap.read(sonAramaProvider.notifier).koy(arama);
+      kap
+          .read(oneriSecimiProvider.notifier)
+          .koy(OneriSecimi(arama: arama, baz: tpr));
+      await git(tester, Yollar.renkBulOneri);
+      expect(find.byType(ReceteOnerisiEkrani), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RenkBulSonucEkrani), findsOneWidget);
+      expect(_konum(tester), Yollar.renkBulSonuc);
+
+      // Yetersiz veri: "Sonuçlara dön" de Sonuçlar'a.
+      kap
+          .read(oneriSecimiProvider.notifier)
+          .koy(OneriSecimi(arama: arama, baz: _pvc));
+      await git(tester, Yollar.renkBulOneri);
+      expect(find.text(Metinler.oneriYetersizBaslik), findsOneWidget);
+      await metneDokun(tester, Metinler.sonuclaraDon);
+      expect(find.byType(RenkBulSonucEkrani), findsOneWidget);
+      expect(_konum(tester), Yollar.renkBulSonuc);
+    });
+
+    testWidgets('kaynak detayından geri öneriye döner', (tester) async {
+      final d = await _arsiv();
+      await _oneriyiAc(tester, d);
+      await dokun(tester, find.byType(KaynakSatiri).first);
+      expect(find.byType(ReceteDetayEkrani), findsOneWidget);
+      expect(
+        GoRouterState.of(tester.element(find.byType(ReceteDetayEkrani)))
+            .uri
+            .path,
+        startsWith('/renk-bul/sonuc/oneri/recete/'),
+      );
+      expect(_seciliSekme(tester), 2);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReceteOnerisiEkrani), findsOneWidget);
     });
   });
 
@@ -842,9 +958,18 @@ void main() {
       );
       expect(kayit.recete.notlar, startsWith('Deneysel öneri (Renk bul, '));
 
+      // Önerili form bir kez kaydedilir (UI-4).
+      expect(_kap(tester).read(oneriFormuProvider), isNull);
+
       // Renk bul sekmesinin yığını yerinde kalır.
       await tester.tap(find.text(Metinler.renkBul).last);
       await tester.pumpAndSettle();
+      expect(find.byType(ReceteOnerisiEkrani), findsOneWidget);
+
+      // Kaydet adresi yeniden açılırsa form öneriyle dolmaz: öneriye döner.
+      await git(tester, Yollar.renkBulOneriKaydet);
+      expect(_konum(tester), Yollar.renkBulOneri);
+      expect(find.byType(ReceteFormuEkrani), findsNothing);
       expect(find.byType(ReceteOnerisiEkrani), findsOneWidget);
     });
 

@@ -123,8 +123,10 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => const RenkBulFotografEkrani(),
                   ),
                   // Hedef (son arama) yalnız bellekte; yoksa başlangıca.
-                  // Reçete detayı sonuçların altında: Renk bul sekmesi
-                  // seçili kalır, geri sonuçlara döner (TASARIM 11).
+                  // Bu yönlendirme bütün alt yollarda da çalışır (öneri,
+                  // önerili form, kaynak detayı; G-501). Reçete detayı ve
+                  // öneri sonuçların altında: Renk bul sekmesi seçili
+                  // kalır, geri sonuçlara döner (TASARIM 11, UI-2).
                   GoRoute(
                     path: 'sonuc',
                     redirect: (context, state) =>
@@ -134,32 +136,34 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => const RenkBulSonucEkrani(),
                     routes: [
                       _receteDetayYolu(ReceteKonumu.renkBul, kokAnahtar),
-                    ],
-                  ),
-                  // Reçete önerisi: hedef ve baz yalnız bellekte; yoksa
-                  // başlangıca (TASARIM 12). Kaynak reçete detayı öneri
-                  // altında (geri öneriye); önerili form kök gezginde.
-                  GoRoute(
-                    path: 'oneri',
-                    redirect: (context, state) =>
-                        ref.read(oneriSecimiProvider) == null
-                            ? Yollar.renkBul
-                            : null,
-                    builder: (context, state) => const ReceteOnerisiEkrani(),
-                    routes: [
+                      // Reçete önerisi: hedef ve baz yalnız bellekte; yoksa
+                      // başlangıca (TASARIM 12). Kaynak reçete detayı öneri
+                      // altında (geri öneriye); önerili form kök gezginde.
                       GoRoute(
-                        path: 'kaydet',
-                        parentNavigatorKey: kokAnahtar,
-                        onExit: _formdanCikis,
+                        path: 'oneri',
                         redirect: (context, state) =>
-                            ref.read(oneriFormuProvider) == null
-                                ? Yollar.renkBulOneri
+                            ref.read(sonAramaProvider) == null ||
+                                    ref.read(oneriSecimiProvider) == null
+                                ? Yollar.renkBul
                                 : null,
-                        builder: (context, state) => ReceteFormuEkrani(
-                          oneri: ref.read(oneriFormuProvider),
-                        ),
+                        builder: (context, state) =>
+                            const ReceteOnerisiEkrani(),
+                        routes: [
+                          GoRoute(
+                            path: 'kaydet',
+                            parentNavigatorKey: kokAnahtar,
+                            onExit: _formdanCikis,
+                            redirect: (context, state) =>
+                                ref.read(oneriFormuProvider) == null
+                                    ? Yollar.renkBulOneri
+                                    : null,
+                            builder: (context, state) => ReceteFormuEkrani(
+                              oneri: ref.read(oneriFormuProvider),
+                            ),
+                          ),
+                          _receteDetayYolu(ReceteKonumu.oneri, kokAnahtar),
+                        ],
                       ),
-                      _receteDetayYolu(ReceteKonumu.oneri, kokAnahtar),
                     ],
                   ),
                 ],

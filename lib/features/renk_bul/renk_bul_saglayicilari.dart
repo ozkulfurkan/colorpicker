@@ -6,6 +6,7 @@ import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
 
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
+import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/renk_bul/veri/renk_bul.dart';
@@ -62,6 +63,9 @@ AsyncValue<T> _birlestir<T>(
 /// Son arama (TASARIM 11.5): yalnız bellekte, uygulama açık kaldıkça
 /// tutulur (otomatik silinmez). "Yeni arama" ile silinir, yeni aramayla
 /// üzerine yazılır; uygulama kapanınca / sayfa yenilenince kaybolur.
+///
+/// Öneri girdileri (seçim ve önerili form) bu aramaya bağlıdır: arama
+/// değişince ya da silinince onlar da silinir (backend-1, G-501).
 final sonAramaProvider =
     NotifierProvider<SonAramaDenetcisi, RenkBulAramasi?>(SonAramaDenetcisi.new);
 
@@ -69,9 +73,20 @@ class SonAramaDenetcisi extends Notifier<RenkBulAramasi?> {
   @override
   RenkBulAramasi? build() => null;
 
-  void koy(RenkBulAramasi arama) => state = arama;
+  void koy(RenkBulAramasi arama) {
+    _oneriyiTemizle();
+    state = arama;
+  }
 
-  void temizle() => state = null;
+  void temizle() {
+    _oneriyiTemizle();
+    state = null;
+  }
+
+  void _oneriyiTemizle() {
+    ref.read(oneriSecimiProvider.notifier).temizle();
+    ref.read(oneriFormuProvider.notifier).temizle();
+  }
 }
 
 /// "Fotoğraftan" akışında seçilmiş ve hazırlanmış fotoğraf. Yalnız
