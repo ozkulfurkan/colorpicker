@@ -206,6 +206,43 @@ void main() {
       expect(
           () => simpleksteEnKucukKareler([], (0, 0, 0)), throwsArgumentError);
     });
+
+    test('sonlu olmayan değer ve 8\'den çok nokta hata (backend-4, G-504)', () {
+      for (final kotu in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity
+      ]) {
+        expect(
+          () => simpleksteEnKucukKareler([(0, 0, 0), (1, 1, 1)], (kotu, 0, 0)),
+          throwsArgumentError,
+        );
+        expect(
+          () => simpleksteEnKucukKareler([(0, kotu, 0), (1, 1, 1)], (0, 0, 0)),
+          throwsArgumentError,
+        );
+      }
+      final sekiz = [for (var i = 0; i < 8; i++) (i.toDouble(), 0.0, 0.0)];
+      expect(
+          simpleksteEnKucukKareler(sekiz, (3, 0, 0)).artik, closeTo(0, 1e-12));
+      expect(
+        () => simpleksteEnKucukKareler([...sekiz, (9, 0, 0)], (3, 0, 0)),
+        throwsArgumentError,
+      );
+    });
+
+    test('receteOner: sonlu olmayan hedef hata (backend-4)', () {
+      final arsiv = _Arsiv()
+        ..ekle('R1', const Lab(30, 0, 0), kalemler: {p1: 1})
+        ..ekle('R2', const Lab(80, 0, 0), kalemler: {p2: 1});
+      for (final kotu in [
+        const Lab(double.nan, 0, 0),
+        const Lab(50, double.infinity, 0),
+        const Lab(50, 0, double.negativeInfinity),
+      ]) {
+        expect(() => arsiv.oner(kotu), throwsArgumentError);
+      }
+    });
   });
 
   group('kesin geri kazanım', () {
@@ -323,15 +360,37 @@ void main() {
             hedefDuzeltmesiz: duzeltmesiz,
           );
       expect(g(2.0, 5.0), OneriGuveni.iyi);
-      expect(g(2.01, 1), OneriGuveni.orta);
-      expect(g(0.5, 5.01), OneriGuveni.orta);
-      expect(g(4.99, 9), OneriGuveni.orta);
+      expect(g(2.06, 1), OneriGuveni.orta);
+      expect(g(0.5, 5.06), OneriGuveni.orta);
+      expect(g(4.94, 9), OneriGuveni.orta);
       expect(g(5.0, 1), OneriGuveni.dusuk);
       expect(g(0, 0, dis: true), OneriGuveni.dusuk);
       expect(g(0, 0, duzeltmesiz: true), OneriGuveni.orta);
       expect(g(3, 0, duzeltmesiz: true), OneriGuveni.orta);
       expect(g(6, 0, duzeltmesiz: true), OneriGuveni.dusuk);
       expect(g(double.nan, 0), OneriGuveni.dusuk);
+    });
+
+    test('eşikler gösterilen 1 ondalıklı değere uygulanır (backend-2)', () {
+      OneriGuveni g(double t, double k) => oneriGuveni(
+            disDeger: false,
+            tahminiDeltaE: t,
+            enYakinKaynakDeltaE: k,
+            hedefDuzeltmesiz: false,
+          );
+      // Ham 2,04 → "2,0" → İyi; ham 2,06 → "2,1" → Orta.
+      expect(g(2.04, 1), OneriGuveni.iyi);
+      expect(g(2.06, 1), OneriGuveni.orta);
+      // En yakın kaynak: ham 5,04 → "5,0" → İyi; 5,06 → "5,1" → Orta.
+      expect(g(1, 5.04), OneriGuveni.iyi);
+      expect(g(1, 5.06), OneriGuveni.orta);
+      // Ham 4,96 → "5,0": "< 5,0" değil → Düşük; 4,94 → "4,9" → Orta.
+      expect(g(4.96, 9), OneriGuveni.dusuk);
+      expect(g(4.94, 9), OneriGuveni.orta);
+      expect(gosterilenDeltaE(4.96), 5.0);
+      expect(gosterilenDeltaE(2.04), 2.0);
+      expect(gosterilenDeltaE(double.infinity), double.infinity);
+      expect(g(1, double.infinity), OneriGuveni.orta);
     });
 
     test('kaynaklar hedefe çok uzaksa güven en çok orta', () {

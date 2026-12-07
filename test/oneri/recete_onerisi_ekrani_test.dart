@@ -328,13 +328,15 @@ void main() {
       final d = await _arsiv();
       await _sonuclariAc(tester, d);
       await _altSayfayiAc(tester);
-      final renkler = Theme.of(tester.element(find.byType(BazSecimiSayfasi)))
-          .colorScheme;
+      final renkler =
+          Theme.of(tester.element(find.byType(BazSecimiSayfasi))).colorScheme;
       Color renk(String metin) => tester
-          .widget<RichText>(find.descendant(
-            of: _sayfada(find.text(metin)),
-            matching: find.byType(RichText),
-          ).first)
+          .widget<RichText>(find
+              .descendant(
+                of: _sayfada(find.text(metin)),
+                matching: find.byType(RichText),
+              )
+              .first)
           .text
           .style!
           .color!;
@@ -998,6 +1000,21 @@ void main() {
       expect(Metinler.yuzde(0.5), '%1');
       expect(Metinler.yuzdeEtiketi(0.2), 'yüzde birden az');
       expect(Metinler.yuzdeEtiketi(20), 'yüzde 20');
+    });
+
+    test('güven eşiğinin değeri ekrandaki ΔE ile aynı (backend-2)', () {
+      for (final x in [2.04, 2.05, 2.06, 4.94, 4.95, 4.96, 5.04, 0.0]) {
+        expect(
+          deltaESayisi(x),
+          deltaESayisi(gosterilenDeltaE(x)),
+          reason: '$x',
+        );
+        expect(
+          double.parse(deltaESayisi(x).replaceAll(',', '.')),
+          gosterilenDeltaE(x),
+          reason: '$x',
+        );
+      }
     });
 
     test('fotoğraflı reçete sayısı ve baz alt yazısı', () {

@@ -24,6 +24,8 @@
 // 7. Güven (KARARLAR "K4½ güven ve kaynak kuralları"): dış değer → Düşük;
 //    değilse tahmini ΔE ≤ 2 ve en yakın kaynağın ΔE'si ≤ 5 → İyi; tahmini
 //    ΔE < 5 → Orta; diğer → Düşük. Hedef düzeltmesizse en çok Orta.
+//    Eşikler ekranda gösterilen 1 ondalıklı değere uygulanır
+//    ([gosterilenDeltaE]; backend-2): ekranda "5,0" görünüp "Orta" yazmaz.
 //
 // Bu bir başlangıç tahminidir (toplamalı karışım varsayımı); kalibrasyon
 // verisi (Faz 1) gelince Kubelka-Munk motoru yerini alır.
@@ -211,6 +213,8 @@ final class ReceteOnerisi extends OneriSonucu {
 /// [receteler] bütün reçeteler olabilir; baz, arşiv ve fotoğraf süzgeci
 /// burada uygulanır. [anaFotolar] reçete kimliği → ana fotoğraf özeti.
 /// [k] 2…8 arasına kırpılır.
+///
+/// Hedef L\*a\*b\* sonlu değilse [ArgumentError] (backend-4).
 OneriSonucu receteOner({
   required RenkBulHedefi hedef,
   required String bazMalzemeId,
@@ -218,6 +222,10 @@ OneriSonucu receteOner({
   required Map<String, AnaFotoOzeti> anaFotolar,
   int k = OneriAyarlari.varsayilanKomsu,
 }) {
+  final h = hedef.lab;
+  if (!h.l.isFinite || !h.a.isFinite || !h.b.isFinite) {
+    throw ArgumentError.value(h, 'hedef', 'sonlu olmalı');
+  }
   final adaylar = <(double, ReceteDetayi, Lab)>[];
   for (final detay in receteler) {
     if (detay.recete.bazMalzemeId != bazMalzemeId) continue;
@@ -314,8 +322,15 @@ OneriSonucu receteOner({
   );
 }
 
-/// Güven kuralı (KARARLAR "K4½ güven ve kaynak kuralları"). NaN ΔE
-/// Düşük sayılır.
+/// ΔE'nin ekranda gösterilen değeri: 1 ondalığa yuvarlanmış (K4
+/// `labSayiYaz` ile aynı: `(x·10).round() / 10`). Sonlu olmayan değer
+/// olduğu gibi döner.
+double gosterilenDeltaE(double deltaE) =>
+    deltaE.isFinite ? (deltaE * 10).round() / 10 : deltaE;
+
+/// Güven kuralı (KARARLAR "K4½ güven ve kaynak kuralları"). Eşikler
+/// [gosterilenDeltaE] değerlerine uygulanır (ham 2,04 → "2,0" → İyi; ham
+/// 4,96 → "5,0" → Düşük). NaN ΔE Düşük sayılır.
 OneriGuveni oneriGuveni({
   required bool disDeger,
   required double tahminiDeltaE,
@@ -323,10 +338,12 @@ OneriGuveni oneriGuveni({
   required bool hedefDuzeltmesiz,
 }) {
   if (disDeger || tahminiDeltaE.isNaN) return OneriGuveni.dusuk;
-  final guven = tahminiDeltaE <= OneriAyarlari.iyiEsigi &&
-          enYakinKaynakDeltaE <= OneriAyarlari.iyiKaynakEsigi
+  final tahmini = gosterilenDeltaE(tahminiDeltaE);
+  final enYakin = gosterilenDeltaE(enYakinKaynakDeltaE);
+  final guven = tahmini <= OneriAyarlari.iyiEsigi &&
+          enYakin <= OneriAyarlari.iyiKaynakEsigi
       ? OneriGuveni.iyi
-      : tahminiDeltaE < OneriAyarlari.ortaEsigi
+      : tahmini < OneriAyarlari.ortaEsigi
           ? OneriGuveni.orta
           : OneriGuveni.dusuk;
   return hedefDuzeltmesiz && guven == OneriGuveni.iyi

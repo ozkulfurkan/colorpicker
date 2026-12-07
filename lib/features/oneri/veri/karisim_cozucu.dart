@@ -36,11 +36,29 @@ const double _agirlikToleransi = 1e-9;
 /// Tekillik eşiği: pivot / en büyük köşegen.
 const double _tekillikEsigi = 1e-12;
 
+/// En çok nokta sayısı (alt küme taraması n = 8 için 162; G-504).
+const int noktaEnCok = 8;
+
 /// [noktalar] karışımının [hedef]e en yakın olduğu simpleks ağırlıkları.
-/// [noktalar] boş olamaz.
+/// [noktalar] boş olamaz, en çok [noktaEnCok] olur; bütün bileşenler
+/// sonlu olmalıdır. Aksi hâlde [ArgumentError] (backend-4, G-504).
 KarisimCozumu simpleksteEnKucukKareler(List<Vektor3> noktalar, Vektor3 hedef) {
   if (noktalar.isEmpty) {
     throw ArgumentError.value(noktalar, 'noktalar', 'boş olamaz');
+  }
+  if (noktalar.length > noktaEnCok) {
+    throw ArgumentError.value(
+      noktalar.length,
+      'noktalar',
+      'en çok $noktaEnCok nokta',
+    );
+  }
+  bool sonlu(Vektor3 v) => v.$1.isFinite && v.$2.isFinite && v.$3.isFinite;
+  if (!sonlu(hedef)) {
+    throw ArgumentError.value(hedef, 'hedef', 'sonlu olmalı');
+  }
+  if (!noktalar.every(sonlu)) {
+    throw ArgumentError.value(noktalar, 'noktalar', 'sonlu olmalı');
   }
   final n = noktalar.length;
   // Hedefe göre ötelenmiş noktalar: artık = Σ w_i·d_i.
