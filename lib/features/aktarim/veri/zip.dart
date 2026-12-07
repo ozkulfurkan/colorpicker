@@ -24,29 +24,30 @@ bool zipMi(Uint8List bayt) =>
         (bayt[2] == 0x05 && bayt[3] == 0x06));
 
 /// ZIP'teki **kökteki** `.csv` dosyalarını açar (TASARIM 13.4.1, siber
-/// sınırlar): ZIP ≤ 20 MB; klasördeki, `..` içeren, gizli (`.` ile
-/// başlayan), şifreli ve CSV olmayan girdiler yok sayılır; tek CSV ≤ 5 MB
-/// (aşan girdi [ZipCsv.hata] ile döner); açılmış toplam ≤ 50 MB. Açma,
-/// arşivin bildirdiği boyutla sınırlıdır (yalan söyleyen başlık açılırken
-/// yakalanır). Hiç CSV yoksa ya da arşiv bozuksa [CsvOkumaHatasi].
+/// sınırlar): ZIP ≤ 20 MB. Önce merkezi dizin, hiçbir girdi açılmadan
+/// taranır ([_onTara], G-601): 1000'den çok girdi, Unix sembolik bağı ya
+/// da bildirilen açılmış toplamı 50 MB'ı aşan arşiv bütünüyle reddedilir.
+/// Sonra klasördeki, `..` içeren, gizli (`.` ile başlayan), şifreli
+/// (G-602) ve CSV olmayan girdiler yok sayılır; tek CSV ≤ 5 MB (aşan girdi
+/// [ZipCsv.hata] ile döner). Açma, arşivin bildirdiği boyutla sınırlıdır ve
+/// CRC denetlenir (`verify`); tutmayan girdi [ZipCsv.hata] olur. Hiç CSV
+/// yoksa ya da arşiv bozuksa [CsvOkumaHatasi].
 List<ZipCsv> zipAc(Uint8List bayt) {
   if (bayt.length > AktarimSinirlari.zipBaytEnCok) {
     throw const CsvOkumaHatasi(Metinler.zipCokBuyuk);
   }
+  final sifreli = _onTara(bayt);
   final Archive arsiv;
   try {
-    arsiv = ZipDecoder().decodeBytes(bayt);
+    arsiv = ZipDecoder().decodeBytes(bayt, verify: true);
   } catch (_) {
-    throw const CsvOkumaHatasi(Metinler.zipOkunamadi);
-  }
-  if (arsiv.length > AktarimSinirlari.zipGirdiEnCok) {
     throw const CsvOkumaHatasi(Metinler.zipOkunamadi);
   }
   final sonuc = <ZipCsv>[];
   var toplam = 0;
   for (final girdi in arsiv) {
     final ad = girdi.name;
-    if (!girdi.isFile || !_koktekiCsvMi(ad)) continue;
+    if (!girdi.isFile || !_koktekiCsvMi(ad) || sifreli.contains(ad)) continue;
     if (girdi.size < 0 || girdi.size > AktarimSinirlari.csvBaytEnCok) {
       sonuc.add(ZipCsv(ad, hata: Metinler.aktarimDosyaCokBuyuk));
       continue;
@@ -57,7 +58,8 @@ List<ZipCsv> zipAc(Uint8List bayt) {
     }
     final Uint8List icerik;
     try {
-      // `archive` açmayı bildirilen boyutla sınırlar; aşan veri hata atar.
+      // `archive` açmayı bildirilen boyutla sınırlar ve (verify) CRC'yi
+      // denetler; aşan ya da tutmayan veri hata atar.
       final cikti = OutputMemoryStream();
       girdi.decompress(cikti);
       icerik = cikti.getBytes();
@@ -74,6 +76,39 @@ List<ZipCsv> zipAc(Uint8List bayt) {
   }
   if (sonuc.isEmpty) throw const CsvOkumaHatasi(Metinler.zipOkunamadi);
   return sonuc;
+}
+
+/// Merkezi dizini girdileri açmadan tarar (G-601): `archive`'ın
+/// `decodeBytes`'ı Unix sembolik bağlarını bildirilen boyutla (≤ 4 GB)
+/// hemen açtığı için sınırlar açmadan önce denetlenir. Şifreli girdilerin
+/// (genel amaç bayrağı bit 0) adlarını döner; bunlar açılmaz (G-602).
+Set<String> _onTara(Uint8List bayt) {
+  final sifreli = <String>{};
+  var sayi = 0;
+  var toplam = 0;
+  try {
+    for (final b in ZipDirectory()
+        .headers(InputMemoryStream(bayt), verify: true, files: false)) {
+      if (++sayi > AktarimSinirlari.zipGirdiEnCok) {
+        throw const CsvOkumaHatasi(Metinler.zipOkunamadi);
+      }
+      final unix = b.versionMadeBy >> 8 == 3;
+      if (unix && (b.externalFileAttributes >> 16) & 0xF000 == 0xA000) {
+        throw const CsvOkumaHatasi(Metinler.zipOkunamadi);
+      }
+      if (b.generalPurposeBitFlag & 0x1 != 0) sifreli.add(b.filename);
+      final boyut = b.uncompressedSize;
+      toplam += boyut;
+      if (boyut < 0 || toplam > AktarimSinirlari.zipAcilmisEnCok) {
+        throw const CsvOkumaHatasi(Metinler.zipIcerikCokBuyuk);
+      }
+    }
+  } on CsvOkumaHatasi {
+    rethrow;
+  } catch (_) {
+    throw const CsvOkumaHatasi(Metinler.zipOkunamadi);
+  }
+  return sifreli;
 }
 
 /// Kökteki, gizli olmayan `.csv` (büyük/küçük harf duyarsız) mı?

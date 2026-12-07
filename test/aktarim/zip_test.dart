@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show ProcessInfo;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -27,6 +28,102 @@ Uint8List _boyutuDegistir(Uint8List zip, int boyut) {
     if (imza == 0x02014b50) v.setUint32(i + 24, boyut, Endian.little);
   }
   return b;
+}
+
+/// Bayt düzeyinde ZIP girdisi (G-601/G-602 testleri): [veri] olduğu gibi
+/// (sıkıştırılmış ya da değil) yazılır; başlık alanları elle verilir.
+typedef _HamGirdi = ({
+  String ad,
+  List<int> veri,
+  int yontem,
+  int bildirilen,
+  int crc,
+  int surum,
+  int disOznitelik,
+  int bayrak,
+});
+
+_HamGirdi _ham(
+  String ad,
+  List<int> veri, {
+  int yontem = 0,
+  int? bildirilen,
+  int? crc,
+  int surum = 20,
+  int disOznitelik = 0,
+  int bayrak = 0,
+}) =>
+    (
+      ad: ad,
+      veri: veri,
+      yontem: yontem,
+      bildirilen: bildirilen ?? veri.length,
+      crc: crc ?? getCrc32(veri),
+      surum: surum,
+      disOznitelik: disOznitelik,
+      bayrak: bayrak,
+    );
+
+/// Unix (3) ile yazılmış sembolik bağ: mod 0120777.
+const int _unixSurum = (3 << 8) | 20;
+const int _sembolikBag = 0xA1FF << 16;
+
+Uint8List _hamZip(List<_HamGirdi> girdiler) {
+  final yerel = BytesBuilder();
+  final dizin = BytesBuilder();
+  void u16(BytesBuilder b, int x) => b.add([x & 0xFF, (x >> 8) & 0xFF]);
+  void u32(BytesBuilder b, int x) =>
+      b.add([x & 0xFF, (x >> 8) & 0xFF, (x >> 16) & 0xFF, (x >> 24) & 0xFF]);
+  for (final g in girdiler) {
+    final ad = utf8.encode(g.ad);
+    final konum = yerel.length;
+    u32(yerel, 0x04034b50);
+    u16(yerel, 20);
+    u16(yerel, g.bayrak);
+    u16(yerel, g.yontem);
+    u16(yerel, 0);
+    u16(yerel, 0x21);
+    u32(yerel, g.crc);
+    u32(yerel, g.veri.length);
+    u32(yerel, g.bildirilen);
+    u16(yerel, ad.length);
+    u16(yerel, 0);
+    yerel.add(ad);
+    yerel.add(g.veri);
+
+    u32(dizin, 0x02014b50);
+    u16(dizin, g.surum);
+    u16(dizin, 20);
+    u16(dizin, g.bayrak);
+    u16(dizin, g.yontem);
+    u16(dizin, 0);
+    u16(dizin, 0x21);
+    u32(dizin, g.crc);
+    u32(dizin, g.veri.length);
+    u32(dizin, g.bildirilen);
+    u16(dizin, ad.length);
+    u16(dizin, 0);
+    u16(dizin, 0);
+    u16(dizin, 0);
+    u16(dizin, 0);
+    u32(dizin, g.disOznitelik);
+    u32(dizin, konum);
+    dizin.add(ad);
+  }
+  final dizinKonumu = yerel.length;
+  final dizinBaytlari = dizin.takeBytes();
+  final son = BytesBuilder()
+    ..add(yerel.takeBytes())
+    ..add(dizinBaytlari);
+  u32(son, 0x06054b50);
+  u16(son, 0);
+  u16(son, 0);
+  u16(son, girdiler.length);
+  u16(son, girdiler.length);
+  u32(son, dizinBaytlari.length);
+  u32(son, dizinKonumu);
+  u16(son, 0);
+  return son.takeBytes();
 }
 
 Matcher _hata(String neden) =>
@@ -101,5 +198,93 @@ void main() {
     final csvler = zipAc(zip);
     expect(csvler.single.bayt, isNull);
     expect(csvler.single.hata, isNotNull);
+  });
+
+  group('ön tarama (G-601, G-602)', () {
+    test('1 GB bildiren sembolik bağlı ~1 MB ZIP açılmadan reddedilir', () {
+      // Sıkıştırılmış veri ~1 MB; başlık 1 GB açılmış boyut bildirir.
+      final zip = _hamZip([
+        _ham('a.csv', _u('kod;ad\nP1;Titan')),
+        _ham(
+          'bag',
+          Uint8List(1024 * 1024),
+          yontem: 8,
+          bildirilen: 1 << 30,
+          crc: 0,
+          surum: _unixSurum,
+          disOznitelik: _sembolikBag,
+        ),
+      ]);
+      expect(zip.length, greaterThan(1000 * 1000));
+      final once = ProcessInfo.currentRss;
+      expect(() => zipAc(zip), throwsA(isA<CsvOkumaHatasi>()));
+      expect(
+        ProcessInfo.currentRss - once,
+        lessThan(200 * 1024 * 1024),
+      );
+    });
+
+    test('küçük sembolik bağ da bütün arşivi reddettirir', () {
+      final zip = _hamZip([
+        _ham('a.csv', _u('kod')),
+        _ham(
+          'b.csv',
+          _u('/etc/passwd'),
+          surum: _unixSurum,
+          disOznitelik: _sembolikBag,
+        ),
+      ]);
+      expect(() => zipAc(zip), _hata(Metinler.zipOkunamadi));
+      // Aynı mod Windows (0) sürümünde sembolik bağ sayılmaz.
+      final windows = _hamZip([
+        _ham('a.csv', _u('kod'), disOznitelik: _sembolikBag),
+      ]);
+      expect(zipAc(windows).single.bayt, isNotNull);
+    });
+
+    test('1000\'den çok girdi açılmadan reddedilir', () {
+      final zip = _hamZip([
+        for (var i = 0; i < AktarimSinirlari.zipGirdiEnCok + 1; i++)
+          _ham('$i.txt', const []),
+      ]);
+      expect(() => zipAc(zip), _hata(Metinler.zipOkunamadi));
+      final sinirda = _hamZip([
+        for (var i = 0; i < AktarimSinirlari.zipGirdiEnCok - 1; i++)
+          _ham('$i.txt', const []),
+        _ham('a.csv', _u('kod')),
+      ]);
+      expect(zipAc(sinirda), hasLength(1));
+    });
+
+    test('bildirilen toplam 50 MB\'ı aşarsa (CSV olmasa da) reddedilir', () {
+      final zip = _hamZip([
+        _ham('a.csv', _u('kod')),
+        _ham('b.bin', const [], bildirilen: 51 * 1024 * 1024, crc: 0),
+      ]);
+      expect(() => zipAc(zip), _hata(Metinler.zipIcerikCokBuyuk));
+    });
+
+    test('şifreli girdi açılmaz, diğerleri okunur', () {
+      final zip = _hamZip([
+        _ham('gizli.csv', _u('xxxxxxxxxxxxkod'), bayrak: 1),
+        _ham('acik.csv', _u('kod')),
+      ]);
+      expect(zipAc(zip).map((c) => c.ad), ['acik.csv']);
+      expect(
+        () => zipAc(_hamZip([_ham('gizli.csv', _u('kod;ad'), bayrak: 1)])),
+        _hata(Metinler.zipOkunamadi),
+      );
+    });
+
+    test('CRC tutmayan girdi okunmaz (verify)', () {
+      final zip = _hamZip([
+        _ham('bozuk.csv', _u('kod;ad'), crc: 12345),
+        _ham('saglam.csv', _u('kod')),
+      ]);
+      final csvler = zipAc(zip);
+      expect(csvler.first.bayt, isNull);
+      expect(csvler.first.hata, Metinler.csvOkunamadi);
+      expect(utf8.decode(csvler.last.bayt!), 'kod');
+    });
   });
 }
