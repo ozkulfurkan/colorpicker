@@ -107,15 +107,20 @@ class PigmentListeSatiri extends StatelessWidget {
     final stokDurumu = stokta;
     if (stokDurumu == null) return govde;
 
-    return Row(
-      children: [
-        Expanded(child: govde),
-        _StokBolgesi(
-          etiket: Metinler.stokEtiketi(pigment.kod, pigment.ad),
-          stokta: stokDurumu,
-          degistir: stokDegistir,
-        ),
-      ],
+    // Stok bölgesi satır yüksekliğine uzar: üst/alt şeritte ölü alan
+    // kalmaz (UI-107).
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: govde),
+          _StokBolgesi(
+            etiket: Metinler.stokEtiketi(pigment.kod, pigment.ad),
+            stokta: stokDurumu,
+            degistir: stokDegistir,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -161,9 +166,13 @@ class _StokBolgesi extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Bosluk.b2),
-                Switch(
-                  value: stokta,
-                  onChanged: degistir == null ? null : (_) => degistir(),
+                // Bölge tek odak durağıdır (InkWell; Enter/Boşluk
+                // değiştirir); anahtar ayrıca odak almaz (UI-208).
+                ExcludeFocus(
+                  child: Switch(
+                    value: stokta,
+                    onChanged: degistir == null ? null : (_) => degistir(),
+                  ),
                 ),
               ],
             ),
