@@ -343,14 +343,14 @@ jobs:
   # tutulmaz: Xcode otomatik imzalama + App Store Connect API anahtarı
   # (-allowProvisioningUpdates). Yükleme xcodebuild -exportArchive ile
   # (ios/ExportOptions.plist: destination=upload), ek araç yok.
-  # Secret'lar depo düzeyinde ya da "testflight" ortamında (yalnız main dalı)
+  # Secret'lar depo düzeyinde ya da "testflight_23" ortamında (yalnız main dalı)
   # tanımlanabilir; ortamlı iş ikisini birlikte görür (ortamınki öncelikli).
   # Denetim işi de aynı ortamda, yoksa ortam secret'larını göremez (G-802).
   ios-testflight-anahtar:
     needs: analiz-test-web
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    environment: testflight
+    environment: testflight_23
     permissions:
       contents: read
     outputs:
@@ -371,7 +371,7 @@ jobs:
             echo "::notice::Apple anahtarları tanımlı değil; TestFlight yüklemesi atlandı."
             {
               echo "### TestFlight yüklemesi atlandı"
-              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak (depo ya da testflight ortamı) eklenince main'e her birleştirmede TestFlight'a otomatik yüklenir (docs/DURUM.md)."
+              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak (depo ya da testflight_23 ortamı) eklenince main'e her birleştirmede TestFlight'a otomatik yüklenir (docs/DURUM.md)."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -381,7 +381,7 @@ jobs:
     needs: ios-testflight-anahtar
     if: needs.ios-testflight-anahtar.outputs.var == 'true' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
-    environment: testflight
+    environment: testflight_23
     timeout-minutes: 60
     permissions:
       contents: read
