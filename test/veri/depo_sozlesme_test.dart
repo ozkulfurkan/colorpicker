@@ -141,6 +141,35 @@ void main() {
         );
       });
 
+      test(
+          'B-701: var olan kayıt + başka kaydın kodu + boş ad '
+          'GecersizVeriHatasi', () async {
+        final a = await depo.ekle(_pGirdi('P001'));
+        await depo.ekle(_pGirdi('P002'));
+        await expectLater(
+          depo.guncelle(a.id, _pGirdi('P002', ad: ' ')),
+          throwsA(isA<GecersizVeriHatasi>()),
+        );
+      });
+
+      test('B-702: başarısız güncelle sonrası kayıt değişmez', () async {
+        final a = await depo.ekle(_pGirdi('P001', ad: 'Eski'));
+        await depo.ekle(_pGirdi('P002'));
+        final once = (await depo.getir(a.id))!;
+        await expectLater(
+          depo.guncelle(a.id, _pGirdi('P002', ad: 'Yeni')),
+          throwsA(isA<KodZatenVarHatasi>()),
+        );
+        await expectLater(
+          depo.guncelle(a.id, _pGirdi('P001', ad: ' ')),
+          throwsA(isA<GecersizVeriHatasi>()),
+        );
+        final sonra = (await depo.getir(a.id))!;
+        expect(sonra.kod, once.kod);
+        expect(sonra.ad, 'Eski');
+        expect(sonra.guncellemeZamani, once.guncellemeZamani);
+      });
+
       test('olmayan kimlik: getir null, diğerleri KayitBulunamadiHatasi',
           () async {
         final kimlik = yeniKimlik();
@@ -317,6 +346,35 @@ void main() {
         final g = await depo.guncelle(a.id, _bGirdi('eva', ad: 'EVA köpük'));
         expect(g.arsivlendi, isTrue);
         expect(g.ad, 'EVA köpük');
+      });
+
+      test(
+          'B-701: var olan kayıt + başka kaydın kodu + boş ad '
+          'GecersizVeriHatasi', () async {
+        final a = await depo.ekle(_bGirdi('EVA'));
+        await depo.ekle(_bGirdi('PU2'));
+        await expectLater(
+          depo.guncelle(a.id, _bGirdi('PU2', ad: ' ')),
+          throwsA(isA<GecersizVeriHatasi>()),
+        );
+      });
+
+      test('B-702: başarısız güncelle sonrası kayıt değişmez', () async {
+        final a = await depo.ekle(_bGirdi('EVA', ad: 'Eski'));
+        await depo.ekle(_bGirdi('PU2'));
+        final once = (await depo.getir(a.id))!;
+        await expectLater(
+          depo.guncelle(a.id, _bGirdi('PU2', ad: 'Yeni')),
+          throwsA(isA<KodZatenVarHatasi>()),
+        );
+        await expectLater(
+          depo.guncelle(a.id, _bGirdi('EVA', ad: ' ')),
+          throwsA(isA<GecersizVeriHatasi>()),
+        );
+        final sonra = (await depo.getir(a.id))!;
+        expect(sonra.kod, once.kod);
+        expect(sonra.ad, 'Eski');
+        expect(sonra.guncellemeZamani, once.guncellemeZamani);
       });
 
       test('olmayan kimlik: getir null, diğerleri KayitBulunamadiHatasi',

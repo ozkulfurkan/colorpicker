@@ -32,6 +32,10 @@ BazMalzeme ornekBazMalzeme({
 /// Bellekte çalışan sahte [BazMalzemeDeposu]. Drift kullanmaz; akışları
 /// zamanlayıcısızdır (widget testlerinde bekleyen Timer kalmaz). Zaman
 /// alanları ve denetim sırası Drift deposuyla aynıdır (B-209).
+///
+/// Drift deposundan farklı olarak **tohumsuz** başlar: Drift veritabanı ilk
+/// açılışta beş baz malzeme tohumlar, bu depo yalnız [baslangic] ile gelir.
+/// Sözleşme testleri bu yüzden kayıt sayısını göreli denetler.
 class BellekBazMalzemeDeposu implements BazMalzemeDeposu {
   BellekBazMalzemeDeposu([List<BazMalzeme> baslangic = const []])
       : _kayitlar = {for (final b in baslangic) b.id: b};
