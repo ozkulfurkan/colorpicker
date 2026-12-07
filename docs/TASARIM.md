@@ -2119,7 +2119,7 @@ Yeniden kullanılan bileşenler: `IcerikAlani`, `RenkKutucugu`, `BosDurum`, `Hat
 - **Klavye (web):** Tab sırası görünüm sırasıdır. Başlangıç: "Son arama" → Fotoğraftan → L\*a\*b\* gir; Enter/Boşluk açar.
   L\*a\*b\*: L\* → a\* → b\* → "Renk bul"; b\*'de Enter = "Renk bul". Sonuçlar: geri → "Yeni arama" → satırlar sırayla; Enter açar. Odak çerçevesi 2 px `primary`.
   Sihirbaz: 10.10 (ok tuşları, Enter = son adımda "Renk bul").
-- Ekran değişince odak AppBar başlığına (ya da L\*a\*b\* ekranında L\* alanına) gelir.
+- Ekran değişince odak platform varsayılanıyla yeni sayfanın ilk öğesinden başlar (elle odak isteği yok; iOS'ta çift duyuru yapar). L\*a\*b\* ekranında L\* alanı otomatik odaklanır.
 
 | Öğe | Etiket / davranış |
 | --- | --- |
@@ -2444,7 +2444,7 @@ Seçilen bazda öneri hesaplanamıyorsa (alt sayfa açıkken uygun görünüp so
     ("1,312 phr", "%45 · R014 · ΔE 2,3") — 11.4'teki kuralın aynısı.
   - "Bu renge reçete öner" ve "Reçete olarak kaydet" yazıyla yükselir, metin kesilmez. AppBar başlığı "Reçete önerisi" gerekirse `…` ile kısalır.
 - **Klavye (web):** Tab sırası görünüm sırası. Öneri ekranı: geri → kaynak satırları → "Reçete olarak kaydet" (salt metinler odak almaz). Enter açar/kaydeder.
-  Alt sayfa: etkin öğeler sırayla, pasifler atlanır; Esc kapatır. Odak çerçevesi 2 px `primary`. Ekran açılınca odak AppBar başlığına.
+  Alt sayfa: etkin öğeler sırayla, pasifler atlanır; Esc kapatır. Odak çerçevesi 2 px `primary`. Ekran açılınca odak platform varsayılanıdır (ilk öğe; elle odak isteği yok).
 - Sayılar `FontFeature.tabularFigures()` ile (phr, toplam, ΔE, yüzde).
 
 | Öğe | Etiket / davranış |

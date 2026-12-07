@@ -4,6 +4,8 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-07 | Ekran açılınca odak elle AppBar başlığına taşınmaz; platform varsayılanı (ilk öğe) yeterli (TASARIM 11.6, 12.6 güncellendi) | UI tester: VoiceOver yeni sayfada ilk öğeden başlıyor, elle odak çift duyuru yapar | Proje müdürü |
+| 2026-12-07 | K4 tester turu bulguları düzeltilecek: öneri belleği yeni aramada ve kayıtta temizlenir; öneri yolları Sonuçlar altına taşınır; güven eşikleri gösterilen yuvarlanmış ΔE'ye uygulanır; kaynak yüzdeleri toplam 100'e sabitlenir; çözücüye girdi denetimi; pasif baz gerekçesi AA kontrastla | Üç tester turu: kritik yok; orta 2, küçük 7 | Proje müdürü |
 | 2026-12-07 | K4½ yolları: önerili form `/renk-bul/oneri/kaydet` (kök gezgin, ön değerler bellekteki `oneriFormuProvider`'dan; bellek boşsa geri çevrilir); kaynak reçete detayı `ReceteKonumu.oneri` (`/renk-bul/oneri/recete/:id`) | K4'teki sekme içi gezinme deseniyle aynı; adres çubuğunda veri yok | Proje müdürü |
 | 2026-12-07 | K4½ not metni: hedef kaynağı "(fotoğraftan, beyaz/gri zemine göre düzeltildi)", "(fotoğraftan, düzeltmesiz)" veya "(elle girildi)"; aktarılmayan arşivli pigmentler virgülle; not 2000 karakterde kesilir. Ağırlık yüzdesi tam sayıya yuvarlanır, 0 < p < 0,5 → "< %1" | Reçetenin nereden geldiği sonradan okunabilsin | Proje müdürü |
 | 2026-12-07 | K4 Renk bul yolları: `/renk-bul/lab` sekme içinde, `/renk-bul/fotograf` alt menüsüz üstte, sonuçtan açılan reçete `/renk-bul/sonuc/recete/:id` (düzenle/foto da Renk bul sekmesinde kalır, `ReceteKonumu`); bellekte arama yoksa sonuç/foto adresi `/renk-bul`'a döner | Kullanıcı sekmeden çıkmadan geri dönebilsin; boş sonuç ekranı açılmasın | Proje müdürü |
