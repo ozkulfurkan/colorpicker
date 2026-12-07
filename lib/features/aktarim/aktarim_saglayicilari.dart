@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:renk_recetesi/features/aktarim/gecici/gecici_dosya.dart';
 import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu_provider.dart';
 import 'package:renk_recetesi/features/aktarim/veri/csv.dart';
 import 'package:renk_recetesi/features/aktarim/veri/disa_aktarma.dart';
@@ -87,16 +88,20 @@ class PlatformDosyaPaylasici implements DosyaPaylasici {
     required String mime,
     Rect? konum,
   }) async {
-    final dosya = XFile.fromData(bayt, name: ad, mimeType: mime);
     if (kIsWeb) {
-      await dosya.saveTo(ad);
+      await XFile.fromData(bayt, name: ad, mimeType: mime).saveTo(ad);
       return PaylasimSonucu.indirildi;
     }
-    final sonuc = await SharePlus.instance.share(
-      ShareParams(
-        files: [dosya],
-        fileNameOverrides: [ad],
-        sharePositionOrigin: konum,
+    // share_plus `fromData` dosyasını tmp'de bırakır; kendi geçici
+    // dosyamızı yazıp paylaşım bitince sileriz (G-605).
+    final sonuc = await geciciDosyaIle(
+      ad,
+      bayt,
+      (yol) => SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(yol, name: ad, mimeType: mime)],
+          sharePositionOrigin: konum,
+        ),
       ),
     );
     return sonuc.status == ShareResultStatus.dismissed
