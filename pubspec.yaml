@@ -30,6 +30,9 @@ dependencies:
   # K5: iOS paylaşım sayfası (yedek, şablon, rapor); web'de indirme
   # `XFile.saveTo` ile yapılır. path_provider'ı dolaylı getirir.
   share_plus: ^13.3.1
+  # K8: merkezi veritabanı, oturum, dosya deposu (docs/BULUT.md 5). Adres ve
+  # anahtar yalnız --dart-define ile (SUPABASE_URL, SUPABASE_ANON_KEY).
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:

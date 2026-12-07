@@ -12,6 +12,8 @@ import 'package:renk_recetesi/core/veri/veritabani.dart';
 import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
 
+import '../yardimcilar/sahte_bulut.dart';
+
 // Baz malzeme ekranları gerçek Drift deposuyla (bellek içi SQLite):
 // varsayılan 5 kayıt listede mi, formdan eklenen veritabanında kalıcı mı?
 
@@ -40,7 +42,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         retry: yenidenDenemeYok,
-        overrides: [veritabaniProvider.overrideWithValue(db)],
+        overrides: [
+          ...bulutTestOverrides(),
+          veritabaniProvider.overrideWithValue(db),
+        ],
         child: const RenkRecetesiUygulamasi(),
       ),
     );

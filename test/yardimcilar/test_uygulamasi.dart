@@ -22,6 +22,7 @@ import 'bellek_baz_malzeme_deposu.dart';
 import 'bellek_fotograf_deposu.dart';
 import 'bellek_pigment_deposu.dart';
 import 'bellek_recete_deposu.dart';
+import 'sahte_bulut.dart';
 import 'sahte_fotograf_secici.dart';
 
 /// Testlerde uygulamanın kökü. Pigment, baz malzeme, reçete ve fotoğraf
@@ -51,6 +52,7 @@ Widget testUygulamasi({
   return ProviderScope(
     retry: yenidenDenemeYok,
     overrides: [
+      ...bulutTestOverrides(),
       pigmentDeposuProvider.overrideWithValue(pigmentler),
       bazMalzemeDeposuProvider.overrideWithValue(bazlar),
       receteDeposuProvider.overrideWithValue(receteler),

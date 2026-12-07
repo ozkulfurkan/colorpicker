@@ -13,6 +13,8 @@ import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/drift_pigment_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 
+import '../yardimcilar/sahte_bulut.dart';
+
 // Pigment ekranları gerçek Drift deposuyla (bellek içi SQLite): ekranların
 // yazdıkları veritabanında kalıcı mı?
 
@@ -52,7 +54,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         retry: yenidenDenemeYok,
-        overrides: [veritabaniProvider.overrideWithValue(db)],
+        overrides: [
+          ...bulutTestOverrides(),
+          veritabaniProvider.overrideWithValue(db),
+        ],
         child: const RenkRecetesiUygulamasi(),
       ),
     );

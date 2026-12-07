@@ -1149,4 +1149,10 @@ abstract final class Metinler {
         BazMalzemeTipi.tpu => 'TPU',
         BazMalzemeTipi.diger => 'Diğer',
       };
+
+  // K8 bulut: yapılandırma (docs/BULUT.md 5)
+  static const String yapilandirmaEksikBaslik = 'Yapılandırma eksik';
+  static const String yapilandirmaEksikAciklama =
+      'Bu sürüm sunucu bilgileri olmadan derlenmiş; kayıtlara ulaşamaz. '
+      'Furkan’a başvurun.';
 }

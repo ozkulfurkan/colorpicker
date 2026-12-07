@@ -1,16 +1,22 @@
-// Web derlemesi duman testi (B-212): build/web gerçek bir tarayıcıda açılır,
-// Drift veritabanının worker (drift_worker.js + sqlite3.wasm) üzerinden
-// açıldığı, yazıp okuduğu, sayfa yenilenince verinin kaldığı ve kod
-// çakışmasının kullanıcıya doğru mesajla döndüğü denetlenir. Drift'in seçtiği
-// depolama sharedIndexedDb olmalı (inMemory: yenilemede veri kaybolur) ve
-// veritabanı IndexedDB'de bulunmalı (B-703).
+// Web derlemesi duman testi (B-212, K8): build/web gerçek bir tarayıcıda
+// açılır ve ilk ekranın İçerik Güvenlik Politikası (CSP) ihlali, sayfa
+// hatası ya da eksik dosya olmadan açıldığı denetlenir.
+//
+// K8'den sonra uygulama veriye ancak oturumla ulaşır; bu yüzden test veri
+// yazmaz. Beklenen ilk ekran:
+//   DUMAN_BEKLENEN=giris  → giriş ekranı (derlemede Supabase ayarları var)
+//   DUMAN_BEKLENEN=eksik  → "Yapılandırma eksik" (ayar yok: PR, fork, develop)
+//   boş                   → ikisinden biri
+// Drift web dosyaları (drift_worker.js, sqlite3.wasm) taşıma bitene kadar
+// derlemede kalır; sunulabildikleri (200) ayrıca denetlenir.
 //
 // CI'da web derlemesinden sonra çalışır. Çalıştırma: tool/web_duman_testi.sh (README).
 // Doğrudan: NODE_PATH="$(npm root -g)" node tool/web_duman_testi.cjs <adres>
 //
 // Ortam değişkenleri:
-//   CHROME_YOLU  Playwright'ın kendi Chromium'u yoksa kullanılacak tarayıcı
-//                (ör. /usr/bin/google-chrome).
+//   CHROME_YOLU     Playwright'ın kendi Chromium'u yoksa kullanılacak tarayıcı
+//                   (ör. /usr/bin/google-chrome).
+//   DUMAN_BEKLENEN  giris | eksik (yukarıda).
 
 'use strict';
 
@@ -37,21 +43,23 @@ const adres = (process.argv[2] || 'http://127.0.0.1:8765/').replace(/\/?$/, '/')
 const ZAMAN = 60000;
 
 // Uygulamanın Türkçe metinleri (lib/core/l10n/metinler.dart).
-const KOD_ZATEN_VAR = /kodu başka bir kayıtta .* kullanılıyor/;
-const TOHUM_KODLARI = ['TPR', 'TPU', 'PVC-MIK', 'PVC-AIR', 'DIGER'];
-// lib/core/veri/veritabani.dart → driftDatabase(name: ...).
-const VERITABANI_ADI = 'renk_recetesi';
-// Drift eksik tarayıcı özelliğinde seçimini konsola yazar:
-// "Using WasmStorageImplementation.<tür> due to missing browser features".
-const DEPOLAMA_DESENI = /WasmStorageImplementation\.(\w+)/;
-const BEKLENEN_DEPOLAMA = 'sharedIndexedDb';
+const EKRANLAR = {
+  giris: { ad: 'Giriş ekranı', metin: 'Giriş yap' },
+  eksik: { ad: '"Yapılandırma eksik" ekranı', metin: 'Yapılandırma eksik' },
+};
+const beklenen = (process.env.DUMAN_BEKLENEN || '').trim();
+if (beklenen && !EKRANLAR[beklenen]) {
+  console.error(`DUMAN_BEKLENEN geçersiz: ${beklenen} (giris | eksik)`);
+  process.exit(2);
+}
+const adaylar = beklenen ? [EKRANLAR[beklenen]] : Object.values(EKRANLAR);
 
 function adim(metin) {
   console.log(`• ${metin}`);
 }
 
 async function semantikAc(sayfa) {
-  // Flutter web ekran okuyucu ağacını açar; metinler ve alanlar DOM'a gelir.
+  // Flutter web ekran okuyucu ağacını açar; metinler DOM'a gelir.
   await sayfa.waitForSelector('flt-semantics-placeholder', {
     state: 'attached',
     timeout: ZAMAN,
@@ -71,71 +79,48 @@ async function ekranMetni(sayfa) {
   );
 }
 
-async function metniBekle(sayfa, desen, ad) {
+/// Adaylardan biri görünene kadar bekler; görüneni döndürür.
+async function ekraniBekle(sayfa) {
   const bitis = Date.now() + ZAMAN;
   while (Date.now() < bitis) {
     const metin = await ekranMetni(sayfa);
-    if (typeof desen === 'string' ? metin.includes(desen) : desen.test(metin)) {
-      return metin;
-    }
+    const bulunan = adaylar.find((e) => metin.includes(e.metin));
+    if (bulunan) return bulunan;
     await sayfa.waitForTimeout(250);
   }
-  throw new Error(`${ad} görünmedi. Ekrandaki metin:\n${await ekranMetni(sayfa)}`);
-}
-
-/// Sayfayı baştan yükler (yenileme dahil).
-async function ac(sayfa, yol) {
-  await sayfa.goto(`${adres}#${yol}`);
-  await sayfa.reload();
-  await semantikAc(sayfa);
-}
-
-/// Aynı sayfada adres değiştirir (uygulama yeniden başlamaz).
-async function git(sayfa, yol) {
-  await sayfa.evaluate((y) => {
-    window.location.hash = y;
-  }, yol);
-  await sayfa.waitForTimeout(500);
-}
-
-async function bazFormuDoldur(sayfa, kod, ad) {
-  await git(sayfa, '/ayarlar/baz-malzemeler/yeni');
-  const girdi = sayfa.locator('flt-semantics-host input');
-  await girdi.nth(1).waitFor({ timeout: ZAMAN });
-  // Odak alana geçmeden yazılan harfler kaybolmasın diye kısa bekleme.
-  await girdi.nth(0).click();
-  await sayfa.waitForTimeout(300);
-  await sayfa.keyboard.type(kod);
-  await girdi.nth(1).click();
-  await sayfa.waitForTimeout(300);
-  await sayfa.keyboard.type(ad);
-  await sayfa.getByRole('button', { name: /^Tip/ }).click();
-  await sayfa.getByRole('menuitem', { name: 'TPU' }).click();
-  await sayfa.waitForTimeout(500);
-  await sayfa.getByRole('button', { name: 'Kaydet' }).click();
+  throw new Error(
+    `${adaylar.map((e) => e.ad).join(' ya da ')} görünmedi. Ekrandaki metin:\n` +
+      (await ekranMetni(sayfa)),
+  );
 }
 
 (async () => {
   const secenek = { args: ['--no-sandbox'] };
   if (process.env.CHROME_YOLU) secenek.executablePath = process.env.CHROME_YOLU;
   const tarayici = await chromium.launch(secenek);
-  // Yeni bağlam: boş IndexedDB, tohumlar ilk açılışta yazılır.
   const baglam = await tarayici.newContext();
+  // CSP ihlalleri hem konsola düşer hem bu olayla yakalanır.
+  await baglam.addInitScript(() => {
+    window.__cspIhlalleri = [];
+    document.addEventListener('securitypolicyviolation', (o) => {
+      window.__cspIhlalleri.push(`${o.violatedDirective} → ${o.blockedURI}`);
+    });
+  });
   const sayfa = await baglam.newPage();
 
   const hatalar = [];
-  const depolamalar = [];
   sayfa.on('pageerror', (e) => hatalar.push(`sayfa hatası: ${e.message}`));
   sayfa.on('console', (m) => {
-    const secilen = DEPOLAMA_DESENI.exec(m.text());
-    if (secilen) depolamalar.push(secilen[1]);
-    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) {
-      hatalar.push(`konsol: ${m.text()}`);
+    const metin = m.text();
+    if (/Content Security Policy/i.test(metin)) {
+      hatalar.push(`CSP: ${metin}`);
+    } else if (m.type() === 'error' && !/Failed to load resource/.test(metin)) {
+      hatalar.push(`konsol: ${metin}`);
     }
   });
   const eksikler = [];
   sayfa.on('response', (y) => {
-    // Simge/favicon dışındaki 4xx/5xx yanıtlar (worker ve wasm dahil) hata.
+    // Simge/favicon dışındaki 4xx/5xx yanıtlar hata.
     if (y.status() >= 400 && !/favicon|\/icons\//.test(y.url())) {
       eksikler.push(`${y.status()} ${y.url()}`);
     }
@@ -143,44 +128,23 @@ async function bazFormuDoldur(sayfa, kod, ad) {
 
   let basarili = false;
   try {
-    adim('Baz malzemeler açılıyor (Drift worker + tohumlar)');
-    await ac(sayfa, '/ayarlar/baz-malzemeler');
-    for (const kod of TOHUM_KODLARI) await metniBekle(sayfa, kod, `Tohum ${kod}`);
+    adim('Uygulama açılıyor');
+    await sayfa.goto(adres);
+    await semantikAc(sayfa);
+    const ekran = await ekraniBekle(sayfa);
+    console.log(`  ilk ekran: ${ekran.ad}`);
+    // Geç gelen ihlaller (ör. yazı tipi, worker) için kısa bekleme.
+    await sayfa.waitForTimeout(1500);
 
-    adim('Depolama: Drift sharedIndexedDb seçmeli, veritabanı IndexedDB\'de');
-    if (depolamalar.length === 0) {
-      throw new Error('Drift depolama seçimini konsola yazmadı (WasmStorageImplementation).');
+    adim('CSP ihlali olmamalı');
+    const ihlaller = await sayfa.evaluate(() => window.__cspIhlalleri || []);
+    if (ihlaller.length) throw new Error(`CSP ihlalleri:\n${ihlaller.join('\n')}`);
+
+    adim('Drift web dosyaları sunuluyor (taşıma için)');
+    for (const dosya of ['drift_worker.js', 'sqlite3.wasm']) {
+      const yanit = await fetch(`${adres}${dosya}`);
+      if (yanit.status !== 200) throw new Error(`${dosya}: ${yanit.status}`);
     }
-    const yanlis = depolamalar.filter((d) => d !== BEKLENEN_DEPOLAMA);
-    if (yanlis.length) {
-      throw new Error(
-        `Drift ${yanlis.join(', ')} seçti; beklenen ${BEKLENEN_DEPOLAMA} ` +
-          '(inMemory ise yenilemede veri kaybolur).',
-      );
-    }
-    const vtAdlari = await sayfa.evaluate(async () =>
-      (await indexedDB.databases()).map((d) => d.name),
-    );
-    if (!vtAdlari.some((a) => a && a.includes(VERITABANI_ADI))) {
-      throw new Error(
-        `IndexedDB'de ${VERITABANI_ADI} yok. Bulunanlar: ${vtAdlari.join(', ') || '(boş)'}`,
-      );
-    }
-    console.log(`  depolama: ${depolamalar[0]}, IndexedDB: ${vtAdlari.join(', ')}`);
-
-    const kod = `DUMAN${Date.now() % 100000}`;
-    adim(`Yeni baz malzeme ekleniyor (${kod})`);
-    await bazFormuDoldur(sayfa, kod.toLowerCase(), 'Duman');
-    // Kayıttan sonra listeye dönülür; kod büyük harfe çevrilmiş olmalı.
-    await metniBekle(sayfa, `${kod}, Duman, TPU`, 'Listede yeni kayıt');
-
-    adim('Sayfa yenileniyor: kayıt IndexedDB\'de kalmalı');
-    await ac(sayfa, '/ayarlar/baz-malzemeler');
-    await metniBekle(sayfa, kod, `Yenilemeden sonra ${kod}`);
-
-    adim('Kod çakışması: aynı kodla ikinci kayıt reddedilmeli');
-    await bazFormuDoldur(sayfa, kod, 'İkinci');
-    await metniBekle(sayfa, KOD_ZATEN_VAR, 'Kod çakışması mesajı');
 
     if (eksikler.length) throw new Error(`Yüklenemeyen dosyalar:\n${eksikler.join('\n')}`);
     if (hatalar.length) throw new Error(`Tarayıcı hataları:\n${hatalar.join('\n')}`);

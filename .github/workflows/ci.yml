@@ -102,9 +102,32 @@ jobs:
         run: |
           if [ -d test ]; then flutter test; else echo "test klasörü yok"; fi
 
+      # K8 (docs/BULUT.md 5, 6): Supabase adresi ve anon anahtarı yalnız
+      # main'de (push / elle) ve yalnız bu adımın env'inde; değerler komut
+      # satırına değil, geçici dosyaya (--dart-define-from-file) yazılır ve
+      # hemen silinir. Gizli yoksa (PR, fork, develop) derleme yine geçer,
+      # uygulama "Yapılandırma eksik" gösterir.
       - name: Web derlemesi
         if: steps.proje.outputs.var == 'true'
-        run: flutter build web --release --no-web-resources-cdn --csp
+        env:
+          SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.SUPABASE_URL || '' }}
+          SUPABASE_ANON_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.SUPABASE_ANON_KEY || '' }}
+        run: |
+          set +x
+          umask 077
+          tanim="$RUNNER_TEMP/bulut_tanimlari.json"
+          trap 'rm -f "$tanim"' EXIT
+          python3 -c 'import json,os,sys; json.dump({k: os.environ.get(k, "") for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY")}, open(sys.argv[1], "w"))' "$tanim"
+          flutter build web --release --no-web-resources-cdn --csp --dart-define-from-file="$tanim"
+
+      # CSP connect-src'ye SUPABASE_URL'den türetilen tam kaynak eklenir
+      # (joker yok). Adres yoksa CSP 'self' kalır. Duman testinin beklediği
+      # ilk ekranı (giris | eksik) DUMAN_BEKLENEN'e yazar.
+      - name: CSP connect-src (Supabase)
+        if: steps.proje.outputs.var == 'true'
+        env:
+          SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.SUPABASE_URL || '' }}
+        run: python3 tool/csp_supabase.py build/web/index.html
 
       - name: Drift web dosyaları (sqlite3.wasm, drift_worker.js)
         if: steps.proje.outputs.var == 'true'
@@ -118,8 +141,9 @@ jobs:
           echo "48c950cd8e3bc3cddb34816c860e228be8832bef07a297c27e9907c057ff8162  build/web/drift_worker.js
           e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9  build/web/sqlite3.wasm" | sha256sum -c -
 
-      # B-212/K7: derleme gerçek tarayıcıda açılır (Drift worker + IndexedDB +
-      # kod çakışması). Kırmızıysa web-yayin (needs) bozuk derlemeyi yayınlamaz.
+      # B-212/K7/K8: derleme gerçek tarayıcıda açılır; ilk ekran (giriş ya da
+      # "Yapılandırma eksik") CSP ihlali ve sayfa hatası olmadan gelmeli.
+      # Kırmızıysa web-yayin (needs) bozuk derlemeyi yayınlamaz.
       # Tarayıcı indirilmez: runner'daki google-chrome + kilitli playwright-core.
       - name: Web duman testi (tarayıcı)
         if: steps.proje.outputs.var == 'true'
@@ -409,11 +433,22 @@ jobs:
           echo "Sürüm: $ad ($no)"
 
       # Generated.xcconfig'i (sürüm/derleme no) ve pod/SwiftPM yapılandırmasını hazırlar.
+      # K8: Supabase adresi/anahtarı --dart-define olarak Generated.xcconfig'e
+      # (DART_DEFINES) girer; değerler yalnız bu adımın env'inde, geçici
+      # dosyadan okunur. Gizli yoksa uygulama "Yapılandırma eksik" gösterir.
       - name: Flutter iOS yapılandırması
         env:
           SURUM_ADI: ${{ steps.surum.outputs.ad }}
           DERLEME_NO: ${{ steps.surum.outputs.no }}
-        run: flutter build ios --release --config-only --build-name="$SURUM_ADI" --build-number="$DERLEME_NO"
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set +x
+          umask 077
+          tanim="$RUNNER_TEMP/bulut_tanimlari.json"
+          trap 'rm -f "$tanim"' EXIT
+          python3 -c 'import json,os,sys; json.dump({k: os.environ.get(k, "") for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY")}, open(sys.argv[1], "w"))' "$tanim"
+          flutter build ios --release --config-only --build-name="$SURUM_ADI" --build-number="$DERLEME_NO" --dart-define-from-file="$tanim"
 
       # Anahtar ve geçici anahtar zinciri runner'ın geçici dizininde; loglara basılmaz.
       - name: API anahtarı ve geçici anahtar zinciri
