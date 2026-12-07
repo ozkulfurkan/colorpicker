@@ -253,4 +253,48 @@ void main() {
     );
     semantik.dispose();
   });
+
+  group('UI-K7-02: kısa ekranda Kaydet arşiv bölümünden önce', () {
+    for (final arsivde in [false, true]) {
+      final dugme = arsivde ? Metinler.arsivdenCikar : Metinler.arsivle;
+      final formlar = <String, (String, Widget Function())>{
+        'Pigment formu': (
+          Yollar.pigmentDuzenle('id-P001'),
+          () => testUygulamasi(
+                pigmentDeposu: BellekPigmentDeposu(<Pigment>[
+                  ornekPigment(kod: 'P001', arsivlendi: arsivde),
+                ]),
+              ),
+        ),
+        'Baz malzeme formu': (
+          Yollar.bazMalzemeDuzenle('id-B001'),
+          () => testUygulamasi(
+                bazMalzemeDeposu: BellekBazMalzemeDeposu([
+                  ornekBazMalzeme(kod: 'B001', arsivlendi: arsivde),
+                ]),
+              ),
+        ),
+      };
+      for (final MapEntry(key: ad, value: (yol, uygulama)) in formlar.entries) {
+        testWidgets(
+            '$ad (${arsivde ? 'arşivde' : 'etkin'}): '
+            'gövdedeki Kaydet, ayırıcı ve "$dugme" önünde', (tester) async {
+          await _ac(tester, yol, yatay, uygulama: uygulama());
+          await tester.tap(find.byType(EditableText).first);
+          await tester.pump();
+          tester.view.viewInsets = const FakeViewPadding(bottom: klavye);
+          addTearDown(tester.view.resetViewInsets);
+          await tester.pumpAndSettle();
+          expect(_altCubuk, findsNothing);
+          expect(_govdedeki, findsOneWidget);
+
+          final kaydet = tester.getRect(_govdedeki);
+          final ayirici = tester.getRect(find.byType(Divider).last);
+          final arsiv = tester.getRect(find.text(dugme));
+          expect(kaydet.bottom, lessThanOrEqualTo(ayirici.top));
+          expect(ayirici.bottom, lessThanOrEqualTo(arsiv.top));
+        });
+      }
+    }
+  });
 }

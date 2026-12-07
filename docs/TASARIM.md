@@ -495,7 +495,7 @@ Hitap: arayüz metinlerinde "siz" dili, kısa cümle, teknik terim yok (phr, L\*
   (`persistentFooterButtons` kullanılmaz). Zemin `surface`, üstünde 1 px `outlineVariant`.
   Klavye açılınca çubuk klavyenin üstüne çıkar (`resizeToAvoidBottomInset: true`). Geniş ekranda çubuk zemini tam genişlik, buton 640 px alanda.
   **Kısa ekran (UI-202):** klavye açıkken iskelete kalan yükseklik 300 px'ten azsa (yatay iPhone) çubuk alttan kalkar; aynı buton
-  kaydırılan gövdenin en sonunda (üstünde 24 px boşluk, kenarlıksız) gösterilir (`KlavyeDuzeni` + `KaydetCubugu(govdede: true)`).
+  kaydırılan gövdede son alandan hemen sonra, düzenlemedeki ayırıcı ve "Arşivle" / "Arşivden çıkar" bölümünden önce (UI-K7-02; üstünde 24 px boşluk, kenarlıksız) gösterilir (`KlavyeDuzeni` + `KaydetCubugu(govdede: true)`).
   Klavye kapanınca çubuk alta döner. Yazı alanlı bütün formlarda (pigment, baz malzeme, reçete, L\*a\*b\* gir) aynı.
 - Zorunlu alanlar işaretlenmez; **isteğe bağlı** alanların etiketi yalnız alan adıdır, altında `helperText` "İsteğe bağlı"
   (`Metinler.istegeBagli`) yazar (yıldız yok; ekran okuyucu yıldızı okumaz). Gerekçe (UI-102): "(isteğe bağlı)" ekli etiketler

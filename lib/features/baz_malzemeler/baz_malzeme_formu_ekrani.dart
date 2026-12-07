@@ -418,6 +418,7 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
                             onPressed: _kaydet,
                             govdede: true,
                           ),
+                        ..._arsivBolumu(context),
                       ],
                     ),
                   ),
@@ -522,6 +523,17 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
         ),
         validator: _notlarDogrula,
       ),
+    ];
+  }
+
+  /// Arşivle / arşivden çıkar bölümü. Kısa ekranda gövdedeki Kaydet bu
+  /// bölümden önce gelir (UI-K7-02, TASARIM 7.4).
+  List<Widget> _arsivBolumu(BuildContext context) {
+    final tema = Theme.of(context);
+    final renkler = tema.colorScheme;
+    final etkin = !_isleniyor;
+
+    return [
       if (_duzenleme) ...[
         const SizedBox(height: Bosluk.b6),
         const Divider(),
