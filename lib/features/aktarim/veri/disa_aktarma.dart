@@ -20,12 +20,18 @@ final class YedekKalemi {
     required this.pigmentId,
     required this.oranPhr,
     required this.sira,
+    this.girisMiktari,
+    this.girisBirimi,
   });
 
   final String receteId;
   final String pigmentId;
   final double oranPhr;
   final int sira;
+
+  /// Kullanıcının yazdığı miktar ve birimi (partili reçete, şema v5).
+  final double? girisMiktari;
+  final MiktarBirimi? girisBirimi;
 }
 
 /// Dışa aktarılacak bütün kayıtlar (arşivdekiler dahil, G-207).
@@ -131,6 +137,7 @@ Uint8List recetelerCsv(YedekVerisi veri) {
             r.numuneKalinligiMm, GirdiSinirlari.numuneKalinligiOndalikEnCok),
         _m(r.notlar),
         evetHayirYaz(r.arsivlendi),
+        sayiYaz(r.partiMiktariKg, GirdiSinirlari.miktarOndalikEnCok),
         ..._foto(veri.anaFotoLablari[r.id]),
       ],
   ]);
@@ -163,9 +170,22 @@ Uint8List recetePigmentleriCsv(YedekVerisi veri) {
       [
         _m(receteKodu[k.receteId]),
         _m(pigmentKodu[k.pigmentId]),
-        sayiYaz(k.oranPhr, GirdiSinirlari.oranPhrOndalikEnCok),
+        sayiYaz(k.oranPhr, GirdiSinirlari.oranPhrOndalikEnCokPartili),
+        ..._miktarHucreleri(k),
       ],
   ]);
+}
+
+/// `miktar` ve `birim` hücreleri (14.6): kayıtlıysa, en çok 3 ondalıkla.
+/// Hesaplanmış miktar 3 ondalıkta 0'a yuvarlanıyorsa (ör. 0,0001 mg) ikisi
+/// de boş yazılır; geri yüklemede miktar phr'den hesaplanır (kural 2).
+List<String> _miktarHucreleri(YedekKalemi k) {
+  final miktar = k.girisMiktari;
+  final birim = k.girisBirimi;
+  if (miktar == null || birim == null) return const ['', ''];
+  final metin = sayiYaz(miktar, GirdiSinirlari.miktarOndalikEnCok);
+  if (metin == '0') return const ['', ''];
+  return [metin, birim.name];
 }
 
 /// Yedek dosyasının adı: `renk-recetesi-yedek-YYYY-AA-GG.zip` (yerel gün).
@@ -297,6 +317,10 @@ String okuBeniMetni({DateTime? yedekTarihi}) {
         '${GirdiSinirlari.numuneKalinligiOndalikEnCok} ondalık')
     ..writeln('  notlar: en çok ${GirdiSinirlari.notlarEnCok} karakter')
     ..writeln('  arsivlendi: evet / hayır (boşsa hayır)')
+    ..writeln('  parti_miktari_kg: baz malzeme miktarı (kg), 0 ile '
+        '${GirdiSinirlari.partiMiktariEnCokKg.toInt()} arası, en çok '
+        '${GirdiSinirlari.miktarOndalikEnCok} ondalık (ör. 350); '
+        'boş bırakılabilir')
     ..writeln('  foto_l, foto_a, foto_b: yalnız yedekte, bilgi amaçlı; '
         'içe aktarmada okunmaz')
     ..writeln()
@@ -304,11 +328,22 @@ String okuBeniMetni({DateTime? yedekTarihi}) {
     ..writeln('  recete_kod (zorunlu): aynı anda eklenen reçetenin kodu')
     ..writeln('  pigment_kod (zorunlu): uygulamadaki ya da pigmentler.csv '
         'dosyasındaki pigmentin kodu')
-    ..writeln('  oran_phr (zorunlu): 0 ile '
-        '${GirdiSinirlari.oranPhrEnCok.toInt()} arası, en çok '
-        '${GirdiSinirlari.oranPhrOndalikEnCok} ondalık (ör. 1,25)')
+    ..writeln('  oran_phr: 0 ile '
+        '${GirdiSinirlari.oranPhrEnCok.toInt()} arası (ör. 1,25); '
+        'reçetede parti yoksa zorunlu, en çok '
+        '${GirdiSinirlari.oranPhrOndalikEnCok} ondalık; partili reçetede en çok '
+        '${GirdiSinirlari.oranPhrOndalikEnCokPartili} ondalık')
+    ..writeln('  miktar: yalnız partili reçetede; 0\'dan büyük, en çok '
+        '${GirdiSinirlari.miktarOndalikEnCok} ondalık (ör. 350)')
+    ..writeln('  birim: miktar doluysa zorunlu; g, kg ya da mg')
     ..writeln('  Bir reçetenin satırları dosyadaki sırayla eklenir.')
-    ..writeln('  Bir satırı hatalı olan reçete hiç eklenmez.');
+    ..writeln('  Bir satırı hatalı olan reçete hiç eklenmez.')
+    ..writeln()
+    ..writeln('Pigmentleri gramla yazmak için receteler.csv\'de '
+        'parti_miktari_kg (ör. 350) girin; recete_pigmentleri.csv\'de miktar '
+        '(ör. 350) ve birim (g, kg ya da mg) yazın.')
+    ..writeln('Parti yoksa oran_phr kullanılır. phr: 100 kg baz malzemeye '
+        'katılan pigmentin kg\'ı. İkisi birden yazılırsa miktar geçerlidir.');
   if (yedekTarihi != null) {
     b
       ..writeln()
