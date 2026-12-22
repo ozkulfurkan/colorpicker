@@ -112,6 +112,8 @@ final class ReceteKonumu {
 
   String duzenle(String id) => '${detay(id)}/duzenle';
 
+  String gecmis(String receteId) => '${detay(receteId)}/gecmis';
+
   String fotografEkle(String receteId) => '${detay(receteId)}/fotograf-ekle';
 
   String fotografDetay(String receteId, String fotografId) =>

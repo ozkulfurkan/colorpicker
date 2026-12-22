@@ -21,4 +21,16 @@ abstract interface class OturumDeposu {
   /// [kullaniciId]'nin rolü; profil yoksa `null` (hesap etkin değil).
   /// Okunamazsa (bağlantı vb.) hata atar.
   FutureOr<Rol?> rolGetir(String kullaniciId);
+
+  /// Açık oturumun iki adımlı doğrulama durumu. Yöneticide zorunludur;
+  /// izleyicide yalnız kendisi kurduysa kod istenir.
+  FutureOr<IkinciAdim> ikinciAdim(Rol rol);
+
+  /// Yeni TOTP kurulumu başlatır (yarım kalan eskisi silinir); başarısızsa
+  /// [IkinciAdimHatasi].
+  Future<IkinciAdimKurulumu> ikinciAdimKur();
+
+  /// 6 haneli kodu doğrular: başlatılmış kurulum varsa onu tamamlar, yoksa
+  /// kurulu olanla girişi tamamlar. Başarısızsa [IkinciAdimHatasi].
+  Future<void> ikinciAdimDogrula(String kod);
 }

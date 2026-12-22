@@ -16,7 +16,9 @@
 
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:renk_recetesi/core/bulut/yenileme.dart';
@@ -74,7 +76,13 @@ SupabaseClient get _yonetimIstemcisi =>
 
 /// Yeni kullanıcı açar, rolünü verir (`null`: profili silinir) ve oturum
 /// açmış istemciyi döndürür.
-Future<SupabaseClient> kullaniciIstemcisi(String? rol) async {
+///
+/// Yönetici, yazabilmek için iki adımlı doğrulamayı da geçer ([ikinciAdim]
+/// `false` ise yalnız parolayla girmiş kalır).
+Future<SupabaseClient> kullaniciIstemcisi(
+  String? rol, {
+  bool ikinciAdim = true,
+}) async {
   final eposta =
       'test-${rol ?? 'profilsiz'}-$calismaEki-${_sayac++}@ornek.test';
   const parola = 'yerel-test-parolasi-1';
@@ -91,7 +99,43 @@ Future<SupabaseClient> kullaniciIstemcisi(String? rol) async {
   }
   final istemci = _istemci(_anonAnahtar!);
   await istemci.auth.signInWithPassword(email: eposta, password: parola);
+  if (rol == 'yonetici' && ikinciAdim) {
+    final kurulum = await istemci.auth.mfa.enroll();
+    await istemci.auth.mfa.challengeAndVerify(
+      factorId: kurulum.id,
+      code: totpKodu(kurulum.totp!.secret),
+    );
+  }
   return istemci;
+}
+
+/// Oturumsuz istemci (yalnız herkese açık anahtar).
+SupabaseClient anonIstemci() => _istemci(_anonAnahtar!);
+
+/// RFC 6238 TOTP kodu (SHA-1, 30 sn, 6 hane): doğrulama uygulamasının işi.
+String totpKodu(String anahtar, {DateTime? zaman}) {
+  const alfabe = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  final baytlar = <int>[];
+  var tampon = 0;
+  var bit = 0;
+  for (final h in anahtar.replaceAll('=', '').split('')) {
+    tampon = (tampon << 5) | alfabe.indexOf(h);
+    bit += 5;
+    if (bit >= 8) {
+      bit -= 8;
+      baytlar.add((tampon >> bit) & 0xff);
+      tampon &= (1 << bit) - 1;
+    }
+  }
+  final adim =
+      (zaman ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000 ~/ 30;
+  final sayac = ByteData(8)..setUint64(0, adim);
+  final ozet =
+      Hmac(sha1, baytlar).convert(sayac.buffer.asUint8List()).bytes;
+  final k = ozet.last & 0xf;
+  final sayi = ByteData.sublistView(Uint8List.fromList(ozet)).getUint32(k) &
+      0x7fffffff;
+  return (sayi % 1000000).toString().padLeft(6, '0');
 }
 
 /// Servis rolüyle (RLS'siz) doğrudan okuma: depodan bağımsız doğrulama.

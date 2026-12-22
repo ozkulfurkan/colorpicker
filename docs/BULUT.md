@@ -80,6 +80,10 @@ Postgres yine küçük harf döndürür, Dart'taki metin karşılaştırmaları 
   görmez); ekleme/güncelleme = yalnız yönetici; silme = yalnız yönetici, yalnız `recete_kalem`.
   `anon` rolünün hiçbir tabloda ve RPC'de yetkisi yok. RLS'nin altında ayrıca tablo/sütun
   GRANT'ları (ikinci kat).
+- **İki adımlı doğrulama (TOTP, göç 0002):** yönetici her yeni girişte telefonundaki 6 haneli kodu da yazar.
+  Kural arayüzde değil veritabanında: `ozel.yonetici_mi()` yalnız `aal2` (kod girilmiş) oturumda doğru döner;
+  bütün yazma politikaları, Storage yüklemesi ve RPC'ler buna bağlıdır. Kurulumdan sonra **okuma** da kod ister
+  (`ozel.uye_mi()`): parolası çalınan yöneticinin reçeteleri yalnız parolayla okunamaz. İzleyiciden kod istenmez.
 - **Furkan'ın kendini yönetici yapması:** ilk kurulumda SQL editörüne tek satır (bölüm 9).
   E-posta depoya yazılmaz; göçte e-posta yok.
 - **Storage:** özel kova `fotograflar` (public değil), `file_size_limit` 5 MB,
@@ -129,9 +133,9 @@ doğrudan PostgREST ile (`from(...).insert/update`).
   (sessiz yerel moda düşmez). Anahtar alanına yeni "publishable" anahtar da yazılabilir.
 - **Oturum:** e-posta + parola (`signInWithPassword`). Kayıt ve "parolamı unuttum" ekranı yok;
   parola sıfırlamayı Furkan panelden yapar (sadelik, açık kayıt kapalı). Oturum
-  `supabase_flutter`'ın varsayılan depolamasıyla kalıcı (web: localStorage, iOS:
-  NSUserDefaults); erişim anahtarı kendiliğinden yenilenir. Web'de XSS'e karşı korumamız katı
-  CSP. iOS'ta Keychain'e geçiş gerekirse sonra (`LocalStorage` arayüzü).
+  kalıcı: mobilde güvenli depoda (`GuvenliOturumSaklama`: iOS Keychain, Android Keystore; yalnız bu
+  cihazda, yedeğe girmez), web'de localStorage (tarayıcıda güvenli depo yok; koruma katı CSP).
+  Erişim anahtarı kendiliğinden yenilenir.
 - **Rol:** `profil`'den okunur (`rolProvider`). Profil yoksa "Hesabınız etkin değil, Furkan'a
   başvurun". İzleyicide ekle/düzenle/arşivle/içe aktar düğmeleri **gösterilmez** (devre dışı
   değil; sadelik). Asıl koruma RLS'de.
@@ -209,16 +213,18 @@ yönlenir (`toplu_ekle`), yani yedekten geri yükleme de çalışır.
 ## 8. Yedek ve duraklamayı önleme
 
 - **Haftada iki şifreli yedek (GitHub Actions `yedek.yml`, Pazartesi ve Perşembe 03:17 UTC,
-  ayrıca elle "Run workflow"):** yalnız `main` dalında, ortam `supabase` (`SUPABASE_DB_URL`,
-  `YEDEK_PAROLASI`; biri yoksa iş not düşüp atlanır). Bağlantı satırı `veritabani-goc` ile aynı
-  biçimde denetlenir (parolada güvensiz işaret varsa bağlanmadan durur). Supabase CLI 2.122.1
-  `supabase db dump --db-url` üç dosya çıkarır: `roller.sql`, `sema.sql`, `veri.sql`; bunlar tek
-  `tar` dosyasında `gpg --symmetric --cipher-algo AES256` ile şifrelenir (parola stdin'den,
-  komut satırına yazılmaz). Düz metin döküm yalnız runner'ın geçici dizininde durur ve iş
-  sonunda her durumda silinir. Artifact `veritabani-yedegi-YYYY-AA-GG` adıyla **30 gün**
-  saklanır; depo özel olsa da şifresiz yüklenmez.
-- **Fotoğraflar (Storage dosyaları) bu yedekte yok** (ilk sürüm). Kayıp riski: yalnız görüntü;
-  Foto L\*a\*b\* veritabanında. Gerekirse sonra Storage S3 anahtarıyla eklenir.
+  ayrıca elle "Run workflow"):** yalnız `main` dalında, ortam `supabase`. `tool/yedek_al.sh`:
+  veritabanı dökümü (`roller.sql`, `sema.sql`, `veri.sql`) + fotoğraf dosyaları + kayıt sayıları
+  (`ozet.txt`) tek `tar` içinde `gpg` AES256 ile şifrelenir (parola stdin'den). Düz metin yalnız
+  geçici dizinde durur, her durumda silinir. Artifact `yedek-YYYY-AA-GG`, **14 gün** saklanır
+  (özel depoda ücretsiz artifact alanı 500 MB; fotoğraflarla 30 gün sığmaz).
+- **Fotoğraflar** salt okunur bir **yedek hesabıyla** (sıradan izleyici) indirilir: servis rolü anahtarı
+  GitHub'a girmez, hesap sızsa bile hiçbir şey silinemez/değiştirilemez. Hesap yoksa yalnız veritabanı
+  yedeklenir ve uyarı düşer. Bir fotoğraf eksikse yedek yine yüklenir ama iş kırmızı olur.
+- **İkinci kopya (GitHub ve Supabase dışında):** önerilen en basit yol, ayda bir en yeni yedek
+  dosyasını indirip kendi bilgisayarınıza ve Google Drive'ınıza koymak; dosya zaten şifreli, hesap ya da
+  ücret gerekmez. Kendiliğinden olsun istenirse Cloudflare R2 (web yayını için Cloudflare hesabı var;
+  R2'yi açmak ödeme yöntemi ister) işe tek adım olarak eklenir. Karar Furkan'da (DURUM.md).
 - **Uygulamadaki ZIP dışa aktarma** kalır (Furkan'ın elindeki bağımsız kopya); Ayarlar'da
   hatırlatma yok (sadelik).
 - **Duraklama:** ayrı bir "uyandırma" işi yok; yedek işi her çalıştırmada (haftada 2, en çok
@@ -226,24 +232,34 @@ yönlenir (`toplu_ekle`), yani yedekten geri yükleme de çalışır.
   Ücretsiz plan 7 gün hareketsizlikten önce durdurmaz. Yedek gizlisi eksikse iş bağlanmaz ve
   duraklamayı önlemez. Proje yine durursa Furkan panelden "Restore" eder (veri kaybolmaz).
 
-### Yedekten geri yükleme (Furkan)
+### Yedekten geri yükleme
 
-Değerleri (bağlantı satırı, parolalar) sohbete, e-postaya, dosyaya yazmayın; yalnız terminale
-yazın. Bilgisayarda `gpg` ve `psql` (PostgreSQL istemcisi) kurulu olmalı.
+`tool/geri_yukle.sh` tek komutla yapar; Claude'dan "yedeği geri yükle" diye isteyebilirsiniz. Değerleri sohbete yazmayın.
 
-1. GitHub → depo → **Actions → Yedek** → istenen tarihli çalıştırma → **Artifacts** →
-   `veritabani-yedegi-...` indirin ve ZIP'i açın (içinde `.tar.gpg` dosyası).
-2. Terminalde o klasörde: `gpg -d veritabani-yedegi-TARIH.tar.gpg > yedek.tar` → parola
-   sorulunca `YEDEK_PAROLASI`'nı yazın. Sonra `tar -xf yedek.tar` (üç dosya çıkar).
-3. Geri yükleme **boş** bir Supabase projesine yapılır (dolu projede kayıtlar çakışır):
-   gerekirse yeni proje açın (bölüm 9, 1-3. adımlar) ve Session pooler satırını alın.
-4. Tek komutla, sırası önemli (önce roller, sonra şema, sonra veri):
-   `psql --single-transaction --variable ON_ERROR_STOP=1 --file roller.sql --file sema.sql --command "SET session_replication_role = replica" --file veri.sql --dbname "BAGLANTI-SATIRI"`
-   (`BAGLANTI-SATIRI` yerine 3. adımdaki satır; komut geçmişinde kalmaması için işten sonra
-   terminal geçmişini temizleyin.)
-5. İş bitince `yedek.tar` ve çıkan üç `.sql` dosyasını silin (şifresiz veri içerir). Yeni
-   projeyse GitHub'daki `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` gizlilerini
-   yenileyin; fotoğraflar bu yedekte olmadığı için görünmez.
+1. GitHub → depo → **Actions → Yedek** → istenen tarih → **Artifacts** → `yedek-...` indirin, ZIP'i açın.
+2. **Boş** bir Supabase projesi açın (bölüm 9, 1-3. adımlar). Dolu projeye geri yükleme reddedilir.
+3. Bilgisayarda `gpg`, `psql`, `python3` ve Supabase CLI 2.122.1 kurulu olmalı. Depo klasöründe:
+   `DB_URL=… YEDEK_PAROLASI=… SUPABASE_URL=… SUPABASE_SERVIS_ANAHTARI=… tool/geri_yukle.sh yedek-TARIH.tar.gpg`
+   Betik şemayı göçlerden kurar, veriyi ve fotoğrafları yükler, kayıt sayılarını karşılaştırır.
+4. GitHub'daki `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` gizlilerini yeni projeyle değiştirin.
+   Kullanıcılar, parolaları ve iki adımlı doğrulama kurulumu da yedekten gelir.
+
+**Neden göçlerden:** `supabase db dump` `auth.users` tetikleyicisini ve Storage politikalarını içermez, ayrıca Supabase'in
+bazı iç tablolarına yazma yetkisi yoktur. Önceki tarif (`sema.sql` + `veri.sql`) denemede hata verdi; bu yüzden değişti.
+
+**Deneme:** `tool/geri_yukleme_denemesi.sh` yerel Supabase'de uydurma veriyle baştan sona dener (yerel veriyi siler); CI'da `main`'de
+de çalışır. Son sonuç: `docs/test-raporlari/k8-2026-12-22.md`.
+
+### Telefon kaybolursa (iki adımlı doğrulama)
+
+1. **Anahtarı parola yöneticinize kaydettiyseniz** (kurulum ekranındaki "Anahtar"): yeni telefonda doğrulama uygulamasına
+   elle ekleyin, normal girin.
+2. **Kaydetmediyseniz:** bilgisayardan supabase.com'a girin → proje → **SQL Editor → New query**, e-postayı kendinizinkiyle değiştirip
+   **Run**: `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'E-POSTANIZ');`
+   Sonra uygulamadan çıkıp yeniden girin; kurulum ekranı gelir.
+3. Telefon çalındıysa ayrıca uygulama parolanızı değiştirin (Authentication → Users).
+
+Bu yol Supabase hesabınıza bağlıdır; Supabase hesabının kendi iki adımlı doğrulamasının kurtarma kodlarını da kâğıtta saklayın.
 
 ## 9. Furkan'ın yapacakları ve uygulama sırası
 
@@ -297,7 +313,7 @@ yazın. Bilgisayarda `gpg` ve `psql` (PostgreSQL istemcisi) kurulu olmalı.
 
 ## 10. Riskler
 
-- **Yedek yok / duraklama:** bölüm 8 ile azaltıldı; fotoğraflar ilk sürümde yedeklenmiyor.
+- **Yedek / duraklama:** bölüm 8 ile azaltıldı; ikinci kopya elle alınana kadar yedekler yalnız GitHub'da.
 - **Tek yönetici:** Furkan hesabına erişemezse kimse düzenleyemez; Supabase hesabı sahibi
   olduğu için panelden kendi parolasını sıfırlayabilir.
 - **Büyük içe aktarma:** `authenticated` rolünün sorgu zaman aşımı Supabase'de 8 sn. 20 000
@@ -315,3 +331,11 @@ yazın. Bilgisayarda `gpg` ve `psql` (PostgreSQL istemcisi) kurulu olmalı.
   (PG 15/17, gerçek Storage) ile ilk deneme A adımında.
 - **Çıkış trafiği 5 GB/ay:** fotoğraflar oturum içinde önbelleklenir; 300 KB × ~16 000
   görüntüleme/ay sınıra kadar yeter.
+
+## 11. Değişiklik geçmişi (göç 0002)
+
+`public.gecmis`: `zaman`, `kullanici_id`, `kullanici_eposta`, `tablo` (reçete / kalem / pigment), `kayit_id`, `recete_id`, `islem`
+(ekleme / değişiklik / silme), `eski`, `yeni` (JSON). Yalnız tetikleyici yazar; aynı kaydetmenin satırları aynı `islem_no`'yu taşır.
+Hiçbir rol (servis rolü ve tablo sahibi dahil) satır değiştiremez, silemez, tabloyu boşaltamaz. Okuma: üyeler. Pigment ve baz kodu o günkü hâliyle
+kopyalanır; kullanıcı silinse de kayıt kalır. Yalnız sıra ya da zaman damgası değişikliği yazılmaz. Göçten önceki değişiklikler yoktur.
+Ekran: reçete detayı → "Geçmiş" (TASARIM 16.3).

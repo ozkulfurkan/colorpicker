@@ -17,6 +17,7 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_formu_ekrani.d
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
+import 'package:renk_recetesi/features/gecmis/gecmis_ekrani.dart';
 import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/oturum/giris_ekrani.dart';
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
@@ -277,6 +278,13 @@ GoRoute _receteDetayYolu(
         parentNavigatorKey: kokAnahtar,
         onExit: _formdanCikis,
         builder: (context, state) => FotografEkleEkrani(
+          receteId: state.pathParameters['id']!,
+          konum: konum,
+        ),
+      ),
+      GoRoute(
+        path: 'gecmis',
+        builder: (context, state) => GecmisEkrani(
           receteId: state.pathParameters['id']!,
           konum: konum,
         ),

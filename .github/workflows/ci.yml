@@ -245,6 +245,13 @@ jobs:
           eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' | sed 's/^/export SUPABASE_TEST_/')"
           SUPABASE_TEST_ZORUNLU=1 flutter test test/bulut_entegrasyon
 
+      # Yedek al → yığını sil → boş projeye geri yükle → karşılaştır
+      # (docs/BULUT.md 8). Yerel yığını sildiği için en sonda; dakika
+      # tasarrufu için yalnız main'de ve elle tetiklemede.
+      - name: Yedekten geri yükleme denemesi
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: tool/geri_yukleme_denemesi.sh
+
       - name: Yerel veritabanını durdur
         if: always()
         run: supabase stop --no-backup || true

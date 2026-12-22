@@ -104,6 +104,39 @@ class SahteOturumDeposu implements OturumDeposu {
     if (hata != null) return Future.error(hata);
     return roller[kullaniciId];
   }
+
+  /// İkinci adım durumu (varsayılan: tamam). Doğru kod [dogruKod].
+  IkinciAdim ikinciAdimDurumu = IkinciAdim.tamam;
+  static const String dogruKod = '123456';
+  int kurulumSayisi = 0;
+
+  /// Verilirse kurulum ve doğrulama bu hatayı atar.
+  IkinciAdimHatasi? ikinciAdimHatasi;
+
+  @override
+  FutureOr<IkinciAdim> ikinciAdim(Rol rol) =>
+      rol == Rol.yonetici ? ikinciAdimDurumu : IkinciAdim.tamam;
+
+  @override
+  Future<IkinciAdimKurulumu> ikinciAdimKur() async {
+    kurulumSayisi++;
+    final hata = ikinciAdimHatasi;
+    if (hata != null) throw hata;
+    return const IkinciAdimKurulumu(
+      anahtar: 'ABCDEFGHABCDEFGH',
+      adres: 'otpauth://totp/ornek?secret=ABCDEFGHABCDEFGH',
+    );
+  }
+
+  @override
+  Future<void> ikinciAdimDogrula(String kod) async {
+    final hata = ikinciAdimHatasi;
+    if (hata != null) throw hata;
+    if (kod != dogruKod) {
+      throw const IkinciAdimHatasi(IkinciAdimHatasiTuru.yanlisKod);
+    }
+    ikinciAdimDurumu = IkinciAdim.tamam;
+  }
 }
 
 /// Uygulamayı testte açmak için bulut sağlayıcılarının sahteleri. Varsayılan:

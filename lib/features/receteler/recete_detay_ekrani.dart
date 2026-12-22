@@ -191,6 +191,8 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
             const SizedBox(height: Bosluk.b6),
           ],
           ..._bilgiler(recete),
+          const SizedBox(height: Bosluk.b4),
+          _GecmisSatiri(yol: widget.konum.gecmis(recete.id)),
           if (yonetici) ...[
             const SizedBox(height: Bosluk.b6),
             const Divider(),
@@ -558,6 +560,41 @@ class _DuzenleButonu extends StatelessWidget {
       ),
       icon: const Icon(Icons.edit_outlined),
       label: const Text(Metinler.duzenleButonu),
+    );
+  }
+}
+
+/// "Geçmiş" satırı (TASARIM 16.3): değişiklik geçmişini açar.
+class _GecmisSatiri extends StatelessWidget {
+  const _GecmisSatiri({required this.yol});
+
+  final String yol;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final renkler = tema.colorScheme;
+    return ListTile(
+      minTileHeight: 56,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        Icons.history,
+        size: Olculer.ikon,
+        color: renkler.onSurfaceVariant,
+      ),
+      title: Text(Metinler.gecmis, style: tema.textTheme.bodyLarge),
+      subtitle: Text(
+        Metinler.gecmisAltYazi,
+        style: tema.textTheme.bodySmall?.copyWith(
+          color: renkler.onSurfaceVariant,
+        ),
+      ),
+      trailing: Icon(
+        Icons.chevron_right,
+        size: Olculer.ikon,
+        color: renkler.onSurfaceVariant,
+      ),
+      onTap: () => TekGezinme.push<Object?>(context, yol),
     );
   }
 }

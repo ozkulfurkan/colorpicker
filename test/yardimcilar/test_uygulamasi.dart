@@ -9,6 +9,7 @@ import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu_provider.dart
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
+import 'package:renk_recetesi/features/gecmis/veri/gecmis_deposu.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_secici.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
@@ -27,6 +28,7 @@ import 'bellek_pigment_deposu.dart';
 import 'bellek_recete_deposu.dart';
 import 'sahte_bulut.dart';
 import 'sahte_fotograf_secici.dart';
+import 'sahte_gecmis_deposu.dart';
 
 /// Testlerde uygulamanın kökü. Varsayılan: yönetici oturumu açık
 /// ([oturumDeposu] ile değiştirilir). Pigment, baz malzeme, reçete ve fotoğraf
@@ -49,6 +51,7 @@ Widget testUygulamasi({
   OturumDeposu? oturumDeposu,
   TasimaKaynagi? tasimaKaynagi,
   TasimaHedefi? tasimaHedefi,
+  GecmisDeposu? gecmisDeposu,
 }) {
   final pigmentler = pigmentDeposu ?? BellekPigmentDeposu();
   final bazlar = bazMalzemeDeposu ?? BellekBazMalzemeDeposu();
@@ -67,6 +70,9 @@ Widget testUygulamasi({
         tasimaKaynagiProvider.overrideWithValue(tasimaKaynagi),
       if (tasimaHedefi != null)
         tasimaHedefiProvider.overrideWithValue(tasimaHedefi),
+      gecmisDeposuProvider.overrideWithValue(
+        gecmisDeposu ?? const SahteGecmisDeposu(),
+      ),
       pigmentDeposuProvider.overrideWithValue(pigmentler),
       bazMalzemeDeposuProvider.overrideWithValue(bazlar),
       receteDeposuProvider.overrideWithValue(receteler),

@@ -34,8 +34,9 @@ select is(
   (select yeni ? 'kod' from public.gecmis where tablo = 'recete' order by id desc limit 1),
   false, 'değişmeyen alan yazılmaz');
 select results_eq(
-  $$ select eski, yeni from public.gecmis where tablo = 'recete_kalem' order by id desc limit 1 $$,
-  $$ values ('{"oran_phr": 1.5, "pigment_kod": "P1"}'::jsonb, '{"oran_phr": 2, "pigment_kod": "P1"}'::jsonb) $$,
+  $$ select eski ->> 'oran_phr', yeni ->> 'oran_phr', yeni ->> 'pigment_kod', yeni ? 'giris_birimi'
+     from public.gecmis where tablo = 'recete_kalem' order by id desc limit 1 $$,
+  $$ values ('1.5', '2', 'P1', true) $$,
   'kalem değişikliği pigment koduyla');
 delete from public.recete_kalem;
 select results_eq(

@@ -4,6 +4,7 @@ import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:renk_recetesi/core/bulut/bulut_hatasi.dart';
+import 'package:renk_recetesi/core/bulut/postgrest.dart' show istekZamanAsimi;
 import 'package:renk_recetesi/features/oturum/veri/oturum.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu.dart';
 
@@ -53,6 +54,7 @@ final class SupabaseOturumDeposu implements OturumDeposu {
 
   @override
   Future<void> cikisYap() async {
+    _kurulanFaktor = null;
     try {
       // Yerel oturum sunucu yanıtından önce silinir (gotrue).
       await _auth.signOut();
@@ -74,6 +76,84 @@ final class SupabaseOturumDeposu implements OturumDeposu {
       throw bulutHatasi(hata);
     }
   }
+
+  /// Bu ekranda başlatılan kurulumun faktörü (doğrulanana kadar).
+  String? _kurulanFaktor;
+
+  @override
+  Future<IkinciAdim> ikinciAdim(Rol rol) async {
+    final duzey = _auth.mfa.getAuthenticatorAssuranceLevel().currentLevel;
+    if (duzey == AuthenticatorAssuranceLevels.aal2) return IkinciAdim.tamam;
+    try {
+      if ((await _faktorler(FactorStatus.verified)).isNotEmpty) {
+        return IkinciAdim.kodGerekli;
+      }
+    } catch (hata) {
+      throw bulutHatasi(hata);
+    }
+    return rol == Rol.yonetici ? IkinciAdim.kurulumGerekli : IkinciAdim.tamam;
+  }
+
+  /// Sunucudaki güncel TOTP faktörleri (kayıtlı oturumdaki liste eski
+  /// olabilir: başka cihazda kurulmuş ya da panelden silinmiş).
+  Future<List<Factor>> _faktorler(FactorStatus durum) async {
+    final yanit = await _auth.getUser().timeout(istekZamanAsimi);
+    return [
+      for (final f in yanit.user?.factors ?? const <Factor>[])
+        if (f.factorType == FactorType.totp && f.status == durum) f,
+    ];
+  }
+
+  @override
+  Future<IkinciAdimKurulumu> ikinciAdimKur() async {
+    try {
+      // Yarım kalan kurulumlar silinir (aynı adla yenisi açılamaz).
+      for (final f in await _faktorler(FactorStatus.unverified)) {
+        await _auth.mfa.unenroll(f.id);
+      }
+      final yanit = await _auth.mfa.enroll(
+        issuer: 'Renk Reçetesi',
+        friendlyName: 'Doğrulama uygulaması',
+      );
+      final totp = yanit.totp!;
+      _kurulanFaktor = yanit.id;
+      return IkinciAdimKurulumu(anahtar: totp.secret, adres: totp.uri);
+    } catch (hata) {
+      throw IkinciAdimHatasi(ikinciAdimHatasiTuru(hata));
+    }
+  }
+
+  @override
+  Future<void> ikinciAdimDogrula(String kod) async {
+    try {
+      final faktor = _kurulanFaktor ??
+          (await _faktorler(FactorStatus.verified)).firstOrNull?.id;
+      if (faktor == null) {
+        throw const IkinciAdimHatasi(IkinciAdimHatasiTuru.diger);
+      }
+      await _auth.mfa.challengeAndVerify(factorId: faktor, code: kod);
+      _kurulanFaktor = null;
+    } on IkinciAdimHatasi {
+      rethrow;
+    } catch (hata) {
+      throw IkinciAdimHatasi(ikinciAdimHatasiTuru(hata));
+    }
+  }
+}
+
+/// Supabase Auth'un iki adımlı doğrulama hatasını ekran türüne çevirir.
+IkinciAdimHatasiTuru ikinciAdimHatasiTuru(Object hata) {
+  if (hata is AuthException) {
+    if (hata.code == 'mfa_verification_failed' ||
+        hata.code == 'mfa_challenge_expired') {
+      return IkinciAdimHatasiTuru.yanlisKod;
+    }
+  }
+  return switch (girisHatasiTuru(hata)) {
+    GirisHatasiTuru.baglantiYok => IkinciAdimHatasiTuru.baglantiYok,
+    GirisHatasiTuru.cokFazlaDeneme => IkinciAdimHatasiTuru.cokFazlaDeneme,
+    _ => IkinciAdimHatasiTuru.diger,
+  };
 }
 
 /// Supabase Auth hatasını giriş ekranının hata türüne çevirir

@@ -35,6 +35,10 @@ dependencies:
   supabase_flutter: ^2.18.3
   # K8: ağ hatası türü (ClientException) için; supabase zaten kullanıyor.
   http: ^1.6.0
+  # K8: oturum bilgisi iOS Keychain / Android Keystore'da (web'de kullanılmaz).
+  flutter_secure_storage: ^11.2.0
+  # K8: iki adımlı doğrulama kurulumunda karekod (saf Dart).
+  qr: ^4.0.1
 
 dev_dependencies:
   flutter_test:
@@ -42,6 +46,8 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
+  # K8 entegrasyon testleri: TOTP kodu üretmek için.
+  crypto: ^3.0.7
 
 flutter:
   uses-material-design: true

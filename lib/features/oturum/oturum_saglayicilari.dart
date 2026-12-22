@@ -94,6 +94,14 @@ final rolProvider = FutureProvider<Rol?>((ref) {
   return ref.watch(oturumDeposuProvider).rolGetir(id);
 });
 
+/// Oturumun iki adımlı doğrulama durumu; rol bilinmiyorsa `null`. Kod
+/// doğrulanınca ekran bu sağlayıcıyı yeniler.
+final ikinciAdimProvider = FutureProvider<IkinciAdim?>((ref) {
+  final rol = ref.watch(rolProvider).value;
+  if (rol == null) return null;
+  return ref.watch(oturumDeposuProvider).ikinciAdim(rol);
+});
+
 /// Değiştiren düğmeler yalnız yöneticiye gösterilir (TASARIM 15.3). Rol
 /// bilinmiyorsa (yükleniyor, hata) `false`: önce gizle.
 final yoneticiMiProvider = Provider<bool>(

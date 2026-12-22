@@ -1184,6 +1184,64 @@ abstract final class Metinler {
   static const String oturumSonaErdi =
       'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
 
+  // K8 iki adımlı doğrulama (TASARIM 16)
+  static const String ikinciAdimKodBaslik = 'Doğrulama kodu';
+  static const String ikinciAdimKodAciklama =
+      'Telefonunuzdaki doğrulama uygulamasında “Renk Reçetesi” için görünen '
+      '6 haneli kodu yazın.';
+  static const String ikinciAdimKod = '6 haneli kod';
+  static const String ikinciAdimDogrula = 'Doğrula';
+  static const String ikinciAdimTelefonYok =
+      'Telefonunuza ulaşamıyorsanız Supabase panelinden iki adımlı '
+      'doğrulamayı kaldırıp yeniden kurun.';
+  static const String ikinciAdimKurBaslik = 'İki adımlı doğrulamayı kurun';
+  static const String ikinciAdimKurAciklama =
+      'Reçeteleri yalnız siz değiştirebilin diye parolanın yanında '
+      'telefonunuzdaki kod da istenir. Bir kez kurmanız yeterli.';
+  static const String ikinciAdimKurAdim1 =
+      '1. Doğrulama uygulamasına ekleyin';
+  static const String ikinciAdimKurTara =
+      'Google Authenticator gibi bir uygulamayla karekodu tarayın. '
+      'Tarayamıyorsanız anahtarı elle yazın.';
+  static const String ikinciAdimKurTelefon =
+      'Düğmeyle açın ya da anahtarı kopyalayıp Google Authenticator gibi bir '
+      'uygulamaya yapıştırın.';
+  static const String ikinciAdimUygulamayiAc = 'Doğrulama uygulamasını aç';
+  static const String ikinciAdimUygulamaYok =
+      'Doğrulama uygulaması açılamadı. Anahtarı kopyalayıp elle ekleyin.';
+  static const String ikinciAdimKarekod = 'Kurulum karekodu';
+  static const String ikinciAdimAnahtar = 'Anahtar';
+  static const String kopyala = 'Kopyala';
+  static const String anahtarKopyalandi = 'Anahtar kopyalandı.';
+  static const String ikinciAdimAnahtarSakla =
+      'Anahtarı parola yöneticinize de kaydedin: telefonunuz kaybolursa '
+      'başka telefona bununla kurarsınız.';
+  static const String ikinciAdimKurAdim2 = '2. Uygulamadaki kodu yazın';
+  static const String ikinciAdimKodEksik = '6 haneyi de yazın.';
+  static const String ikinciAdimYanlisKod =
+      'Kod doğru değil ya da süresi doldu. Uygulamadaki yeni kodu yazın.';
+  static const String ikinciAdimDiger =
+      'Doğrulanamadı. Lütfen biraz sonra tekrar deneyin.';
+
+  // K8 geçmiş (TASARIM 16)
+  static const String gecmis = 'Geçmiş';
+  static const String gecmisAltYazi = 'Kim, ne zaman, neyi değiştirdi';
+  static const String gecmisBosBaslik = 'Geçmiş yok';
+  static const String gecmisBosAciklama =
+      'Bu reçetede kayıtlı bir değişiklik yok.';
+  static const String gecmisSistem = 'Sistem';
+  static const String gecmisEklendi = 'Reçete eklendi';
+  static const String gecmisBos = 'boş';
+  static const String gecmisAnaFotograf = 'Ana fotoğraf değişti';
+  static const String gecmisArsivlendi = 'Arşivlendi';
+  static const String gecmisArsivdenCikti = 'Arşivden çıkarıldı';
+  static String gecmisKalemEklendi(String kod, String miktar) =>
+      '$kod eklendi: $miktar';
+  static String gecmisKalemCikarildi(String kod, String miktar) =>
+      '$kod çıkarıldı (önceki: $miktar)';
+  static String gecmisDegisti(String ad, String eski, String yeni) =>
+      '$ad: $eski → $yeni';
+
   // K8 hesap (TASARIM 15.2)
   static const String hesap = 'Hesap';
   static const String yonetici = 'Yönetici';

@@ -58,3 +58,43 @@ final class GirisHatasi implements Exception {
   @override
   String toString() => 'GirisHatasi($tur)';
 }
+
+/// Oturumun iki adımlı doğrulama durumu (docs/BULUT.md 2). Yazma yetkisi
+/// veritabanında da ikinci adıma bağlıdır; ekran yalnız yol gösterir.
+enum IkinciAdim {
+  /// Kod girilmiş ya da bu hesapta gerekmiyor (izleyici).
+  tamam,
+
+  /// Kurulu; bu oturumda kod henüz girilmedi.
+  kodGerekli,
+
+  /// Yönetici hesabında henüz kurulmamış.
+  kurulumGerekli,
+}
+
+/// Yeni başlatılan TOTP kurulumu. Anahtar gizlidir: yalnız ekranda
+/// gösterilir, saklanmaz, günlüğe yazılmaz.
+final class IkinciAdimKurulumu {
+  const IkinciAdimKurulumu({required this.anahtar, required this.adres});
+
+  /// Doğrulama uygulamasına elle yazılabilen anahtar.
+  final String anahtar;
+
+  /// Karekodun içeriği (`otpauth://…`).
+  final String adres;
+
+  @override
+  String toString() => 'IkinciAdimKurulumu(gizli)';
+}
+
+enum IkinciAdimHatasiTuru { yanlisKod, baglantiYok, cokFazlaDeneme, diger }
+
+/// Kod doğrulanamadı ya da kurulum başlatılamadı.
+final class IkinciAdimHatasi implements Exception {
+  const IkinciAdimHatasi(this.tur);
+
+  final IkinciAdimHatasiTuru tur;
+
+  @override
+  String toString() => 'IkinciAdimHatasi($tur)';
+}

@@ -89,6 +89,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Tasarım: giriş ekranı, izleyici (salt okunur) görünüm, bağlantı yok durumu, oturum
 - [x] Supabase depoları (mevcut depo arayüzleriyle), oturum açma, fotoğraf yükleme
 - [x] Yerelden buluta taşıma (uygulama içi "Buluta taşı", önce ZIP yedeği)
+- [x] İki adımlı doğrulama (yazma RLS'de `aal2`'ye bağlı), değiştirilemez geçmiş, güvenli oturum saklama
+- [x] Fotoğraflı şifreli yedek (H) ve gerçek geri yükleme denemesi
 - [ ] Yerel veritabanının kaldırılması (Furkan taşımayı doğrulayınca, J)
 - [ ] Testler, tester turu (RLS ve yetki ağırlıklı)
 

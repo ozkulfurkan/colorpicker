@@ -78,7 +78,8 @@ create table public.gecmis (
   recete_id uuid,
   islem text not null
     constraint gecmis_islem_gecerli check (islem in ('ekleme', 'degisiklik', 'silme')),
-  -- Yalnız değişen alanlar (eklemede yeni, silmede eski değerlerin tamamı).
+  -- Reçete ve pigmentte yalnız değişen alanlar, kalemde satırın tamamı
+  -- (eklemede yalnız yeni, silmede yalnız eski değerler).
   eski jsonb,
   yeni jsonb
 );
@@ -143,13 +144,11 @@ begin
     if v_eski_fark is null then
       return null;  -- yalnız zaman ya da sıra değişti
     end if;
-    if tg_table_name = 'recete_kalem' then
-      -- Hangi pigmentin kalemi olduğu her zaman okunabilsin.
-      v_eski_fark := v_eski_fark || jsonb_build_object('pigment_kod', v_eski -> 'pigment_kod');
-      v_yeni_fark := v_yeni_fark || jsonb_build_object('pigment_kod', v_yeni -> 'pigment_kod');
+    -- Kalemde satırın tamamı kalır: miktar birimsiz ve pigmentsiz okunamaz.
+    if tg_table_name <> 'recete_kalem' then
+      v_eski := v_eski_fark;
+      v_yeni := v_yeni_fark;
     end if;
-    v_eski := v_eski_fark;
-    v_yeni := v_yeni_fark;
   end if;
 
   insert into public.gecmis

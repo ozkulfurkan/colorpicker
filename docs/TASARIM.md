@@ -3656,7 +3656,29 @@ Bağlantı, kaydetme, çakışma, fotoğraf ve taşıma metinleri: 15.4–15.6'd
 
 - Uygulama içinden kullanıcı ekleme, rol değiştirme, parola sıfırlama (Supabase panelinden yapılır).
 - Çevrimdışı önbellek, eşitleme, değişikliklerin canlı (realtime) yansıması, çakışma birleştirme ekranı.
-- Kim neyi ne zaman değiştirdi geçmişi.
+- Kim neyi ne zaman değiştirdi geçmişi → bölüm 16.3'te yapıldı.
+
+## 16. İki adımlı doğrulama ve geçmiş (K8)
+
+Giriş ekranıyla (15.1) aynı yerleşim: AppBar ve alt menü yok, 400 px sütun, başlık `headlineSmall`, en altta `TextButton` "Çıkış yap".
+Uygulama ağacı kod doğrulanana kadar kurulmaz. İzleyici bu ekranları görmez.
+
+### 16.1 Doğrulama kodu (yöneticinin her yeni girişinde)
+
+Başlık "Doğrulama kodu" → açıklama → tek alan "6 haneli kod" (sayı klavyesi, `titleLarge`, `oneTimeCode`) → `FilledButton` "Doğrula".
+Altıncı hanede kendiliğinden doğrular. Yanlış kodda alan boşalır, odak alanda kalır, hata alanın altında. Altında `bodySmall`: telefona ulaşılamıyorsa ne yapılacağı.
+
+### 16.2 Kurulum (bir kez)
+
+Başlık "İki adımlı doğrulamayı kurun" → tek cümle neden → "1. Doğrulama uygulamasına ekleyin": web'de 200 px karekod (her temada beyaz zemin),
+telefonda "Doğrulama uygulamasını aç" düğmesi; ikisinde de seçilebilir **Anahtar** (dörtlü gruplar) + "Kopyala" ve
+"parola yöneticinize de kaydedin" notu → "2. Uygulamadaki kodu yazın": 16.1'deki alan ve düğme.
+
+### 16.3 Geçmiş
+
+Reçete detayında Bilgiler'in altında satır: `history` "Geçmiş" / "Kim, ne zaman, neyi değiştirdi" `chevron_right` (≥ 56). Ekran: kaydetme başına bir
+olay, yeni → eski; `bodySmall` "07.12.2026 14:05 · e-posta", altında `bodyLarge` satırlar: "P001: 350 g → 400 g", "P002 eklendi: 1,2 kg",
+"Renk adı: Eski → Yeni". Yalnız okunur; izleyici de görür. Boş: "Geçmiş yok".
 
 ## Yapılacak (grafiker)
 
