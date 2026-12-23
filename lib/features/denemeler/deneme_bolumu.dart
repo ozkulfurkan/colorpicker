@@ -185,8 +185,13 @@ class _DenemeBolumuState extends ConsumerState<DenemeBolumu> {
   }
 
   Widget _duzeltDugmesi({required bool ana}) {
-    void git() => TekGezinme.push<Object?>(
-        context, widget.konum.duzeltme(widget.detay.recete.id));
+    void git() {
+      // "Ölçüm kaydedildi" çubuğu sonraki ekranın kaydet düğmesini örtmesin.
+      ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+      TekGezinme.push<Object?>(
+          context, widget.konum.duzeltme(widget.detay.recete.id));
+    }
+
     const metin = Text(Metinler.denemeyiDuzelt);
     return ana
         ? FilledButton(onPressed: git, child: metin)

@@ -45,3 +45,8 @@ AuthKey_*
 
 # Duman testi araç bağımlılıkları (npm ci --prefix tool)
 tool/node_modules/
+
+# Android imza anahtarı (docs/ANDROID.md 3)
+*.jks
+*.keystore
+key.properties

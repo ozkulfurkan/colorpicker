@@ -410,6 +410,17 @@ jobs:
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
       - name: iOS derlemesi (imzasız)
         run: flutter build ios --release --no-codesign
+      # K11: bütün akış, güvenli oturum ve geçici dosyalar küçük iPhone'da.
+      - name: Akış testi (iPhone SE simülatörü)
+        run: |
+          kimlik="$(xcrun simctl list devices available | grep 'iPhone SE' | grep -oE '[0-9A-F-]{36}' | head -1)"
+          if [ -z "$kimlik" ]; then
+            calisma="$(xcrun simctl list runtimes available | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+' | tail -1)"
+            kimlik="$(xcrun simctl create 'iPhone SE' com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$calisma")"
+          fi
+          xcrun simctl boot "$kimlik"
+          xcrun simctl bootstatus "$kimlik"
+          flutter test integration_test -d "$kimlik"
 
   # TestFlight yüklemesi (K7). Önce ucuz ubuntu işinde Apple anahtarları
   # denetlenir; yoksa macOS makinesi hiç açılmaz. Sertifika/profil depoda

@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:renk_recetesi/app.dart';
 import 'package:renk_recetesi/core/bulut/bulut_ayarlari.dart';
 import 'package:renk_recetesi/core/bulut/bulut_baslatma.dart';
+import 'package:renk_recetesi/core/dosya/gecici_kopya.dart';
 import 'package:renk_recetesi/core/veri/yeniden_deneme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await onbellegiBosalt();
   var ayarlar = BulutAyarlari.ortamdan;
   if (ayarlar.tamam) {
     try {
