@@ -21,6 +21,7 @@
 
 ## Furkan'dan beklenenler
 
+- [ ] **ÖNCE BU – Supabase projesini uyandırın:** 2026-12-23'te K8–K11 `main`'e birleşti (PR #23), testler yeşil ama göç işi veritabanına bağlanamadı ("tenant not found"). Büyük olasılıkla ücretsiz plan projeyi 7 gün kullanılmadığı için duraklattı. supabase.com/dashboard → proje → **Restore project**. Sonra GitHub → Actions → CI → son `main` çalışması → **Re-run failed jobs** (göç, ardından web yayını). O zamana kadar web'de eski sürüm durur, veri değişmedi.
 - [ ] **Supabase (K8):** 1–5 tamam (proje Frankfurt, kayıt kapalı, `supabase` ortamı + `SUPABASE_DB_URL`, `YEDEK_PAROLASI`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`); şema kuruldu (2026-12-07). Furkan kendi kullanıcısını açtı ve yönetici yaptı (adım 6–7, 2026-12-07). Bekleyen: çalışan hesapları (adım 8, istediği zaman) ve yeni sürüm gelince "Buluta taşı" (adım 9). Veritabanı parolası yalnız harf/rakam olmalı (KARARLAR olay satırı).
 - [ ] **Depoyu özel yapın** (yukarıdaki uyarı).
 - [ ] **Fotoğraf yedeği için yedek hesabı:** Supabase → Authentication → Users → Add user: ayrı bir e-posta (ör. kendi adresinize `+yedek` ekleyin), uzun parola, "Auto Confirm User" işaretli (izleyici olur). GitHub → Settings → Environments → `supabase` → gizli ekleyin: `YEDEK_HESABI_EPOSTA`, `YEDEK_HESABI_PAROLA`. Eklenene kadar yalnız veritabanı yedeklenir.
