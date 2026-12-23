@@ -1,6 +1,8 @@
 // Deneme farkı, aylık oran, kod önerisi ve modele alma kararı. Bütün
 // veriler uydurmadır.
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:renk_recetesi/core/renk/renk.dart';
@@ -90,6 +92,12 @@ void main() {
       expect(f(const Lab(54, 3, 10)).yon, 'açık, çok yeşil');
       expect(f(const Lab(50, 13, 9)).yon, 'kırmızı, biraz mavi');
       expect(f(const Lab(50.2, 10, 10)).yon, 'belirgin fark yok');
+      // Belirgin sarı istenince: mavi değil, daha az sarı; tutunca "çok" yok.
+      final sari = DenemeFarki(const Lab(80, 0, 85), const Lab(80, 0, 78));
+      expect(sari.tuttu, isTrue);
+      expect(sari.yon, 'biraz daha az sarı');
+      expect(DenemeFarki(const Lab(50, -30, 0), const Lab(50, -20, 0)).yon,
+          'çok daha az yeşil');
     });
 
     test('ölçüm yoksa ya da koşul farklıysa hesaplanmaz', () {
@@ -213,6 +221,77 @@ void main() {
       expect(tekrar.bekletilen, hasLength(6));
       expect(tekrar.model.numuneler, hasLength(40));
       expect(tekrar.yeniKayit, isNull);
+    });
+
+    test('iyi ve kötü birlikte gelince yalnız kötüler bekletilir', () async {
+      final yeni = [
+        for (var i = 0; i < 5; i++)
+          _zamanli(_d.recete('iyi$i', {0: 1.5 + i * 0.3, 2: 0.3}), yeniZaman),
+      ];
+      final s = await sec([...iyiler, ...yeni, ...kotu], kayit);
+      expect(s.bekletilen.map((r) => r.recete.id).toSet(),
+          {for (final r in kotu) r.recete.id});
+      expect(s.model.numuneler, hasLength(45));
+    });
+
+    test('kötüler modelden çıkarılınca kalan bekletilenler yeniden denenir',
+        () async {
+      final iyi = _zamanli(_d.recete('iyi', {0: 2, 2: 0.3}), yeniZaman);
+      final k = ModelKaydi(bilinen: yeniZaman, bekletilen: {
+        iyi.gecerliOlcum!.id,
+        for (final r in kotu) r.gecerliOlcum!.id,
+      });
+      final s = await sec([
+        ...iyiler,
+        iyi,
+        for (final r in kotu) _zamanli(r, yeniZaman, dahil: false),
+      ], k);
+      expect(s.bekletilen, isEmpty);
+      expect(s.model.numuneler, hasLength(41));
+      expect(s.yeniKayit!.bekletilen, isEmpty);
+    });
+
+    test('gramı sonradan değişen reçete yeniden sınanır', () async {
+      final s = await sec([
+        ...iyiler,
+        for (var i = 0; i < 6; i++)
+          _zamanli(
+            _d.recete('degisen$i', {0: 1.0 + i, 2: 0.2 + i * 0.1},
+                olculen: _d.bas({1: 0.2, 4: 0.1 * (i + 1)}),
+                degisme: yeniZaman),
+            eskiZaman,
+          ),
+      ], kayit);
+      expect(s.bekletilen, hasLength(6));
+      expect(s.model.numuneler, hasLength(40));
+    });
+
+    test('çok sayıda uyumsuz ölçüm modeli ele geçiremez', () async {
+      final cok = [
+        for (var i = 0; i < 55; i++)
+          _zamanli(
+            _d.recete('cok$i', {0: 1.0 + i * 0.1, 2: 0.2 + i * 0.02},
+                olculen: _d.bas({1: 0.2, 4: 0.02 * (i + 1)})),
+            yeniZaman,
+          ),
+      ];
+      final s = await sec([...iyiler, ...cok], kayit);
+      expect(s.model.eksik, isNull);
+      expect(s.model.dogrulama!.ortanca, lessThan(1));
+      expect(s.bekletilen.length, greaterThan(45));
+    });
+
+    test('kayıt 4096 bayta sığar, kimlikler geri okununca tanınır', () {
+      final k = ModelKaydi(bilinen: yeniZaman, bekletilen: {
+        for (var i = 0; i < ModelKaydi.bekletilenEnCok; i++)
+          '70000000-0000-4000-8000-${'$i'.padLeft(12, '0')}',
+      });
+      expect(jsonEncode(k.json).length, lessThan(4000));
+      expect(
+        ModelKaydi.jsondan(k.json)!
+            .bekletiliyor('70000000-0000-4000-8000-000000000007'),
+        isTrue,
+      );
     });
 
     test('"modele katma" denilen ölçüm hiç sayılmaz', () async {

@@ -20,15 +20,24 @@ final class DenemeFarki {
   final Lab sonuc;
 
   double get deltaE => deltaE2000(istenen, sonuc);
-  bool get tuttu => deltaE <= FormulasyonAyarlari.hedefDeltaE;
 
-  /// "biraz koyu, biraz sarı": sonuç istenene göre nasıl?
+  /// Ekranda yazan bir ondalıklı değerle: "ΔE 2,0" tutmuş sayılır.
+  bool get tuttu =>
+      (deltaE * 10).round() <= FormulasyonAyarlari.hedefDeltaE * 10;
+
+  /// "biraz koyu, biraz sarı": sonuç istenene göre nasıl? İstenen renk zaten
+  /// belirgin sarıysa ve sonuç daha az sarıysa "mavi" değil "daha az sarı".
   String get yon {
-    String? sozcuk(double d, String arti, String eksi) {
+    const belirgin = 15.0;
+    String? sozcuk(double d, String arti, String eksi,
+        {double istenen = 0, String? azArti, String? azEksi}) {
       final b = d.abs();
       if (b < 0.5) return null;
-      final ad = d > 0 ? arti : eksi;
-      return b < 2.5
+      final ad = d > 0
+          ? (istenen < -belirgin && d < -istenen ? azEksi! : arti)
+          : (istenen > belirgin && -d < istenen ? azArti! : eksi);
+      // Tutan renkte "çok" demek yanıltır.
+      return b < 2.5 || tuttu
           ? Metinler.yonBiraz(ad)
           : b < 6
               ? ad
@@ -37,8 +46,14 @@ final class DenemeFarki {
 
     final parcalar = [
       sozcuk(sonuc.l - istenen.l, Metinler.yonAcik, Metinler.yonKoyu),
-      sozcuk(sonuc.a - istenen.a, Metinler.yonKirmizi, Metinler.yonYesil),
-      sozcuk(sonuc.b - istenen.b, Metinler.yonSari, Metinler.yonMavi),
+      sozcuk(sonuc.a - istenen.a, Metinler.yonKirmizi, Metinler.yonYesil,
+          istenen: istenen.a,
+          azArti: Metinler.yonAzKirmizi,
+          azEksi: Metinler.yonAzYesil),
+      sozcuk(sonuc.b - istenen.b, Metinler.yonSari, Metinler.yonMavi,
+          istenen: istenen.b,
+          azArti: Metinler.yonAzSari,
+          azEksi: Metinler.yonAzMavi),
     ].nonNulls;
     return parcalar.isEmpty ? Metinler.yonYok : parcalar.join(', ');
   }

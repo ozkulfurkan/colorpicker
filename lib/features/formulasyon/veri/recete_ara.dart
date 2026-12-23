@@ -241,8 +241,26 @@ class _Arama {
   /// Denemede ölçülen gerçek sapma (duzeltme.dart); varsa hep bu kullanılır.
   Float64List? _sabitSapma;
 
-  Float64List? _sapma(List<int> p, List<double> phr) =>
-      _sabitSapma ?? model.duzeltme(modelLab, p, phr);
+  /// Verilirse denemenin sapması, bileşim ona benzediği ölçüde kullanılır:
+  /// başka pigmentlerle basılan renk aynı sapmayı göstermez.
+  (List<int>, List<double>)? _denemeBilesimi;
+
+  double? _denemeyeBenzerlik(List<int> p, List<double> phr) {
+    final d = _denemeBilesimi;
+    return d == null ? null : model.ortakPigment(p, phr, d.$1, d.$2);
+  }
+
+  Float64List? _sapma(List<int> p, List<double> phr) {
+    final sabit = _sabitSapma;
+    if (sabit == null) return model.duzeltme(modelLab, p, phr);
+    final w = _denemeyeBenzerlik(p, phr);
+    if (w == null) return sabit;
+    final genel = model.duzeltme(modelLab, p, phr);
+    return Float64List.fromList([
+      for (var k = 0; k < sabit.length; k++)
+        w * sabit[k] + (1 - w) * (genel?[k] ?? 0),
+    ]);
+  }
 
   Lab _lab(List<double> r) => km.duzen.lab(r, isik: isik, gozlemci: gozlemci);
 
@@ -686,6 +704,7 @@ class _Arama {
         return d != 0 ? d : x.detay.recete.id.compareTo(y.detay.recete.id);
       });
     final hata = model.beklenenHata(modelLab)!;
+    final benzer = _denemeyeBenzerlik(p, phr);
     final destek = model.destek(p, phr);
     final uzaklik = 1 - destek;
     final carpan = km.duzen.spektral
@@ -693,7 +712,7 @@ class _Arama {
         : _Ayar.tabanLab + _Ayar.uzaklikLab * uzaklik * uzaklik;
     // Modelin bilmediği bölge: yanıltmaktansa öneri verilmez. Denemeden
     // düzeltirken o bölgede bir ölçüm vardır.
-    if (_sabitSapma == null &&
+    if ((_sabitSapma == null || (benzer ?? 1) < 0.5) &&
         hata.ortanca * carpan > FormulasyonAyarlari.ortancaEnCok) {
       return null;
     }

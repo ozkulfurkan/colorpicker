@@ -117,7 +117,8 @@ Future<DuzeltmeSonucu> denemeyiDuzelt({
           .clamp(-3.0, 3.0),
   ]);
   arama._duzeltme = arama._sabitSapma;
-  return arama._duzelt(p, phr, sarjKg);
+  return arama._duzelt(
+      p, phr, sarjKg, deltaE2000(arama.hedefLab, arama._lab(kanal)));
 }
 
 extension _Duzeltme on _Arama {
@@ -125,7 +126,7 @@ extension _Duzeltme on _Arama {
       model.pigmentler[i].stokta && !model.pigmentler[i].arsivlendi;
 
   Future<DuzeltmeSonucu> _duzelt(
-      List<int> p, List<double> phr, double sarjKg) async {
+      List<int> p, List<double> phr, double sarjKg, double fark) async {
     final nefes = Nefes();
     final ekler = [
       for (var i = 0; i < model.pigmentler.length; i++)
@@ -239,22 +240,57 @@ extension _Duzeltme on _Arama {
         for (final e in ekler)
           [...stoktakiler, (e, model.kullanim[e].enAz)]..removeAt(i),
     ];
-    final yeniler = <_Cozum>[];
+    final yeniler = <String, _Cozum>{};
+    void ekle(_Cozum? c) {
+      if (c != null) yeniler[c.anahtar] = c;
+    }
+
+    _denemeBilesimi = (p, phr);
     for (final k in kumeler) {
       if (k.isEmpty) continue;
-      final c = _incelt(_Cozum(
+      _duzeltme = _sabitSapma;
+      ekle(_incelt(_Cozum(
         [for (final (e, _) in k) e],
         [for (final (e, c) in k) math.min(c, _ust(e))],
         0,
-      ));
-      if (c != null) yeniler.add(c);
+      )));
       await nefes.al();
     }
-    return DuzeltmeSonucu(
-      ekleme: ekleme,
-      yeniSarj:
-          yeniler.isEmpty ? null : _secenek(_sirala(yeniler).first, sarjKg),
-    );
+    // Denemenin bir pigmenti artık kullanılamıyorsa bambaşka birleşimler de
+    // gerekebilir.
+    if (stoktakiler.length < p.length) {
+      for (final c in await _tara([
+        for (var i = 0; i < model.pigmentler.length; i++)
+          if (_stokta(i) &&
+              model.kullanim[i].sayi >= FormulasyonAyarlari.pigmentEnAz)
+            i,
+      ], nefes)) {
+        _duzeltme = _sapma(c.pigmentler, c.phr);
+        ekle(_incelt(c));
+        await nefes.al();
+      }
+    }
+    final ilkler = _sirala(yeniler.values).take(10).toList();
+    yeniler.clear();
+    for (final c in ilkler) {
+      var son = c;
+      for (var tur = 0; tur < 3; tur++) {
+        _duzeltme = _sapma(son.pigmentler, son.phr);
+        son = _incelt(son) ?? son;
+        await nefes.al();
+      }
+      ekle(son);
+    }
+    final yeni = _sirala(yeniler.values)
+        .map((c) => _secenek(c, sarjKg))
+        .nonNulls
+        .firstOrNull;
+    // Denemenin kendisinden iyi olmayan reçete önerilmez.
+    final ise = yeni != null &&
+        yeni.tahminiDeltaE <= FormulasyonAyarlari.ortancaEnCok &&
+        (yeni.tahminiDeltaE <= FormulasyonAyarlari.hedefDeltaE ||
+            yeni.tahminiDeltaE < fark);
+    return DuzeltmeSonucu(ekleme: ekleme, yeniSarj: ise ? yeni : null);
   }
 
   SarjEkleme? _ekleme(

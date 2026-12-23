@@ -221,6 +221,24 @@ final class BazModeli {
     return enCok;
   }
 
+  /// İki bileşimin ne kadarı ortak pigmentlerden oluşuyor (0–1)? Miktarların
+  /// değişmesi değil, pigmentin değişmesi düşürür.
+  double ortakPigment(
+      List<int> p1, List<double> c1, List<int> p2, List<double> c2) {
+    var ortak = 0.0, tumu = 0.0;
+    void ekle(List<int> p, List<double> c, List<int> oteki) {
+      for (final (i, e) in p.indexed) {
+        final x = c[i] / _olcekler[e];
+        tumu += x;
+        if (oteki.contains(e)) ortak += x;
+      }
+    }
+
+    ekle(p1, c1, p2);
+    ekle(p2, c2, p1);
+    return tumu == 0 ? 0 : ortak / tumu;
+  }
+
   /// Yakın reçetelerdeki model sapmasından ln(K/S) düzeltmesi; kapalıysa
   /// `null`.
   Float64List? duzeltme(Lab lab, List<int> pigment, List<double> phr) =>

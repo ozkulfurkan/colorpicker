@@ -58,7 +58,11 @@ Future<(HazirFotograf, FotografPikselleri)?> fotografSecVeHazirla(
     return null;
   }
   // İptal hata değildir: mesaj yok.
-  if (dosya == null || !ekran.mounted) return null;
+  if (dosya == null) return null;
+  if (!ekran.mounted) {
+    await geciciKopyayiSil(dosya.path);
+    return null;
+  }
 
   hazirlaniyor(true);
   String? hata;

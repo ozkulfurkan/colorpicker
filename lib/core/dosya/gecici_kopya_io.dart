@@ -23,22 +23,31 @@ Future<void> geciciKopyayiSil(String yol) async {
   }
 }
 
-/// Android: açılışta önbelleği boşaltır. Kamera açıkken kapatılan
+/// Açılışta, yarım kalmış paylaşımların yedek kopyaları silinir; Android'de
+/// ayrıca önbellek boşaltılır. Kamera açıkken kapatılan
 /// uygulamanın fotoğrafı ve `share_plus`'ın paylaşım sonrası bıraktığı yedek
 /// ya da reçete kopyası burada kalabilir.
 Future<void> onbellegiBosalt() async {
-  if (!Platform.isAndroid) return;
   try {
+    await klasoruBosalt(Directory.systemTemp,
+        yalniz: (ad) => ad.startsWith('paylasim'));
+    if (!Platform.isAndroid) return;
     await klasoruBosalt(await getTemporaryDirectory());
   } on Exception {
     // Açılışı engellemez.
   }
 }
 
-/// [klasor]'ün içindekileri siler, klasörün kendisi kalır.
-Future<void> klasoruBosalt(Directory klasor) async {
+/// [klasor]'ün içindekileri ([yalniz] verilirse adı uyanları) siler,
+/// klasörün kendisi kalır.
+Future<void> klasoruBosalt(
+  Directory klasor, {
+  bool Function(String ad)? yalniz,
+}) async {
   if (!await klasor.exists()) return;
   await for (final oge in klasor.list(followLinks: false)) {
+    final ad = oge.path.split(Platform.pathSeparator).last;
+    if (yalniz != null && !yalniz(ad)) continue;
     try {
       await oge.delete(recursive: true);
     } on FileSystemException {

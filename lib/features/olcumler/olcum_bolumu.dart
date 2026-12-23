@@ -256,12 +256,14 @@ class _OlcumSatiri extends ConsumerWidget {
                   value: _Eylem.gecerliYap,
                   child: Text(Metinler.gecerliYap),
                 ),
-              PopupMenuItem(
-                value: _Eylem.modeleKat,
-                child: Text(o.modeleDahil
-                    ? Metinler.modeleKatma
-                    : Metinler.modeleKat),
-              ),
+              // Model yalnız geçerli ölçümü kullanır.
+              if (o.gecerli)
+                PopupMenuItem(
+                  value: _Eylem.modeleKat,
+                  child: Text(o.modeleDahil
+                      ? Metinler.modeleKatma
+                      : Metinler.modeleKat),
+                ),
               const PopupMenuItem(
                 value: _Eylem.arsivle,
                 child: Text(Metinler.olcumArsivle),

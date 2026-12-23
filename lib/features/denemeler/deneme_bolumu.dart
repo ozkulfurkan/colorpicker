@@ -79,8 +79,12 @@ class _DenemeBolumuState extends ConsumerState<DenemeBolumu> {
       ...?ref.watch(etkinRecetelerProvider).value,
       ...?ref.watch(arsivRecetelerProvider).value,
     ], hedef.id);
-    final son = denemeler.isEmpty || denemeler.last.recete.id == recete.id;
-    final yonetici = ref.watch(yoneticiMiProvider) && !recete.arsivlendi;
+    // Arşivlenen deneme döngüyü kilitlemesin.
+    final etkinler = denemeler.where((d) => !d.recete.arsivlendi);
+    final son = etkinler.isEmpty || etkinler.last.recete.id == recete.id;
+    final yetkili = ref.watch(yoneticiMiProvider);
+    final yonetici = yetkili && !recete.arsivlendi;
+    final onaylanir = fark != null && recete.durum != ReceteDurumu.onayli;
     // Modelin kararı yalnız ölçülmüş denemede sorulur (hesap ister).
     final bekletildi = detay.gecerliOlcum != null &&
         (ref
@@ -125,7 +129,9 @@ class _DenemeBolumuState extends ConsumerState<DenemeBolumu> {
         if (fark == null)
           Text(
             detay.gecerliOlcum == null
-                ? Metinler.denemeOlcumBekliyor
+                ? (yetkili
+                    ? Metinler.denemeOlcumBekliyor
+                    : Metinler.denemeOlculmedi)
                 : Metinler.denemeKosulFarkli,
             style: tema.textTheme.bodyLarge,
           )
@@ -151,20 +157,20 @@ class _DenemeBolumuState extends ConsumerState<DenemeBolumu> {
             govde: Metinler.olcumBekletildi,
           ),
         ],
-        if (yonetici && son) ...[
+        // Tutan her deneme onaylanabilir; yalnız sonuncusu düzeltilir.
+        if (yonetici && fark != null && (son || fark.tuttu && onaylanir)) ...[
           const SizedBox(height: Bosluk.b3),
           Wrap(
             spacing: Bosluk.b2,
             runSpacing: Bosluk.b2,
             children: [
               // Tutmayan denemede asıl iş düzeltmek, tutanda onaylamaktır.
-              if (fark != null && fark.tuttu) ...[
-                if (recete.durum != ReceteDurumu.onayli) _onayDugmesi(fark),
-                _duzeltDugmesi(ana: false),
+              if (fark.tuttu) ...[
+                if (onaylanir) _onayDugmesi(fark),
+                if (son) _duzeltDugmesi(ana: false),
               ] else ...[
-                if (fark != null) _duzeltDugmesi(ana: true),
-                if (fark != null && recete.durum != ReceteDurumu.onayli)
-                  _onayDugmesi(fark),
+                _duzeltDugmesi(ana: true),
+                if (onaylanir) _onayDugmesi(fark),
               ],
             ],
           ),
@@ -198,10 +204,10 @@ class _DenemeBolumuState extends ConsumerState<DenemeBolumu> {
         : OutlinedButton(onPressed: git, child: metin);
   }
 
-  Widget _onayDugmesi(DenemeFarki? fark) {
+  Widget _onayDugmesi(DenemeFarki fark) {
     final bas = _isleniyor ? null : () => _onayla(fark);
     const metin = Text(Metinler.onayla);
-    return fark != null && fark.tuttu
+    return fark.tuttu
         ? FilledButton(onPressed: bas, child: metin)
         : OutlinedButton(onPressed: bas, child: metin);
   }
@@ -239,6 +245,7 @@ class _DenemeSatiri extends StatelessWidget {
               ? Metinler.olculmedi
               : Metinler.sonucFarki(deltaESayisi(fark.deltaE), fark.yon),
           if (r.durum == ReceteDurumu.onayli) Metinler.receteDurumuAdi(r.durum),
+          if (r.arsivlendi) Metinler.denemeArsivde,
         ].join(' · '),
         style: ikincil,
       ),

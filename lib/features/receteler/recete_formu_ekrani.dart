@@ -1304,7 +1304,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
                         if (widget.deneme != null) ...[
                           ArsivBilgiKutusu(
                             [
-                              Metinler.denemeFormBilgi,
+                              widget.deneme!.bilgi ?? Metinler.denemeFormBilgi,
                               if (_kopyalanmayan.isNotEmpty)
                                 Metinler.eklenmeyen(_kopyalanmayan),
                             ].join(' '),

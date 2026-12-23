@@ -131,7 +131,7 @@ void main() {
       await kayitlar.yaz(tpr.id, kayit);
       final okunan = (await kayitlar.izle(tpr.id).first)!;
       expect(okunan.bilinen, kayit.bilinen);
-      expect(okunan.bekletilen, kayit.bekletilen);
+      expect(okunan.bekletiliyor(son.gecerliOlcum!.id), isTrue);
     });
 
     test('ekle: başlık, kalemler (sıra), partili miktar gidiş-dönüş',

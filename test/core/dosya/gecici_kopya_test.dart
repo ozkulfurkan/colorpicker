@@ -37,6 +37,8 @@ void main() {
     addTearDown(() => k.delete(recursive: true));
     await File('${k.path}/share_plus/yedek.zip').create(recursive: true);
     await File('${k.path}/a.jpg').writeAsString('x');
+    await klasoruBosalt(k, yalniz: (ad) => ad.startsWith('share'));
+    expect(k.listSync(), hasLength(1));
     await klasoruBosalt(k);
     expect(k.listSync(), isEmpty);
   });

@@ -32,11 +32,28 @@ final class ModelKaydi {
 
   Map<String, Object?> get json => {
         'bilinen': bilinen.toIso8601String(),
-        'disarida': bekletilen.toList()..sort(),
+        'disarida': [for (final id in bekletilen) _kisa(id)]..sort(),
       };
 
-  /// `ayar.deger` en çok 4096 bayttır.
-  static const int bekletilenEnCok = 50;
+  bool bekletiliyor(String olcumId) =>
+      bekletilen.contains(olcumId) || bekletilen.contains(_kisa(olcumId));
+
+  /// `ayar.deger` en çok 4096 bayt: UUID'nin rastgele son 12 hanesi saklanır.
+  static String _kisa(String id) =>
+      id.length <= 12 ? id : id.substring(id.length - 12);
+
+  static const int bekletilenEnCok = 240;
+
+  /// Reçetenin modeli etkileyen son değişikliği: ölçüm, gramlar ya da
+  /// arşivden çıkarma.
+  static DateTime degisme(ReceteDetayi r) {
+    final o = r.gecerliOlcum!.guncellemeZamani.toUtc();
+    final k = r.recete.guncellemeZamani.toUtc();
+    return o.isAfter(k) ? o : k;
+  }
+
+  static DateTime sonDegisme(Iterable<ReceteDetayi> receteler) =>
+      receteler.map(degisme).reduce((x, y) => x.isAfter(y) ? x : y);
 }
 
 /// Model kayıtlarına erişim; yalnız yönetici yazabilir.
@@ -63,7 +80,7 @@ final class ModelSecimi {
 
 /// Yeni ölçümlerle modeli yeniden kurar. Daha önce modelde olan reçetelerin
 /// doğrulaması yeni ölçümlerle belirgin kötüleşiyorsa eski model kalır ve
-/// yeni ölçümler bekletilir; sonraki ölçümlerle birlikte yeniden denenir.
+/// uyumsuz ölçümler bekletilir; sonraki ölçümlerle birlikte yeniden denenir.
 Future<ModelSecimi> modelSec({
   required Iterable<ReceteDetayi> receteler,
   required OlcumKosullari kosullar,
@@ -75,9 +92,7 @@ Future<ModelSecimi> modelSec({
       if (r.gecerliOlcum?.modeleDahil ?? false) r,
   ];
   if (hepsi.isEmpty) return ModelSecimi(model: await kur(hepsi));
-  final sonZaman = hepsi
-      .map((r) => r.gecerliOlcum!.guncellemeZamani.toUtc())
-      .reduce((x, y) => x.isAfter(y) ? x : y);
+  final sonZaman = ModelKaydi.sonDegisme(hepsi);
   ModelSecimi kabul(BazModeli model,
           [List<ReceteDetayi> disarida = const []]) =>
       ModelSecimi(
@@ -94,14 +109,16 @@ Future<ModelSecimi> modelSec({
   final yeni = <ReceteDetayi>[];
   for (final r in hepsi) {
     final o = r.gecerliOlcum!;
-    (o.guncellemeZamani.isAfter(kayit.bilinen)
+    (ModelKaydi.degisme(r).isAfter(kayit.bilinen)
             ? yeni
-            : kayit.bekletilen.contains(o.id)
+            : kayit.bekletiliyor(o.id)
                 ? bekleyen
                 : eski)
         .add(r);
   }
-  if (yeni.isEmpty) {
+  // Bekletilenlerden biri düzeltildi, arşivlendi ya da modelden çıkarıldıysa
+  // kalanlar yeniden denenir.
+  if (yeni.isEmpty && bekleyen.length == kayit.bekletilen.length) {
     return ModelSecimi(model: await kur(eski), bekletilen: bekleyen);
   }
   final hepsiyle = await kur(hepsi);
@@ -109,19 +126,40 @@ Future<ModelSecimi> modelSec({
   if (eskisi.eksik != null || !_kotulesti(eskisi, hepsiyle)) {
     return kabul(hepsiyle);
   }
-  if (bekleyen.isNotEmpty) {
-    final yenilerle = await kur([...eski, ...yeni]);
-    if (!_kotulesti(eskisi, yenilerle)) return kabul(yenilerle, bekleyen);
+  // Kötüleştiren ölçümler ayıklanır: en uyumsuzdan başlayarak bekletilir.
+  final hatalar = {
+    for (final n in hepsiyle.numuneler) n.detay.recete.id: n.hata,
+  };
+  double hata(ReceteDetayi r) => hatalar[r.recete.id] ?? double.infinity;
+  final adaylar = [...bekleyen, ...yeni]..sort((x, y) {
+      final d = hata(x).compareTo(hata(y));
+      return d != 0 ? d : x.recete.id.compareTo(y.recete.id);
+    });
+  var model = eskisi;
+  var alinan = 0, sigmayan = adaylar.length;
+  while (sigmayan - alinan > 1) {
+    final orta = (alinan + sigmayan) ~/ 2;
+    final deneme = await kur([...eski, ...adaylar.take(orta)]);
+    if (_kotulesti(eskisi, deneme)) {
+      sigmayan = orta;
+    } else {
+      (alinan, model) = (orta, deneme);
+    }
   }
-  final disarida = [...bekleyen, ...yeni];
-  // Bu kadar çok ölçüm uymuyorsa eskiyen, modelin kendisidir.
-  return disarida.length > ModelKaydi.bekletilenEnCok
+  final disarida = adaylar.sublist(alinan);
+  if (disarida.length <= ModelKaydi.bekletilenEnCok) {
+    return kabul(model, disarida);
+  }
+  // Kayda sığmaz. Yeni model kendi başına iyiyse eskiyen, eski modeldir;
+  // değilse kayıt değişmez ve eski model kullanılır.
+  return hepsiyle.eksik == null
       ? kabul(hepsiyle)
-      : kabul(eskisi, disarida);
+      : ModelSecimi(model: model, bekletilen: disarida);
 }
 
 /// İki modelde de sınanan reçetelerde [yeni]nin hatası belirgin büyük mü?
 bool _kotulesti(BazModeli eski, BazModeli yeni) {
+  if (eski.eksik == null && yeni.eksik != null) return true;
   final hatalar = {
     for (final n in yeni.numuneler) n.detay.recete.id: n.hata,
   };

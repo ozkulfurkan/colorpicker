@@ -51,6 +51,7 @@ final class DenemeFormu {
     required this.gramlar,
     required this.notlar,
     required this.ustYol,
+    this.bilgi,
     this.kod = '',
     this.renkAdi,
     this.renkAilesi,
@@ -65,6 +66,9 @@ final class DenemeFormu {
   /// (pigment kimliği, gram).
   final List<(String, double)> gramlar;
   final String notlar;
+
+  /// Formun üstündeki açıklama; `null`: ilk deneme açıklaması.
+  final String? bilgi;
 
   /// Geri okunun yığın boşken gideceği yol.
   final String ustYol;
@@ -118,7 +122,7 @@ final _modelOnbellegiProvider = Provider<Map<String, Future<BazModeli>>>((ref) {
 });
 
 /// Bir ölçüm değişikliğinde eski ve yeni model birlikte gerekir.
-const int _onbellekEnCok = 6;
+const int _onbellekEnCok = 12;
 
 /// Bazın kullanılan modeli ve bekletilen ölçümler ([modelSec]). Hesap küçük
 /// parçalarla yapılır, arayüz donmaz. Yöneticide karar kaydedilir.

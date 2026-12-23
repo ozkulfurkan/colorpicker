@@ -138,6 +138,9 @@ class _DuzeltmeEkraniState extends ConsumerState<DuzeltmeEkrani> {
             for (final k in secenek.kalemler) (k.pigment.id, _binde(k.gram)),
           ],
           ustYol: widget.konum.duzeltme(widget.receteId),
+          bilgi: ekleme == null
+              ? Metinler.denemeFormYeniSarj
+              : Metinler.denemeFormEkleme,
           notlar: Metinler.duzeltmeNotu(
             kod: r.kod,
             tarih: '${iki(bugun.day)}.${iki(bugun.month)}.${bugun.year}',
@@ -154,6 +157,13 @@ class _DuzeltmeEkraniState extends ConsumerState<DuzeltmeEkrani> {
         ));
     TekGezinme.push<Object?>(context, Yollar.yeniDeneme);
   }
+
+  /// Şarjda bulunan ama artık arşivde olan pigmentler: form bunları kabul
+  /// etmez, onlarsız kayıt da yanlış olur.
+  static List<String> _arsivliler(_Hesap h) => [
+        for (final k in h.deneme.kalemler)
+          if (k.pigment.arsivlendi && k.oranPhr > 0) k.pigment.kod,
+      ];
 
   /// Toplamalarda oluşan kayan nokta artığını siler.
   static double _binde(double x) => (x * 1000).round() / 1000;
@@ -187,6 +197,7 @@ class _DuzeltmeEkraniState extends ConsumerState<DuzeltmeEkrani> {
         (_yeniSarj
             ? h.sonuc.yeniSarj != null
             : h.sonuc.ekleme != null &&
+                _arsivliler(h).isEmpty &&
                 (h.sonuc.ekleme!.ekBazKg > 0 ||
                     h.sonuc.ekleme!.eklenecekler.isNotEmpty));
     return Scaffold(
@@ -214,7 +225,9 @@ class _DuzeltmeEkraniState extends ConsumerState<DuzeltmeEkrani> {
       return [
         Text(
           switch (engel) {
-            DuzeltmeEngeli.eksikBilgi => Metinler.duzeltmeEksikBilgi,
+            DuzeltmeEngeli.eksikBilgi => h.deneme.gecerliOlcum == null
+                ? Metinler.duzeltmeEksikBilgi
+                : Metinler.duzeltmePartiYok,
             DuzeltmeEngeli.kosul => Metinler.kosulUyusmuyor,
             DuzeltmeEngeli.pigment => Metinler.duzeltmePigment,
             DuzeltmeEngeli.modelYetersiz =>
@@ -245,6 +258,13 @@ class _DuzeltmeEkraniState extends ConsumerState<DuzeltmeEkrani> {
         ],
         selected: {_yeniSarj},
         showSelectedIcon: false,
+        // Büyük yazıda iki üç satıra inen metin yuvarlak köşede kesilmesin.
+        style: SegmentedButton.styleFrom(
+          padding: const EdgeInsets.all(Bosluk.b2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Kose.kMd),
+          ),
+        ),
         onSelectionChanged: (v) => setState(() => _yeniSarj = v.single),
       ),
       const SizedBox(height: Bosluk.b4),
@@ -259,6 +279,9 @@ class _DuzeltmeEkraniState extends ConsumerState<DuzeltmeEkrani> {
             const Divider(height: 1),
           ],
         ]
+      else if (_arsivliler(h).isNotEmpty)
+        Text(Metinler.eklemeArsivli(_arsivliler(h).join(', ')),
+            style: tema.textTheme.bodyLarge)
       else if (ekleme == null)
         Text(Metinler.eklemeTutmuyor, style: tema.textTheme.bodyLarge)
       else ...[

@@ -144,6 +144,39 @@ void main() {
         [for (final k in b.yeniSarj!.kalemler) (k.pigment.id, k.gram)]);
   });
 
+  test('pigment stokta yoksa: ya denemeden iyi bir reçete ya da hiç', () async {
+    var verilen = 0;
+    for (final (n, r) in UydurmaDunya(tohum: 21).receteler(20).indexed) {
+      final phr = {for (final k in r.kalemler) _no(k.pigment.id): k.oranPhr};
+      final yok = phr.keys.last;
+      final k = UydurmaDunya(stoksuz: {yok});
+      final kisitli = await BazModeli.kur(
+          receteler: k.receteler(100), kosullar: k.kosullar);
+      final dn = k.recete('deneme', phr,
+          olculen: d.bas(_sapmali(phr)), partiKg: 100);
+      final hedef = d.hedef(phr);
+      final s =
+          await denemeyiDuzelt(model: kisitli, hedef: hedef, deneme: dn);
+      final y = s.yeniSarj;
+      if (y == null) continue;
+      verilen++;
+      final fark = deltaE2000(hedef.lab, dn.gecerliOlcum!.lab);
+      expect(y.kalemler.any((k) => k.pigment.id == 'p$yok'), isFalse);
+      expect(y.tahminiDeltaE, lessThanOrEqualTo(fark > 2 ? fark : 2),
+          reason: '$n');
+      final gercek = deltaE2000(
+          hedef.lab,
+          d
+              .bas(_sapmali(
+                  {for (final k in y.kalemler) _no(k.pigment.id): k.phr}))
+              .lab());
+      // Beklenti dürüst: gerçek fark yazılan %90 sınırını çok aşmaz.
+      expect(gercek, lessThan(y.beklenen.yuzde90 + 3), reason: '$n');
+    }
+    // ignore: avoid_print
+    print('stoksuz pigment: 20 denemenin $verilen tanesinde yeni reçete');
+  });
+
   test('engeller: ölçüm yok, şarj yok, model yetersiz', () async {
     final hedef = d.hedef({0: 2.0});
     final olcumsuz = ReceteDetayi(

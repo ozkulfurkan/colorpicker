@@ -154,17 +154,18 @@ class _ModelDurumuEkraniState extends ConsumerState<ModelDurumuEkrani> {
 
   Future<void> _yineDeKat(String bazId, ModelSecimi s) async {
     final mesajci = ScaffoldMessenger.maybeOf(context);
-    final zamanlar =
-        s.bekletilen.map((r) => r.gecerliOlcum!.guncellemeZamani).followedBy([
-      for (final n in s.model.numuneler) n.detay.gecerliOlcum!.guncellemeZamani,
-    ]);
     try {
       await ref.read(modelKaydiDeposuProvider).yaz(
             bazId,
             ModelKaydi(
-              bilinen: zamanlar.reduce((x, y) => x.isAfter(y) ? x : y),
+              bilinen: ModelKaydi.sonDegisme([
+                ...s.bekletilen,
+                for (final n in s.model.numuneler) n.detay,
+              ]),
             ),
           );
+      if (!mounted) return;
+      bilgiGoster(mesajci, context, Metinler.bekletilenlerKatildi);
     } catch (_) {
       if (!mounted) return;
       bilgiGoster(mesajci, context, Metinler.islemYapilamadi);

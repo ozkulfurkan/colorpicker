@@ -10,6 +10,7 @@ import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/router/yonlendirici.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/features/denemeler/duzeltme_ekrani.dart';
+import 'package:renk_recetesi/features/denemeler/veri/deneme_hesaplari.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
 import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/receteler/recete_formu_ekrani.dart';
@@ -131,7 +132,7 @@ void main() {
     final d1 = await o.ilkDeneme();
     await _ac(t, o, Yollar.receteDetay(d1.recete.id));
     expect(find.text(Metinler.denemeTutmadi), findsOneWidget);
-    expect(find.textContaining('mavi'), findsWidgets);
+    expect(find.textContaining(DenemeFarki.hesapla(d1)!.yon), findsOneWidget);
 
     await _bas(t, Metinler.denemeyiDuzelt);
     expect(find.byType(DuzeltmeEkrani), findsOneWidget);
@@ -208,6 +209,31 @@ void main() {
     await _ac(t, o2, Yollar.receteDetay(d.recete.id));
     expect(find.text(Metinler.onayla), findsNothing);
     expect(find.text(Metinler.denemeOlcumBekliyor), findsOneWidget);
+  });
+
+  testWidgets('son deneme arşivlenince önceki düzeltilebilir', (t) async {
+    final o = _Ortam();
+    final d1 = await o.ilkDeneme();
+    final d2 = await o.ekle('D001-2', _istenen, hedef: o.hedef, partiKg: 100);
+    await _ac(t, o, Yollar.receteDetay(d1.recete.id));
+    expect(find.text(Metinler.denemeyiDuzelt), findsNothing);
+    await o.receteler.arsivle(d2.recete.id);
+    await t.pumpAndSettle();
+    expect(find.text(Metinler.denemeyiDuzelt), findsOneWidget);
+    expect(find.textContaining(Metinler.denemeArsivde), findsOneWidget);
+  });
+
+  testWidgets('şarjda arşivli pigment varsa ekleme kaydedilmez', (t) async {
+    final o = _Ortam();
+    await o.arsiv(60);
+    final d1 = await o.ilkDeneme();
+    await o.pigmentler.arsivle('p4');
+    await _ac(t, o, ReceteKonumu.receteler.duzeltme(d1.recete.id));
+    if (find.text(Metinler.tartilacaklar).evaluate().isNotEmpty) {
+      await _bas(t, Metinler.ayniSarjaEkle);
+    }
+    expect(find.textContaining('arşivdeki pigment var'), findsOneWidget);
+    expect(find.text(Metinler.sonrakiDenemeKaydet(2)), findsNothing);
   });
 
   testWidgets('modele katma: ölçüm menüsünden çıkarılır', (t) async {

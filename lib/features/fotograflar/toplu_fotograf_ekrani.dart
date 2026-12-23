@@ -126,6 +126,20 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
       }
       return;
     }
+    try {
+      await _hepsiniHazirla(dosyalar, receteler);
+    } finally {
+      // Yarıda çıkılsa da geçici kopya kalmaz.
+      for (final d in dosyalar) {
+        await geciciKopyayiSil(d.path);
+      }
+    }
+  }
+
+  Future<void> _hepsiniHazirla(
+    List<XFile> dosyalar,
+    List<ReceteDetayi> receteler,
+  ) async {
     if (dosyalar.isEmpty || !mounted) return;
     const enCok = TopluFotografEkrani.enCokFotograf;
     final alinan = dosyalar.take(enCok).toList();

@@ -38,18 +38,20 @@ class PlatformDosyaSecici implements DosyaSecici {
   Future<List<SecilenDosya>?> sec() async {
     final dosyalar = await openFiles(acceptedTypeGroups: const [_tur]);
     if (dosyalar.isEmpty) return null;
-    final sonuc = [
-      for (final d in dosyalar)
-        // ZIP sınırından büyük dosya belleğe okunmaz (siber sınır).
-        if (await d.length() > AktarimSinirlari.zipBaytEnCok)
-          SecilenDosya(d.name, Uint8List(0), cokBuyuk: true)
-        else
-          SecilenDosya(d.name, await d.readAsBytes()),
-    ];
-    for (final d in dosyalar) {
-      await geciciKopyayiSil(d.path);
+    try {
+      return [
+        for (final d in dosyalar)
+          // ZIP sınırından büyük dosya Dart belleğine okunmaz (siber sınır).
+          if (await d.length() > AktarimSinirlari.zipBaytEnCok)
+            SecilenDosya(d.name, Uint8List(0), cokBuyuk: true)
+          else
+            SecilenDosya(d.name, await d.readAsBytes()),
+      ];
+    } finally {
+      for (final d in dosyalar) {
+        await geciciKopyayiSil(d.path);
+      }
     }
-    return sonuc;
   }
 }
 

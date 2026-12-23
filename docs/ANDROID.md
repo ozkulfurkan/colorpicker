@@ -59,7 +59,7 @@ Play Console'dan yenisi tanımlanabilir; uygulama kaybolmaz.
 2. "Uygulama oluştur": ad Renk Reçetesi, dil Türkçe, uygulama, ücretsiz.
 3. GitHub → Actions → Android → Run workflow → dal `main`, "imzalı" işaretli.
    Bitince `renk-recetesi-android` dosyasını indirin; ZIP içinden
-   `app-release.aab` çıkar (3 gün sonra silinir).
+   `app-release.aab` çıkar (1 gün sonra silinir; depo herkese açıkken indirdikten sonra çalıştırma sayfasından elle de silin).
 4. Play Console → Test → Kapalı test → yeni kanal → yeni sürüm: AAB dosyasını
    yükleyin, Play App Signing'i kabul edin.
 5. Test kullanıcılarının Gmail adreslerini listeye ekleyin ve katılım

@@ -1683,6 +1683,11 @@ abstract final class Metinler {
       'İstenen L*a*b*: $hedef\n'
       'Tahmini fark: ΔE $deltaE\n'
       'Beklenen: çoğunlukla ΔE $ortanca, en çok $enCok';
+  static const String denemeFormEkleme =
+      'Gramlar şarjın toplamıdır: ilk tartım ve eklenen birlikte. Farklı '
+      'tarttıysanız toplamı düzeltin.';
+  static const String denemeFormYeniSarj =
+      'Farklı tarttıysanız gramları düzeltip kaydedin.';
   static const String denemeFormBilgi =
       'Gramları gerçekten tarttığınız gibi düzeltin. Kod, renk adı ve renk '
       'ailesini yazıp kaydedin.';
@@ -1692,6 +1697,10 @@ abstract final class Metinler {
   // Denemeler (TASARIM 19).
   static String yonBiraz(String yon) => 'biraz $yon';
   static String yonCok(String yon) => 'çok $yon';
+  static const String yonAzKirmizi = 'daha az kırmızı';
+  static const String yonAzYesil = 'daha az yeşil';
+  static const String yonAzSari = 'daha az sarı';
+  static const String yonAzMavi = 'daha az mavi';
   static const String yonAcik = 'açık';
   static const String yonKoyu = 'koyu';
   static const String yonKirmizi = 'kırmızı';
@@ -1707,6 +1716,8 @@ abstract final class Metinler {
       '${deltaEEtiketi(deltaE)}, $yon';
   static const String denemeOlcumBekliyor =
       'Numuneyi basıp cihazla ölçün; fark burada görünür.';
+  static const String denemeOlculmedi = 'Henüz ölçülmedi.';
+  static const String denemeArsivde = 'Arşivde';
   static const String denemeKosulFarkli =
       'Sonuç, istenen renkten farklı koşulda ölçülmüş; karşılaştırılamıyor.';
   static const String olculmedi = 'Ölçülmedi';
@@ -1739,7 +1750,14 @@ abstract final class Metinler {
       'Bu denemede ölçülen gerçek sapma hesaba katıldı.';
   static String sonrakiDenemeKaydet(int n) => '$n. deneme olarak kaydet';
   static const String duzeltmeEksikBilgi =
-      'Düzeltmek için denemenin cihaz ölçümü ve parti miktarı (kg) gerekli.';
+      'Düzeltmek için önce denemenin cihaz ölçümünü girin.';
+  static const String duzeltmePartiYok =
+      'Bu denemenin parti miktarı yazılmamış. Reçetede Düzenle’ye basıp kaç '
+      'kg hazırlandığını yazın.';
+  static String eklemeArsivli(String kodlar) =>
+      'Bu şarjda arşivdeki pigment var: $kodlar. Şarja ekleme yapmak için '
+      'önce arşivden çıkarın ya da yeni şarj hazırlayın.';
+  static const String bekletilenlerKatildi = 'Ölçümler modele katıldı.';
   static const String duzeltmePigment =
       'Denemedeki bir pigmenti model henüz tanımıyor. Ölçümünü modele katın '
       'ya da o pigmentten bir numune basıp ölçün.';

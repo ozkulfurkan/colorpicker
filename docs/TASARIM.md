@@ -3757,9 +3757,10 @@ Baz seçici, üç satırlık tablo (ortanca fark, 10 reçetenin 9'unda en çok, 
 ### 19.1 Reçete detayında "Deneme" bölümü
 
 Yalnız hedefi olan reçetede görünür. İstenen ve çıkan renk yan yana, altında
-tek satır sonuç: "ΔE 3,1 · biraz koyu, biraz sarı". Sözcük eşiği: 1'in altı söylenmez,
-3'e kadar "biraz", 6'dan sonra "çok". Son denemede tek ana düğme vardır: tuttuysa
-"Onayla", tutmadıysa "Düzelt" (Onayla ikincil kalır ve sorar). Altında aynı hedefin
+tek satır sonuç: "ΔE 3,1 · biraz koyu, biraz sarı". Sözcük eşiği: 0,5'in altı söylenmez,
+2,5'e kadar "biraz", 6'dan sonra "çok" (tutan denemede hep "biraz"). İstenen renk
+zaten sarıysa "mavi" değil "daha az sarı" yazılır. Arşivlenmemiş son denemede tek ana düğme vardır: tuttuysa
+"Onayla", tutmadıysa "Düzelt" (Onayla ikincil kalır ve sorar). Tutan önceki denemeler de onaylanabilir. Altında aynı hedefin
 bütün denemeleri sırayla listelenir. Ölçüm yoksa düğme yerine ne beklendiği yazar.
 
 ### 19.2 Düzelt

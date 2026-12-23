@@ -1,6 +1,6 @@
 import 'package:file_selector/file_selector.dart'
     show XTypeGroup, openFiles;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -98,7 +98,13 @@ class ImagePickerFotografSecici implements FotografSecici {
 
   @override
   Future<List<XFile>> cokluSec({required bool dosyalardan}) async {
-    if (dosyalardan) return openFiles(acceptedTypeGroups: const [_resimler]);
+    // Android'de `file_selector` bütün seçimi belleğe alır (100 fotoğrafta
+    // çöker). `image_picker` orada sistemin dosya seçicisini açar, dosyaları
+    // akışla kopyalar ve adlarını korur; iki seçenek de onu kullanır.
+    if (dosyalardan && defaultTargetPlatform != TargetPlatform.android ||
+        kIsWeb) {
+      return openFiles(acceptedTypeGroups: const [_resimler]);
+    }
     try {
       return await _secici.pickMultiImage(
         requestFullMetadata: false,

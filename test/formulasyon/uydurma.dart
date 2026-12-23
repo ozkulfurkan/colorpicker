@@ -24,11 +24,15 @@ class UydurmaDunya {
     this.tohum = 7,
     this.yuzey = (k1: 0.04, k2: 0.5),
     this.mod = OlcumModu.sci,
+    this.stoksuz = const {},
   });
 
   final int tohum;
   final YuzeySabitleri yuzey;
   final OlcumModu mod;
+
+  /// Stokta olmayan pigmentlerin sıraları.
+  final Set<int> stoksuz;
 
   late final YuzeyDonusumu _donusum =
       YuzeyDonusumu(yuzey, sci: mod == OlcumModu.sci);
@@ -73,7 +77,7 @@ class UydurmaDunya {
         tip: PigmentTipi.toz,
         tedarikci: null,
         kgFiyati: 100.0 + 50 * i,
-        stokta: true,
+        stokta: !stoksuz.contains(i),
         isiDayanimiC: null,
         notlar: null,
         arsivlendi: false,
@@ -126,6 +130,7 @@ class UydurmaDunya {
     bool egri = true,
     OlcumKosullari? kosul,
     double? partiKg,
+    DateTime? degisme,
   }) {
     final r = olculen ?? bas(phr);
     return ReceteDetayi(
@@ -144,7 +149,7 @@ class UydurmaDunya {
         arsivlendi: false,
         anaFotografId: null,
         olusturmaZamani: _zaman,
-        guncellemeZamani: _zaman,
+        guncellemeZamani: degisme ?? _zaman,
       ),
       bazMalzeme: baz,
       kalemler: [
