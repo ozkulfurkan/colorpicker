@@ -253,14 +253,8 @@ OneriSonucu receteOner({
       k.clamp(OneriAyarlari.komsuEnAz, OneriAyarlari.komsuEnCok);
   final komsular = adaylar.take(komsuSayisi).toList();
 
-  // Karışım XYZ'de; uzaklık hedefte L*a*b*'e doğrusallaştırılmış.
-  final hedefXyz = hedef.lab.xyz;
-  final j = _labJakobyeni(hedefXyz);
+  final cozum = komsuKarisimi(hedef.lab, [for (final (_, _, lab) in komsular) lab]);
   final komsuXyz = [for (final (_, _, lab) in komsular) lab.xyz];
-  final cozum = simpleksteEnKucukKareler(
-    [for (final x in komsuXyz) j(x)],
-    j(hedefXyz),
-  );
   final w = cozum.agirliklar;
 
   var tx = 0.0, ty = 0.0, tz = 0.0;
@@ -325,6 +319,17 @@ OneriSonucu receteOner({
     guven: guven,
     hedefDuzeltmesiz: hedefDuzeltmesiz,
     uyarilar: List.unmodifiable(uyarilar),
+  );
+}
+
+/// Komşu renklerin [hedef]e en yakın karışımı. Karışım XYZ'de; uzaklık
+/// hedefte L\*a\*b\*'e doğrusallaştırılmış.
+KarisimCozumu komsuKarisimi(Lab hedef, List<Lab> komsular) {
+  final hedefXyz = hedef.xyz;
+  final j = _labJakobyeni(hedefXyz);
+  return simpleksteEnKucukKareler(
+    [for (final lab in komsular) j(lab.xyz)],
+    j(hedefXyz),
   );
 }
 
