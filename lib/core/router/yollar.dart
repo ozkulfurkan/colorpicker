@@ -45,6 +45,9 @@ abstract final class Yollar {
   static String modelDurumuBaz(String bazId) =>
       '$modelDurumu?baz=${Uri.encodeQueryComponent(bazId)}';
 
+  /// Bir hedefin sonraki denemesi: düzeltilmiş gramlarla reçete formu.
+  static const String yeniDeneme = '/receteler/yeni-deneme';
+
   /// Arşivlenen reçeteler (Reçeteler sekmesinin dalında).
   static const String receteArsiv = '/receteler/arsiv';
 
@@ -148,6 +151,9 @@ final class ReceteKonumu {
   /// Ölçüm ekle ya da ([olcumId] ile) düzenle (TASARIM 17.3).
   String olcum(String receteId, [String? olcumId]) => '${detay(receteId)}/olcum'
       '${olcumId == null ? '' : '/${Uri.encodeComponent(olcumId)}'}';
+
+  /// Tutmayan denemeyi düzelt (TASARIM 19.2).
+  String duzeltme(String receteId) => '${detay(receteId)}/duzeltme';
 
   String gecmis(String receteId) => '${detay(receteId)}/gecmis';
 

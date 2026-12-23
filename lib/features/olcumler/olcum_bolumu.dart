@@ -108,7 +108,7 @@ String? olcumKarsilastirmasi(CihazOlcum olcum, CihazOlcum? gecerli) {
       : Metinler.gecerliyeGoreFark(labSayiYaz(deltaE2000(gecerli.lab, lab)));
 }
 
-enum _Eylem { duzenle, gecerliYap, arsivle }
+enum _Eylem { duzenle, gecerliYap, modeleKat, arsivle }
 
 class _OlcumSatiri extends ConsumerWidget {
   const _OlcumSatiri({
@@ -150,13 +150,18 @@ class _OlcumSatiri extends ConsumerWidget {
           ),
         );
         if (onay != true) return;
-      case _Eylem.gecerliYap:
+      case _Eylem.gecerliYap || _Eylem.modeleKat:
     }
     String mesaj;
     try {
       if (eylem == _Eylem.arsivle) {
         await depo.arsivle(olcum.id);
         mesaj = Metinler.olcumArsivlendi;
+      } else if (eylem == _Eylem.modeleKat) {
+        await depo.modeleKat(olcum.id, dahil: !olcum.modeleDahil);
+        mesaj = olcum.modeleDahil
+            ? Metinler.modeldenCikarildi
+            : Metinler.modeleKatildi;
       } else {
         await depo.gecerliYap(olcum.id);
         mesaj = Metinler.gecerliOlcumDegisti;
@@ -226,6 +231,8 @@ class _OlcumSatiri extends ConsumerWidget {
                           Metinler.cihazHesapFarki(labSayiYaz(fark)),
                           style: ikincil,
                         ),
+                      if (!o.modeleDahil)
+                        Text(Metinler.modeleKatilmiyor, style: ikincil),
                       if (olcumKarsilastirmasi(o, gecerli) case final k?)
                         Text(k, style: ikincil),
                     ],
@@ -249,6 +256,12 @@ class _OlcumSatiri extends ConsumerWidget {
                   value: _Eylem.gecerliYap,
                   child: Text(Metinler.gecerliYap),
                 ),
+              PopupMenuItem(
+                value: _Eylem.modeleKat,
+                child: Text(o.modeleDahil
+                    ? Metinler.modeleKatma
+                    : Metinler.modeleKat),
+              ),
               const PopupMenuItem(
                 value: _Eylem.arsivle,
                 child: Text(Metinler.olcumArsivle),

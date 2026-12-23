@@ -95,9 +95,7 @@ final class DogrulamaOzeti {
       sayi: s.length,
       ortanca: _dilim(s, 0.5),
       yuzde90: _dilim(s, 0.9),
-      tutanOran: s
-              .where((h) => h <= FormulasyonAyarlari.hedefDeltaE)
-              .length /
+      tutanOran: s.where((h) => h <= FormulasyonAyarlari.hedefDeltaE).length /
           s.length,
     );
   }
@@ -248,8 +246,7 @@ final class BazModeli {
         KanalDuzeni.lab(kosullar.mod, kosullar.isik, kosullar.gozlemci);
     Float64List? oku(ReceteDetayi r, KanalDuzeni d) {
       final o = r.gecerliOlcum!;
-      return d.oku(
-          reflektans: o.reflektans, lab: o.lab, kosullar: o.kosullar);
+      return d.oku(reflektans: o.reflektans, lab: o.lab, kosullar: o.kosullar);
     }
 
     int say(KanalDuzeni d) => sirali.where((r) => oku(r, d) != null).length;
@@ -390,8 +387,8 @@ final class BazModeli {
     final km = enIyi!;
 
     // Her reçete sırayla dışarıda.
-    final sapmalar = List.generate(
-        numuneler.length, (_) => Float64List(duzen.kanalSayisi));
+    final sapmalar =
+        List.generate(numuneler.length, (_) => Float64List(duzen.kanalSayisi));
     final ksler = List<Float64List?>.filled(numuneler.length, null);
     final eskiHatalar = <(int, double)>[];
     for (final kume in kumeler) {
@@ -418,8 +415,8 @@ final class BazModeli {
       final lab = renk(km.ksdenKanala(ks));
       final grup = numuneler[i].grup;
       duz.add((grup, deltaE2000(numuneler[i].lab, lab)));
-      final d = _duzeltme(numuneler, sapmalar, olcekler, lab,
-          kmler[i].pigmentler, kmler[i].phr,
+      final d = _duzeltme(
+          numuneler, sapmalar, olcekler, lab, kmler[i].pigmentler, kmler[i].phr,
           haricGrup: grup);
       duzeltilmis.add(
           (grup, deltaE2000(numuneler[i].lab, renk(km.ksdenKanala(ks, d)))));
@@ -583,8 +580,7 @@ double? _eskiYontemHatasi(
     for (final (_, j) in yakin.take(OneriAyarlari.varsayilanKomsu))
       numuneler[j],
   ];
-  final w =
-      komsuKarisimi(hedef, [for (final n in komsular) n.lab]).agirliklar;
+  final w = komsuKarisimi(hedef, [for (final n in komsular) n.lab]).agirliklar;
   final karisim = <int, double>{};
   for (final (k, n) in komsular.indexed) {
     for (var j = 0; j < n.km.phr.length; j++) {
@@ -653,7 +649,9 @@ List<ZayifPigment> _zayifPigmentler(
   }
   return sonuc
     ..sort((x, y) {
-      if (x.pigment.stokta != y.pigment.stokta) return x.pigment.stokta ? -1 : 1;
+      if (x.pigment.stokta != y.pigment.stokta) {
+        return x.pigment.stokta ? -1 : 1;
+      }
       final s = y.receteSayisi.compareTo(x.receteSayisi);
       return s != 0 ? s : x.pigment.kod.compareTo(y.pigment.kod);
     });

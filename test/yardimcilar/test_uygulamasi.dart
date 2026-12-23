@@ -11,6 +11,8 @@ import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_pr
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/denemeler/hedef_saglayicilari.dart';
 import 'package:renk_recetesi/features/denemeler/veri/hedef_deposu.dart';
+import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/model_kaydi.dart';
 import 'package:renk_recetesi/features/gecmis/veri/gecmis_deposu.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_secici.dart';
@@ -29,6 +31,7 @@ import 'bellek_aktarim_deposu.dart';
 import 'bellek_baz_malzeme_deposu.dart';
 import 'bellek_fotograf_deposu.dart';
 import 'bellek_hedef_deposu.dart';
+import 'bellek_model_kaydi_deposu.dart';
 import 'bellek_olcum_deposu.dart';
 import 'bellek_pigment_deposu.dart';
 import 'bellek_recete_deposu.dart';
@@ -60,6 +63,7 @@ Widget testUygulamasi({
   GecmisDeposu? gecmisDeposu,
   OlcumDeposu? olcumDeposu,
   HedefDeposu? hedefDeposu,
+  ModelKaydiDeposu? modelKaydiDeposu,
 }) {
   final pigmentler = pigmentDeposu ?? BellekPigmentDeposu();
   final bazlar = bazMalzemeDeposu ?? BellekBazMalzemeDeposu();
@@ -90,6 +94,9 @@ Widget testUygulamasi({
       receteDeposuProvider.overrideWithValue(receteler),
       fotografDeposuProvider.overrideWithValue(fotograflar),
       olcumDeposuProvider.overrideWithValue(olcumler),
+      modelKaydiDeposuProvider.overrideWithValue(
+        modelKaydiDeposu ?? BellekModelKaydiDeposu(),
+      ),
       hedefDeposuProvider.overrideWithValue(
         hedefDeposu ?? BellekHedefDeposu(bellek),
       ),

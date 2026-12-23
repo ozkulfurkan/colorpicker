@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
+import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
 import 'package:renk_recetesi/core/widgets/geri_butonu.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
@@ -11,13 +12,16 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_saglayicilari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/denemeler/veri/deneme_hesaplari.dart';
 import 'package:renk_recetesi/features/formulasyon/formul_giris_ekrani.dart'
     show EtkinBazYok;
 import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/baz_modeli.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/model_kaydi.dart';
 import 'package:renk_recetesi/features/olcumler/olcum_saglayicilari.dart';
 import 'package:renk_recetesi/features/oneri/recete_onerisi_ekrani.dart'
     show UyariKarti;
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/renk_bul/sonuc_satiri.dart';
 
@@ -62,17 +66,15 @@ class _ModelDurumuEkraniState extends ConsumerState<ModelDurumuEkrani> {
         if (!b.arsivlendi) b,
     ];
     final secili = _secili(etkin);
-    final AsyncValue<BazModeli>? model =
-        secili == null ? null : ref.watch(bazModeliProvider(secili));
+    final AsyncValue<ModelSecimi>? model =
+        secili == null ? null : ref.watch(modelSecimiProvider(secili));
     final hata = bazlar.error ?? receteler.error ?? model?.error;
 
     final Widget govde;
     if (bazlar.hasValue && etkin.isEmpty) {
       govde = const EtkinBazYok();
     } else if (!bazlar.hasValue || !receteler.hasValue || model == null) {
-      govde = hata != null
-          ? _hataDurumu(hata, secili)
-          : const Yukleniyor();
+      govde = hata != null ? _hataDurumu(hata, secili) : const Yukleniyor();
     } else {
       govde = ListView(
         padding: const EdgeInsets.all(Bosluk.b4),
@@ -93,7 +95,11 @@ class _ModelDurumuEkraniState extends ConsumerState<ModelDurumuEkrani> {
           ),
           const SizedBox(height: Bosluk.b4),
           ...switch (model) {
-            AsyncValue(:final value?) => _durum(context, value),
+            AsyncValue(:final value?) => [
+                ..._durum(context, value.model),
+                ..._bekletilenler(context, secili!, value),
+                ..._ilkDenemeler(context, secili),
+              ],
             AsyncValue(hasError: true) => [
                 _hataDurumu(model.error!, secili),
               ],
@@ -119,9 +125,92 @@ class _ModelDurumuEkraniState extends ConsumerState<ModelDurumuEkrani> {
             ..invalidate(tumBazMalzemelerProvider)
             ..invalidate(etkinRecetelerProvider)
             ..invalidate(olcumVarsayilaniProvider);
-          if (bazId != null) ref.invalidate(bazModeliProvider(bazId));
+          if (bazId != null) ref.invalidate(modelSecimiProvider(bazId));
         },
       );
+
+  List<Widget> _bekletilenler(
+      BuildContext context, String bazId, ModelSecimi s) {
+    if (s.bekletilen.isEmpty) return const [];
+    return [
+      const SizedBox(height: Bosluk.b6),
+      UyariKarti(
+        ikon: Icons.info_outline,
+        baslik: Metinler.bekletilenOlcum(s.bekletilen.length),
+        govde: s.bekletilen
+            .map((r) => '${r.recete.kod} · ${r.recete.renkAdi}')
+            .join('\n'),
+      ),
+      if (ref.watch(yoneticiMiProvider))
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => _yineDeKat(bazId, s),
+            child: const Text(Metinler.yineDeModeleKat),
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _yineDeKat(String bazId, ModelSecimi s) async {
+    final mesajci = ScaffoldMessenger.maybeOf(context);
+    final zamanlar =
+        s.bekletilen.map((r) => r.gecerliOlcum!.guncellemeZamani).followedBy([
+      for (final n in s.model.numuneler) n.detay.gecerliOlcum!.guncellemeZamani,
+    ]);
+    try {
+      await ref.read(modelKaydiDeposuProvider).yaz(
+            bazId,
+            ModelKaydi(
+              bilinen: zamanlar.reduce((x, y) => x.isAfter(y) ? x : y),
+            ),
+          );
+    } catch (_) {
+      if (!mounted) return;
+      bilgiGoster(mesajci, context, Metinler.islemYapilamadi);
+    }
+  }
+
+  /// İlk denemede tutma oranı, ay ay (en yeni 12 ay).
+  List<Widget> _ilkDenemeler(BuildContext context, String bazId) {
+    final tema = Theme.of(context);
+    final aylar = ilkDenemeOzeti([
+      ...?ref.watch(etkinRecetelerProvider).value,
+      ...?ref.watch(arsivRecetelerProvider).value,
+    ], bazId);
+    return [
+      const SizedBox(height: Bosluk.b6),
+      Semantics(
+        header: true,
+        child:
+            Text(Metinler.ilkDenemedeTutan, style: tema.textTheme.titleMedium),
+      ),
+      const SizedBox(height: Bosluk.b2),
+      if (aylar.isEmpty)
+        Text(Metinler.ilkDenemeYok, style: tema.textTheme.bodyLarge),
+      for (final a in aylar.take(12))
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Bosluk.b1),
+          child: MergeSemantics(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: Bosluk.b3,
+              children: [
+                Text(Metinler.ayAdi(a.yil, a.ay),
+                    style: tema.textTheme.bodyLarge),
+                Text(
+                  Metinler.ilkDenemeOrani(
+                      a.sayi, a.tutan, (a.tutan * 100 / a.sayi).round()),
+                  style: tema.textTheme.titleMedium?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
 
   List<Widget> _durum(BuildContext context, BazModeli m) {
     final tema = Theme.of(context);
@@ -129,10 +218,8 @@ class _ModelDurumuEkraniState extends ConsumerState<ModelDurumuEkrani> {
       color: tema.colorScheme.onSurfaceVariant,
     );
     final d = m.dogrulama;
-    final oneriler = m.zayifPigmentler
-        .where((z) => z.pigment.stokta)
-        .take(5)
-        .toList();
+    final oneriler =
+        m.zayifPigmentler.where((z) => z.pigment.stokta).take(5).toList();
     return [
       if (m.numuneler.isEmpty)
         Text(Metinler.modelVerisiYok, style: tema.textTheme.bodyLarge)
@@ -236,8 +323,7 @@ class _Karsilastirma extends StatelessWidget {
           for (final (ad, yaz) in satirlar) ...[
             Text(ad, style: baslik),
             Text('${Metinler.yeniYontem}: ${yaz(yeni)}', style: deger),
-            if (eski case final e?)
-              Text('${Metinler.eskiYontem}: ${yaz(e)}'),
+            if (eski case final e?) Text('${Metinler.eskiYontem}: ${yaz(e)}'),
             const SizedBox(height: Bosluk.b3),
           ],
         ],
@@ -251,8 +337,7 @@ class _Karsilastirma extends StatelessWidget {
       },
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       border: TableBorder(
-        horizontalInside:
-            BorderSide(color: tema.colorScheme.outlineVariant),
+        horizontalInside: BorderSide(color: tema.colorScheme.outlineVariant),
       ),
       children: [
         TableRow(children: [

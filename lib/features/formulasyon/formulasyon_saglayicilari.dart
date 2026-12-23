@@ -1,14 +1,19 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
+import 'package:renk_recetesi/core/bulut/yenileme.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/baz_modeli.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/model_kaydi.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/supabase_model_kaydi_deposu.dart';
 import 'package:renk_recetesi/features/olcumler/olcum_saglayicilari.dart';
 import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
@@ -46,6 +51,7 @@ final class DenemeFormu {
     required this.gramlar,
     required this.notlar,
     required this.ustYol,
+    this.kod = '',
     this.renkAdi,
     this.renkAilesi,
     this.musteri,
@@ -62,6 +68,9 @@ final class DenemeFormu {
 
   /// Geri okunun yığın boşken gideceği yol.
   final String ustYol;
+
+  /// Önerilen kod; değiştirilebilir.
+  final String kod;
   final String? renkAdi;
   final RenkAilesi? renkAilesi;
   final String? musteri;
@@ -88,32 +97,71 @@ class BellekDenetcisi<T> extends Notifier<T?> {
   void temizle() => state = null;
 }
 
-/// Hesaplanmış modeller; veri değişmedikçe yeniden hesaplanmaz. Çıkışta
+final modelKaydiDeposuProvider = Provider<ModelKaydiDeposu>((ref) {
+  ref.watch(oturumKullanicisiProvider);
+  return SupabaseModelKaydiDeposu(
+    ref.watch(supabaseIstemcisiProvider),
+    ref.watch(yenileyiciProvider),
+  );
+});
+
+final _modelKaydiProvider =
+    StreamProvider.autoDispose.family<ModelKaydi?, String>(
+  (ref, bazId) => ref.watch(modelKaydiDeposuProvider).izle(bazId),
+);
+
+/// Son hesaplanan modeller; veri değişmedikçe yeniden hesaplanmaz. Çıkışta
 /// silinir.
-final _modelOnbellegiProvider =
-    Provider<Map<String, (String, Future<BazModeli>)>>((ref) {
+final _modelOnbellegiProvider = Provider<Map<String, Future<BazModeli>>>((ref) {
   ref.watch(oturumKullanicisiProvider);
   return {};
 });
 
-/// Bazın güncel modeli. Hesap küçük parçalarla yapılır, arayüz donmaz.
-final bazModeliProvider =
-    FutureProvider.autoDispose.family<BazModeli, String>((ref, bazId) async {
+/// Bir ölçüm değişikliğinde eski ve yeni model birlikte gerekir.
+const int _onbellekEnCok = 6;
+
+/// Bazın kullanılan modeli ve bekletilen ölçümler ([modelSec]). Hesap küçük
+/// parçalarla yapılır, arayüz donmaz. Yöneticide karar kaydedilir.
+final modelSecimiProvider =
+    FutureProvider.autoDispose.family<ModelSecimi, String>((ref, bazId) async {
   final onbellek = ref.watch(_modelOnbellegiProvider);
   final hepsi = ref.watch(etkinRecetelerProvider.future);
   final varsayilan = ref.watch(olcumVarsayilaniProvider.future);
+  final kayit = ref.watch(_modelKaydiProvider(bazId).future);
+  final depo = ref.watch(modelKaydiDeposuProvider);
+  final yonetici = ref.watch(yoneticiMiProvider);
   final receteler = [
     for (final r in await hepsi)
       if (r.recete.bazMalzemeId == bazId) r,
   ];
   final kosullar = (await varsayilan).kosullar;
-  final imza = _imza(receteler, kosullar);
-  final hazir = onbellek[bazId];
-  if (hazir != null && hazir.$1 == imza) return hazir.$2;
-  final hesap = BazModeli.kur(receteler: receteler, kosullar: kosullar);
-  onbellek[bazId] = (imza, hesap);
-  return hesap;
+  final secim = await modelSec(
+    receteler: receteler,
+    kosullar: kosullar,
+    kayit: await kayit,
+    kur: (liste) {
+      final imza = _imza(liste, kosullar);
+      // Sona taşı: en eski kullanılan ilk atılır.
+      final model = onbellek.remove(imza) ??
+          BazModeli.kur(receteler: liste, kosullar: kosullar);
+      onbellek[imza] = model;
+      while (onbellek.length > _onbellekEnCok) {
+        onbellek.remove(onbellek.keys.first);
+      }
+      return model;
+    },
+  );
+  if (secim.yeniKayit case final k? when yonetici) {
+    // Yazılamazsa sonraki açılışta aynı karar yeniden verilir.
+    unawaited(depo.yaz(bazId, k).onError((_, __) {}));
+  }
+  return secim;
 });
+
+/// Bazın kullanılan modeli.
+final bazModeliProvider = FutureProvider.autoDispose.family<BazModeli, String>(
+    (ref, bazId) async =>
+        (await ref.watch(modelSecimiProvider(bazId).future)).model);
 
 /// Modeli ya da gösterilen bilgileri değiştiren her şey.
 String _imza(List<ReceteDetayi> receteler, OlcumKosullari k) => [

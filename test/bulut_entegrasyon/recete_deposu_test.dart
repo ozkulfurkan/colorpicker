@@ -14,6 +14,8 @@ import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/denemeler/veri/supabase_hedef_deposu.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/model_kaydi.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/supabase_model_kaydi_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/supabase_fotograf_deposu.dart';
 import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/olcumler/veri/supabase_olcum_deposu.dart';
@@ -120,6 +122,16 @@ void main() {
       final son = (await depo.getir(d2.recete.id))!;
       expect(son.gecerliOlcum!.modeleDahil, isFalse);
       expect(son.recete.durum, ReceteDurumu.onayli);
+
+      final kayitlar = SupabaseModelKaydiDeposu(yonetici, yenileyici);
+      final kayit = ModelKaydi(
+        bilinen: DateTime.utc(2026, 12, 23, 10, 0, 0, 1, 2),
+        bekletilen: {son.gecerliOlcum!.id},
+      );
+      await kayitlar.yaz(tpr.id, kayit);
+      final okunan = (await kayitlar.izle(tpr.id).first)!;
+      expect(okunan.bilinen, kayit.bilinen);
+      expect(okunan.bekletilen, kayit.bekletilen);
     });
 
     test('ekle: başlık, kalemler (sıra), partili miktar gidiş-dönüş',

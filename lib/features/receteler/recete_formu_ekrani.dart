@@ -494,7 +494,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     final kopya = widget.kopya ? widget.kaynak : null;
     // Alanların dolduğu reçete: düzenlenen ya da kopyalanan.
     final r = (d ?? kopya)?.recete;
-    _kod = TextEditingController(text: d?.recete.kod ?? '');
+    _kod = TextEditingController(text: d?.recete.kod ?? widget.deneme?.kod ?? '');
     _renkAdi = TextEditingController(text: r?.renkAdi ?? '');
     _musteri = TextEditingController(text: r?.musteri ?? '');
     final kalinlik = r?.numuneKalinligiMm;

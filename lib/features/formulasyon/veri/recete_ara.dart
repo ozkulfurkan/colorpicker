@@ -17,6 +17,8 @@ import 'package:renk_recetesi/features/formulasyon/veri/nnls.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
+part 'duzeltme.dart';
+
 /// Reçetedeki bir pigment.
 final class FormulKalemi {
   const FormulKalemi({
@@ -236,15 +238,19 @@ class _Arama {
   /// Bu aramada kullanılan ln(K/S) düzeltmesi.
   Float64List? _duzeltme;
 
-  Lab _lab(List<double> r) =>
-      km.duzen.lab(r, isik: isik, gozlemci: gozlemci);
+  /// Denemede ölçülen gerçek sapma (duzeltme.dart); varsa hep bu kullanılır.
+  Float64List? _sabitSapma;
+
+  Float64List? _sapma(List<int> p, List<double> phr) =>
+      _sabitSapma ?? model.duzeltme(modelLab, p, phr);
+
+  Lab _lab(List<double> r) => km.duzen.lab(r, isik: isik, gozlemci: gozlemci);
 
   (double, double, double) _oran(List<double> r) =>
       _agirlik?.oran(r) ?? (r[0], r[1], r[2]);
 
   double _k(int kanal, int p) => km.katsayilar[kanal][1 + p];
-  double _s(int kanal, int p) =>
-      km.katsayilar[kanal][1 + km.pigmentSayisi + p];
+  double _s(int kanal, int p) => km.katsayilar[kanal][1 + km.pigmentSayisi + p];
 
   int get _satir => 3 + (egriVar ? hedefKanal.length : 0);
 
@@ -294,7 +300,7 @@ class _Arama {
       for (final c in ilk) {
         var son = c;
         for (var tur = 0; tur < 3; tur++) {
-          _duzeltme = model.duzeltme(modelLab, son.pigmentler, son.phr);
+          _duzeltme = _sapma(son.pigmentler, son.phr);
           son = _incelt(son) ?? son;
           await nefes.al();
         }
@@ -310,7 +316,7 @@ class _Arama {
       while (son.pigmentler.length > 1) {
         _Cozum? kucuk;
         for (var j = 0; j < son.pigmentler.length; j++) {
-          _duzeltme = model.duzeltme(modelLab, son.pigmentler, son.phr);
+          _duzeltme = _sapma(son.pigmentler, son.phr);
           final d = _incelt(_Cozum(
             [...son.pigmentler]..removeAt(j),
             [...son.phr]..removeAt(j),
@@ -319,8 +325,7 @@ class _Arama {
           if (d != null && (kucuk == null || d.deger < kucuk.deger)) kucuk = d;
         }
         await nefes.al();
-        if (kucuk == null ||
-            kucuk.deger - son.deger >= _Ayar.pigmentKazanci) {
+        if (kucuk == null || kucuk.deger - son.deger >= _Ayar.pigmentKazanci) {
           break;
         }
         son = kucuk;
@@ -363,20 +368,18 @@ class _Arama {
 
   int _karsilastir(FormulSecenegi x, FormulSecenegi y) {
     // Basamaklama: eşitlik geçişli olsun (sıralama belirlenimci kalsın).
-    int basamak(FormulSecenegi s) =>
-        (_puan(s.tahminiDeltaE, s.kalemler.length,
-                    s.kalemler.where((k) => k.aralikDisi).length, s.destek) /
-                _Ayar.esitlik)
-            .round();
+    int basamak(FormulSecenegi s) => (_puan(s.tahminiDeltaE, s.kalemler.length,
+                s.kalemler.where((k) => k.aralikDisi).length, s.destek) /
+            _Ayar.esitlik)
+        .round();
     final b = basamak(x).compareTo(basamak(y));
     if (b != 0) return b;
-    final m = (x.maliyet ?? double.infinity)
-        .compareTo(y.maliyet ?? double.infinity);
+    final m =
+        (x.maliyet ?? double.infinity).compareTo(y.maliyet ?? double.infinity);
     if (m != 0) return m;
     final d = x.tahminiDeltaE.compareTo(y.tahminiDeltaE);
     if (d != 0) return d;
-    String a(FormulSecenegi s) =>
-        s.kalemler.map((k) => k.pigment.id).join(',');
+    String a(FormulSecenegi s) => s.kalemler.map((k) => k.pigment.id).join(',');
     return a(x).compareTo(a(y));
   }
 
@@ -501,8 +504,8 @@ class _Arama {
       }
       bulunan.sort(sirala);
       onceki = bulunan;
-      sonuc.addAll(bulunan.take(_Ayar.incelt).map((c) => _Cozum(
-          [for (final i in c.pigmentler) adaylar[i]], c.phr, c.deger)));
+      sonuc.addAll(bulunan.take(_Ayar.incelt).map((c) =>
+          _Cozum([for (final i in c.pigmentler) adaylar[i]], c.phr, c.deger)));
     }
     return sonuc;
   }
@@ -543,20 +546,20 @@ class _Arama {
   double _deltaE(List<int> p, List<double> c) =>
       deltaE2000(hedefLab, _lab(_turevli(p, c).$1));
 
+  double _ust(int p) => model.kullanim[p].enCok * _Ayar.phrTasmasi;
+
   /// Gerçek renk hesabıyla Levenberg–Marquardt; bir pigment sıfırlanırsa
-  /// `null` (küçük birleşim ayrıca denenir).
-  _Cozum? _incelt(_Cozum ilk) {
+  /// `null` (küçük birleşim ayrıca denenir). [alt] ve [ust]: phr sınırları.
+  _Cozum? _incelt(_Cozum ilk, {List<double>? alt, List<double>? ust}) {
     final p = ilk.pigmentler, b = p.length, m = _satir;
-    final ust = [
-      for (final i in p) model.kullanim[i].enCok * _Ayar.phrTasmasi,
-    ];
+    ust ??= [for (final i in p) _ust(i)];
+    alt ??= List.filled(b, 0);
     (double, Float64List, Float64List, List<Float64List>) hesap(
         List<double> c) {
       final (r, d) = _turevli(p, c);
       final e = Float64List(m);
       final lab = _lab(r);
-      _uUygula(
-          lab.l - hedefLab.l, lab.a - hedefLab.a, lab.b - hedefLab.b, e);
+      _uUygula(lab.l - hedefLab.l, lab.a - hedefLab.a, lab.b - hedefLab.b, e);
       if (egriVar) {
         final w = 100 * _Ayar.egriAgirligi / math.sqrt(r.length);
         for (var k = 0; k < r.length; k++) {
@@ -609,12 +612,22 @@ class _Arama {
           h[x] -= w * tasma;
         }
       }
+      // Sınırda duran ve dışarı itilen pigment bu adımda sabit kalır.
+      for (var x = 0; x < b; x++) {
+        if (h[x] < 0 && c[x] <= alt[x] || h[x] > 0 && c[x] >= ust[x]) {
+          for (var y = 0; y < b; y++) {
+            g[x * b + y] = g[y * b + x] = 0;
+          }
+          g[x * b + x] = 1;
+          h[x] = 0;
+        }
+      }
       var ilerledi = false;
       for (var deneme = 0; deneme < 6; deneme++) {
         final adim = _coz(g, h, b, lm);
         final yeni = [
           for (var i = 0; i < b; i++)
-            math.min(c[i] * math.exp(adim[i].clamp(-1.0, 1.0)), ust[i]),
+            (c[i] * math.exp(adim[i].clamp(-1.0, 1.0))).clamp(alt[i], ust[i]),
         ];
         final s = hesap(yeni);
         if (s.$1 < deger) {
@@ -638,21 +651,22 @@ class _Arama {
     return _Cozum(p, c, _deltaE(p, c));
   }
 
-  FormulSecenegi? _secenek(_Cozum c, double sarjKg) {
+  FormulSecenegi? _secenek(_Cozum c, double sarjKg, {bool yuvarla = true}) {
     final sarjGram = sarjKg * 1000;
     final p = <int>[], phr = <double>[], gram = <double>[];
     for (var i = 0; i < c.phr.length; i++) {
-      final g = gramYuvarla(c.phr[i] * sarjGram / 100);
+      final ham = c.phr[i] * sarjGram / 100;
+      final g = yuvarla ? gramYuvarla(ham) : ham;
       if (g <= 0) continue;
       p.add(c.pigmentler[i]);
       gram.add(g);
       phr.add(g * 100 / sarjGram);
     }
     if (p.isEmpty) return null;
-    _duzeltme = model.duzeltme(modelLab, p, phr);
+    _duzeltme = _sapma(p, phr);
     final kanal = _turevli(p, phr).$1;
     final de = _deltaE(p, phr);
-    _duzeltme = null;
+    _duzeltme = _sabitSapma;
     final lab = _lab(kanal);
 
     final toplamPhr = phr.fold<double>(0, (t, v) => t + v);
@@ -677,10 +691,13 @@ class _Arama {
     final carpan = km.duzen.spektral
         ? 1 + _Ayar.uzaklikEgri * uzaklik * uzaklik
         : _Ayar.tabanLab + _Ayar.uzaklikLab * uzaklik * uzaklik;
-    // Modelin bilmediği bölge: yanıltmaktansa öneri verilmez.
-    if (hata.ortanca * carpan > FormulasyonAyarlari.ortancaEnCok) return null;
-    double birlikte(double h) =>
-        math.sqrt(h * h * carpan * carpan + de * de);
+    // Modelin bilmediği bölge: yanıltmaktansa öneri verilmez. Denemeden
+    // düzeltirken o bölgede bir ölçüm vardır.
+    if (_sabitSapma == null &&
+        hata.ortanca * carpan > FormulasyonAyarlari.ortancaEnCok) {
+      return null;
+    }
+    double birlikte(double h) => math.sqrt(h * h * carpan * carpan + de * de);
     final sira = List<int>.generate(p.length, (i) => i)
       ..sort((x, y) {
         final d = gram[y].compareTo(gram[x]);
@@ -795,8 +812,14 @@ Float64List _egriTahmini(BazModeli model, FormulasyonHedefi hedef) {
       yakin = u;
     }
   }
-  final r = Float64List.fromList(yakin!.km.kanallar);
-  final (hx, hy, hz) = labdanOranlar(hedef.lab);
+  return _egriyiCek(yakin!.km.kanallar, hedef.lab, a);
+}
+
+/// [baslangic] eğrisini, rengi [lab] olana kadar en az değişiklikle kaydırır.
+Float64List _egriyiCek(List<double> baslangic, Lab lab, RenkAgirliklari a) {
+  final n = baslangic.length;
+  final r = Float64List.fromList(baslangic);
+  final (hx, hy, hz) = labdanOranlar(lab);
   for (var tur = 0; tur < 8; tur++) {
     final (x, y, z) = a.oran(r);
     // En küçük değişiklik: r += Wᵀ·(W·D·Wᵀ)⁻¹·fark, D = r(1−r)+küçük.

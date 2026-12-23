@@ -8,7 +8,8 @@ import 'dart:typed_data';
 ///
 /// [baslangic] verilirse aramaya oradan başlanır (bir satır çıkarılmış
 /// problemde çözüm birkaç adımda bulunur). Belirlenimcidir.
-Float64List negatifsizCoz(Float64List g, Float64List h, {Float64List? baslangic}) {
+Float64List negatifsizCoz(Float64List g, Float64List h,
+    {Float64List? baslangic}) {
   final n = h.length;
   final x = Float64List(n);
   final etkin = List<bool>.filled(n, false);

@@ -1689,6 +1689,89 @@ abstract final class Metinler {
   static const String hedefFotografiYuklenemedi =
       'Deneme kaydedildi ama numunenin fotoğrafı yüklenemedi.';
 
+  // Denemeler (TASARIM 19).
+  static String yonBiraz(String yon) => 'biraz $yon';
+  static String yonCok(String yon) => 'çok $yon';
+  static const String yonAcik = 'açık';
+  static const String yonKoyu = 'koyu';
+  static const String yonKirmizi = 'kırmızı';
+  static const String yonYesil = 'yeşil';
+  static const String yonSari = 'sarı';
+  static const String yonMavi = 'mavi';
+  static const String yonYok = 'belirgin fark yok';
+  static const String denemeler = 'Denemeler';
+  static String denemeNo(int n) => '$n. deneme';
+  static const String sonuc = 'Sonuç';
+  static String sonucFarki(String deltaE, String yon) => 'ΔE $deltaE · $yon';
+  static String sonucFarkiEtiketi(String deltaE, String yon) =>
+      '${deltaEEtiketi(deltaE)}, $yon';
+  static const String denemeOlcumBekliyor =
+      'Numuneyi basıp cihazla ölçün; fark burada görünür.';
+  static const String denemeKosulFarkli =
+      'Sonuç, istenen renkten farklı koşulda ölçülmüş; karşılaştırılamıyor.';
+  static const String olculmedi = 'Ölçülmedi';
+  static const String denemeTuttu = 'Tuttu: ΔE 2 ve altı.';
+  static const String denemeTutmadi = 'Tutmadı: ΔE 2’nin üstünde.';
+  static const String denemeyiDuzelt = 'Düzelt';
+  static const String onayla = 'Onayla';
+  static const String onaylandi = 'Reçete onaylandı.';
+  static const String tutmadanOnayBaslik = 'Yine de onaylansın mı?';
+  static const String tutmadanOnayAciklama =
+      'Bu denemenin rengi istenene ΔE 2’den yakın ölçülmedi.';
+  static const String hedefFotografiEtiketi = 'İstenen rengin fotoğrafı';
+  static const String olcumBekletildi =
+      'Bu ölçüm modele alınmadı: eklenince hesap öteki reçetelerde '
+      'kötüleşti. Eski model kullanılıyor. Ölçümü kontrol edin.';
+  static const String duzeltmeBaslik = 'Düzeltme';
+  static const String ayniSarjaEkle = 'Aynı şarja ekle';
+  static const String yeniSarj = 'Yeni şarj';
+  static const String eklenecekler = 'Şarja eklenecekler';
+  static const String hamBaz = 'Ham baz malzeme';
+  static const String hamBazNedeni =
+      'Karışımdan pigment çıkarılamaz; fazla pigment ham bazla seyreltilir.';
+  static String eklemeSonrasi(String kg) => 'Ekledikten sonra baz: $kg kg';
+  static const String eklemeTutmuyor =
+      'Bu şarj makul bir eklemeyle tutmuyor. Yeni şarj hazırlayın.';
+  static const String eklemeGerekmiyor = 'Eklenecek bir şey bulunmadı.';
+  static const String yeniSarjYok =
+      'Stoktaki pigmentlerle düzeltilmiş reçete bulunamadı.';
+  static const String duzeltmeAciklama =
+      'Bu denemede ölçülen gerçek sapma hesaba katıldı.';
+  static String sonrakiDenemeKaydet(int n) => '$n. deneme olarak kaydet';
+  static const String duzeltmeEksikBilgi =
+      'Düzeltmek için denemenin cihaz ölçümü ve parti miktarı (kg) gerekli.';
+  static const String duzeltmePigment =
+      'Denemedeki bir pigmenti model henüz tanımıyor. Ölçümünü modele katın '
+      'ya da o pigmentten bir numune basıp ölçün.';
+  static String duzeltmeNotu({
+    required String kod,
+    required String tarih,
+    required String istenen,
+    required String islem,
+  }) =>
+      'Düzeltme ($tarih), önceki deneme: $kod\n'
+      'İstenen L*a*b*: $istenen\n$islem';
+  static String islemEkleme(String kalemler) =>
+      'Aynı şarja eklendi: $kalemler';
+  static const String islemYeniSarj = 'Yeni şarj';
+  static const String modeleKatma = 'Modele katma';
+  static const String modeleKat = 'Modele kat';
+  static const String modeleKatilmiyor = 'Modele katılmıyor';
+  static const String modeleKatildi = 'Ölçüm modele katılacak.';
+  static const String modeldenCikarildi = 'Ölçüm modele katılmayacak.';
+  static String bekletilenOlcum(int n) =>
+      '$n ölçüm modele alınmadı: eklenince doğrulama kötüleşti. Eski model '
+      'kullanılıyor.';
+  static const String yineDeModeleKat = 'Yine de modele kat';
+  static const String ilkDenemedeTutan = 'İlk denemede tutan (ΔE 2 ve altı)';
+  static const String ilkDenemeYok = 'Henüz ölçülmüş ilk deneme yok.';
+  static String ilkDenemeOrani(int sayi, int tutan, int yuzde) =>
+      '%$yuzde ($tutan / $sayi hedef)';
+  static String ayAdi(int yil, int ay) => '${const [
+        'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', //
+        'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+      ][ay - 1]} $yil';
+
   static const String modelDurumu = 'Model durumu';
   static const String modelDurumuAciklama =
       'Hesap reçetelerinizi ne kadar iyi tahmin ediyor?';

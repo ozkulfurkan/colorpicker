@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
-import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -12,8 +11,8 @@ import 'package:renk_recetesi/core/widgets/geri_butonu.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/kaydet_cubugu.dart';
-import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/formulasyon/formul_parcalari.dart';
 import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
 import 'package:renk_recetesi/features/formulasyon/olculen_recete_satiri.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/baz_modeli.dart';
@@ -85,8 +84,8 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
         hepsi.where((r) => r.recete.bazMalzemeId == _istek.baz.id),
         _istek.hedef.renk,
       );
-      setState(() => _sonuc =
-          (model: m, secenekler: secenekler, yakinlar: yakinlar));
+      setState(() =>
+          _sonuc = (model: m, secenekler: secenekler, yakinlar: yakinlar));
     } catch (hata) {
       if (mounted) setState(() => _hata = hata);
     } finally {
@@ -228,9 +227,6 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
 
   List<Widget> _oneri(BuildContext context, _Sonuc sonuc, FormulSecenegi s) {
     final tema = Theme.of(context);
-    final ikincil = tema.textTheme.bodySmall?.copyWith(
-      color: tema.colorScheme.onSurfaceVariant,
-    );
     final maliyet = s.maliyet;
     return [
       _kenarli(Text(
@@ -265,25 +261,12 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
             (s.tahminiLab, Metinler.tahmini),
           ].indexed) ...[
             if (i > 0) const SizedBox(width: Bosluk.b3),
-            Expanded(child: _RenkSutunu(lab: lab, ad: ad)),
+            Expanded(child: RenkSutunu(lab: lab, ad: ad)),
           ],
         ],
       )),
       const SizedBox(height: Bosluk.b3),
-      _kenarli(Text(
-        Metinler.tahminiFarkKisa(deltaESayisi(s.tahminiDeltaE)),
-        semanticsLabel:
-            Metinler.tahminiFarkEtiketi(deltaESayisi(s.tahminiDeltaE)),
-        style: tema.textTheme.titleMedium?.copyWith(fontFeatures: _tabular),
-      )),
-      _kenarli(Text(
-        Metinler.beklenenHata(
-          deltaESayisi(s.beklenen.ortanca),
-          deltaESayisi(s.beklenen.yuzde90),
-        ),
-        style: tema.textTheme.bodyLarge,
-      )),
-      _kenarli(Text(Metinler.beklenenHataAciklama, style: ikincil)),
+      _kenarli(FormulBeklentisi(s)),
       if (s.tahminiDeltaE > FormulasyonAyarlari.hedefDeltaE) ...[
         const SizedBox(height: Bosluk.b3),
         _kenarli(const UyariKarti(
@@ -304,7 +287,7 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
       _baslik(Metinler.tartilacaklar),
       const SizedBox(height: Bosluk.b1),
       for (final k in s.kalemler) ...[
-        _kenarli(_KalemSatiri(kalem: k)),
+        _kenarli(FormulKalemSatiri(kalem: k)),
         _kenarli(const Divider(height: 1)),
       ],
       const SizedBox(height: Bosluk.b2),
@@ -338,102 +321,4 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
       _modelDurumu(),
     ];
   }
-}
-
-class _RenkSutunu extends StatelessWidget {
-  const _RenkSutunu({required this.lab, required this.ad});
-
-  final Lab lab;
-  final String ad;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Semantics(
-      container: true,
-      label: '$ad. ${Metinler.labEtiketi(
-        labSayiYaz(lab.l),
-        labSayiYaz(lab.a),
-        labSayiYaz(lab.b),
-      )}',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RenkKutucugu.renk(
-            labRengi(lab),
-            boyut: 96,
-            genislik: double.infinity,
-            kose: Kose.kMd,
-          ),
-          const SizedBox(height: Bosluk.b2),
-          Text(ad, style: tema.textTheme.titleSmall),
-          Text(
-            fotoLabYaz(lab),
-            style: tema.textTheme.bodySmall?.copyWith(
-              color: tema.colorScheme.onSurfaceVariant,
-              fontFeatures: _tabular,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Pigment ve tartılacak gram; varsa uyarıları.
-class _KalemSatiri extends StatelessWidget {
-  const _KalemSatiri({required this.kalem});
-
-  final FormulKalemi kalem;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final uyari = tema.textTheme.bodySmall?.copyWith(
-      color: tema.colorScheme.onSurfaceVariant,
-    );
-    return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Bosluk.b2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Sığmazsa gram alt satıra iner (dar ekran, büyük yazı).
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: Bosluk.b3,
-                children: [
-                  Text('${kalem.pigment.kod} · ${kalem.pigment.ad}',
-                      style: tema.textTheme.bodyLarge),
-                  Text(
-                    miktarYaz(kalem.gram, MiktarBirimi.g),
-                    style: tema.textTheme.titleMedium?.copyWith(
-                      fontFeatures: _tabular,
-                    ),
-                  ),
-                ],
-              ),
-              if (kalem.aralikDisi)
-                Text(
-                  Metinler.aralikDisi(
-                    _gram(kalem.aralik.enAz),
-                    _gram(kalem.aralik.enCok),
-                  ),
-                  style: uyari,
-                ),
-              if (kalem.azVeri) Text(Metinler.pigmentVerisiAz, style: uyari),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Aralık, bu şarjın gramı olarak (phr yazılmaz).
-  String _gram(double phr) => miktarYaz(
-      gramYuvarla(kalem.gram * phr / kalem.phr), MiktarBirimi.g);
 }

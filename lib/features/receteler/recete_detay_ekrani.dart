@@ -20,6 +20,7 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/onay_diyalogu.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/denemeler/deneme_bolumu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograflar_bolumu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
@@ -177,6 +178,10 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
             ),
           ),
           const SizedBox(height: Bosluk.b4),
+          if (detay.hedef != null) ...[
+            DenemeBolumu(detay: detay, konum: widget.konum),
+            const SizedBox(height: Bosluk.b6),
+          ],
           _YapilabilirlikKarti(detay: detay),
           if (yonetici && !recete.arsivlendi) ...[
             const SizedBox(height: Bosluk.b3),

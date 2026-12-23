@@ -1,6 +1,6 @@
 -- Hedef renk, denemeler ve modele katma (göç 0004).
 begin;
-select plan(29);
+select plan(32);
 \ir _ortak.psql
 
 select test_yardim.oturum('anon');
@@ -56,7 +56,13 @@ select lives_ok($$ select public.olcum_kaydet('31000000-0000-4000-8000-000000000
 select is((select modele_dahil from public.cihaz_olcum), true, 'ölçüm varsayılan olarak modele katılır');
 select lives_ok($$ update public.cihaz_olcum set modele_dahil = false $$, 'yönetici modele katmayabilir');
 
+-- Model kaydı
+select lives_ok($$ insert into public.ayar (anahtar, deger) values
+  ('model:70000000-0000-4000-8000-000000000001', '{"bilinen": "2026-01-01T00:00:00Z", "disarida": []}') $$, 'model kaydı yazılır');
+select throws_ok($$ insert into public.ayar (anahtar, deger) values ('model:x', '{}') $$, '23514', null, 'model kaydının anahtarı baz kimliğidir');
+
 select test_yardim.oturum('izleyici');
+select is_empty($$ update public.ayar set deger = '{}' where anahtar like 'model:%' returning anahtar $$, 'izleyici model kaydını değiştiremez');
 select is((select count(*) from public.hedef), 1::bigint, 'izleyici hedefi görür');
 select throws_ok($$ select pg_temp.ekle(6, '{"id": "70000000-0000-4000-8000-000000000001"}') $$, '42501', null,
   'izleyici deneme ekleyemez');

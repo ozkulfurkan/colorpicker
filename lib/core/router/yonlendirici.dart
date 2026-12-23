@@ -18,6 +18,7 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/toplu_fotograf_ekrani.dart';
+import 'package:renk_recetesi/features/denemeler/duzeltme_ekrani.dart';
 import 'package:renk_recetesi/features/formulasyon/formul_giris_ekrani.dart';
 import 'package:renk_recetesi/features/formulasyon/formul_sonuc_ekrani.dart';
 import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
@@ -101,6 +102,18 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => ReceteFormuEkrani(
                       ayniId: state.uri.queryParameters['ayni'],
                       kopyaId: state.uri.queryParameters['kopya'],
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'yeni-deneme',
+                    parentNavigatorKey: kokAnahtar,
+                    onExit: _formdanCikis,
+                    redirect: (context, state) =>
+                        ref.read(denemeFormuProvider) == null
+                            ? Yollar.receteler
+                            : null,
+                    builder: (context, state) => ReceteFormuEkrani(
+                      deneme: ref.read(denemeFormuProvider),
                     ),
                   ),
                   GoRoute(
@@ -360,6 +373,13 @@ GoRoute _receteDetayYolu(
         builder: (context, state) => OlcumEkrani(
           receteId: state.pathParameters['id']!,
           olcumId: state.pathParameters['olcumId'],
+          konum: konum,
+        ),
+      ),
+      GoRoute(
+        path: 'duzeltme',
+        builder: (context, state) => DuzeltmeEkrani(
+          receteId: state.pathParameters['id']!,
           konum: konum,
         ),
       ),

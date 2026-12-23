@@ -220,8 +220,8 @@ final class KmModeli {
 
 /// Bir kanalın normal denklemleri.
 class _Denklem {
-  _Denklem(List<KmNumune> numuneler, int kanal, YuzeyDonusumu y, this.p,
-      this.lambda)
+  _Denklem(
+      List<KmNumune> numuneler, int kanal, YuzeyDonusumu y, this.p, this.lambda)
       : n = 1 + 2 * p,
         _numuneler = numuneler,
         _q = Float64List(numuneler.length),

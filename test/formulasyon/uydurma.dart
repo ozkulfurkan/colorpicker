@@ -125,6 +125,7 @@ class UydurmaDunya {
     Reflektans? olculen,
     bool egri = true,
     OlcumKosullari? kosul,
+    double? partiKg,
   }) {
     final r = olculen ?? bas(phr);
     return ReceteDetayi(
@@ -139,6 +140,7 @@ class UydurmaDunya {
         musteri: null,
         tarih: null,
         notlar: null,
+        partiMiktariKg: partiKg,
         arsivlendi: false,
         anaFotografId: null,
         olusturmaZamani: _zaman,
