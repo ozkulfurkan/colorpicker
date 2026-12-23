@@ -117,7 +117,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 - [x] Deneme kaydı, aynı şarja ekleme, yeni şarj, modelin denemelerden öğrenmesi
 - [x] Android platformu, imzalı derleme, Google Play kapalı test yolu
-- [ ] Tester turu, `main`'e birleştirme
+- [x] Tester turu (`docs/test-raporlari/k11-2026-12-23.md`), `main`'e birleştirme
 
 ## Sonraki fazlar (şimdi yapılmaz)
 - Bluetooth terazi, QR etiketler, satış modu, bildirimler

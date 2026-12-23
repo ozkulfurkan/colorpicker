@@ -9,14 +9,14 @@
 ## Şu an
 
 - Aktif faz: **Faz 1** (Faz 0 ve K7 2026-12-07'de bitti).
-- Aktif kilometre taşı: **K11 – Deneme döngüsü ve Android**. K9 (cihaz ölçümü) ve K10 (formülasyon motoru) 2026-12-23'te bitti.
-- K8 `develop`'ta bitti; `main`'e K11'den sonra hep birlikte alınacak (Furkan, 2026-12-23). Kalan: J (yerel veritabanının kaldırılması; yalnız Furkan "Buluta taşı"yı doğrulayınca).
-- K10'un yöntemi ve sınırları: docs/FORMULASYON.md. Sıradaki: K11 Deneme döngüsü ve Android (Furkan'ın 2026-12-23 promptları, sırayla).
+- **K8–K11 bitti (2026-12-23).** Furkan'ın kararıyla dördü birlikte `main`'e alınır (yayın notu aşağıda, "Son oturum").
+- Aktif kilometre taşı yok. Kalan tek iş: K8-J (yerel veritabanının kaldırılması; yalnız Furkan "Buluta taşı"yı doğrulayınca).
+- Hesap yöntemi ve sınırları: docs/FORMULASYON.md. Android ve Google Play: docs/ANDROID.md.
 - Yayın günü: 0003 göçü TR Light bazını ekler; açık kalmış eski web sekmesi yenilenene kadar baz listesini okuyamaz (sayfayı yenilemek yeter).
 - `main`'e birleşince üretime göç 0002, 0003 ve 0004 uygulanır, yeni sürüm yayınlanır; Furkan ilk girişte iki adımlı doğrulamayı kurar.
 - Yerel tam test ortamı bu bulut oturumunda çalışıyor: Flutter 3.50.2 `~/flutter`, Docker (`dockerd` elle başlatılır), Supabase CLI 2.122.1 (GitHub release). 54322 portu doluysa `sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329`.
 - Web duman testi (B-212): `tool/web_duman_testi.sh [--derle]` — Playwright ile `build/web`'i açar, Drift worker/IndexedDB ve kod çakışmasını dener (README). CI'da `analiz-test-web` içinde web derlemesinden sonra çalışır (runner'daki google-chrome + `tool/package-lock.json` ile sabit playwright-core); kırmızıysa `web-yayin` yayınlamaz (K7).
-- Tester raporları: `docs/test-raporlari/` (son: `k7-2026-12-07.md`)
+- Tester raporları: `docs/test-raporlari/` (son: `k11-2026-12-23.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
 
 ## Furkan'dan beklenenler
@@ -54,6 +54,7 @@
 
 ## Son oturum
 
+- 2026-12-23: Furkan'ın dört promptu sırayla uygulandı. K8: iki adımlı doğrulama, değiştirilemez geçmiş, şifreli yedek ve geri yükleme denemesi. K9: cihaz ölçümü (L*a*b*, dalga boyu), Eksikler, olcumler.csv. K10: Kubelka-Munk formülasyon motoru, "Renk formüle et", "Model durumu". K11: deneme döngüsü (düzeltme, aynı şarja ekleme, onay, modele katma) ve Android. Her kilometre taşında üç tester turu; yüksek bulgu açık değil. Göçler 0002–0004 `main`'e birleşince üretime uygulanır.
 - 2026-12-07 (3): Web yayını Cloudflare Pages'te açıldı (`renk-recetesi.pages.dev`, main'e her birleştirmede otomatik). K6 Miktarla reçete girişi (Furkan'ın isteği): reçetede parti miktarı (kg), pigmentler g/kg/mg ile, phr içeride hesaplanır; şema v5; CSV'de parti/miktar/birim. Üç tester turu: kritik yok, yüksek B1 (yedek geri yükleme) dahil bulgular kapatıldı. CI 1201 test yeşil. Apple anahtarları bekleniyor (TestFlight).
 - 2026-12-07 (2): **Faz 0 kapandı.** K5: şema v4 (B-206, eski tablolara DB CHECK'leri, normalleştiren ve geri alınabilen göç), CSV/ZIP içe aktarma (3 dosyalı şablon, ön izleme, Excel satır numaralı hata raporu, aynı kod atlanır, tek transaction) ve ZIP yedek dışa aktarma (G-207), web CSP (G-205). Üç tester K5 turu: kritik yok; orta G-601 (symlink ZIP bombası) ve UI-1 (web donması) dahil tüm bulgular kapatıldı. 2000 reçete içe aktarma < 1 sn. CI 1133 test yeşil, iOS derlemesi yeşil.
 
