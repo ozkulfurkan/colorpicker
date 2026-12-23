@@ -9,6 +9,9 @@ on:
     paths:
       - "android/**"
       - "integration_test/**"
+      - "test/yardimcilar/butun_akis.dart"
+      - "lib/core/bulut/**"
+      - "lib/core/dosya/**"
       - "pubspec.yaml"
       - "pubspec.lock"
       - ".github/workflows/android.yml"
