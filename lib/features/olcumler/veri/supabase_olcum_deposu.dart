@@ -69,19 +69,19 @@ final class SupabaseOlcumDeposu implements OlcumDeposu {
   }
 
   @override
-  Stream<OlcumVarsayilani> varsayilaniIzle() => cekmeAkisi(
-        _yenileyici,
-        () => bulutla(() async {
-          final satir = await _istemci
-              .from('ayar')
-              .select('deger')
-              .eq('anahtar', 'olcum_kosullari')
-              .maybeSingle();
-          return satir == null
-              ? const OlcumVarsayilani()
-              : OlcumVarsayilani.jsondan(satir['deger'] as Satir);
-        }),
-      );
+  Stream<OlcumVarsayilani> varsayilaniIzle() =>
+      cekmeAkisi(_yenileyici, varsayilan);
+
+  Future<OlcumVarsayilani> varsayilan() => bulutla(() async {
+        final satir = await _istemci
+            .from('ayar')
+            .select('deger')
+            .eq('anahtar', 'olcum_kosullari')
+            .maybeSingle();
+        return satir == null
+            ? const OlcumVarsayilani()
+            : OlcumVarsayilani.jsondan(satir['deger'] as Satir);
+      });
 
   @override
   Future<void> varsayilaniYaz(OlcumVarsayilani v) async {

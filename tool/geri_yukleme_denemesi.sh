@@ -58,7 +58,7 @@ sql -f "$T/foto.sql.once"
 python3 tool/yedek_fotograf.py yukle "$T/ilk"
 sql -f "$T/foto.sql"
 icerik() { sql -c "select md5(string_agg(t::text, '' order by t::text)) from public.$1 t"; }
-for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil; do echo "$t $(icerik $t)"; done > "$T/once.txt"
+for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil cihaz_olcum ayar; do echo "$t $(icerik $t)"; done > "$T/once.txt"
 
 echo "2. Yedek"
 tool/yedek_al.sh "$T/yedek.tar.gpg" 2>&1 | grep -v -i 'dump\|hint\|circular\|warning'
@@ -73,8 +73,8 @@ tool/geri_yukle.sh "$T/yedek.tar.gpg"
 YALNIZ_FOTOGRAF=1 tool/geri_yukle.sh "$T/yedek.tar.gpg" > /dev/null && echo "Yalnız fotoğraf tekrarı çalışıyor."
 
 echo "4. Karşılaştırma"
-for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil; do echo "$t $(icerik $t)"; done > "$T/sonra.txt"
-diff "$T/once.txt" "$T/sonra.txt" && echo "Yedi tablonun içeriği birebir aynı."
+for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil cihaz_olcum ayar; do echo "$t $(icerik $t)"; done > "$T/sonra.txt"
+diff "$T/once.txt" "$T/sonra.txt" && echo "Dokuz tablonun içeriği birebir aynı."
 # Yedek hesabı eski parolasıyla girip fotoğrafları okuyabiliyor.
 python3 tool/yedek_fotograf.py indir "$T/son"
 diff <(ozetle "$T/ilk") <(ozetle "$T/son") && echo "Fotoğraf dosyaları birebir aynı."

@@ -35,6 +35,32 @@ abstract final class Sutun {
   static const String miktar = 'miktar';
   static const String birim = 'birim';
 
+  /// K9 (TASARIM 17.7): cihaz ölçümleri. Dalga boyları ayrı sütunlardır;
+  /// başlıkları nm değeridir ("400", "410", … ya da "400nm", "R400").
+  static const String l = 'l';
+  static const String a = 'a';
+  static const String b = 'b';
+  static const String isik = 'isik';
+  static const String gozlemci = 'gozlemci';
+  static const String mod = 'mod';
+  static const String tekrar = 'tekrar';
+  static const String aciklikMm = 'aciklik_mm';
+  static const String cihazAdi = 'cihaz_adi';
+  static const String kalinlikMm = 'kalinlik_mm';
+  static const String yogunluk = 'yogunluk';
+  static const String zemin = 'zemin';
+  static const String gecerli = 'gecerli';
+
+  /// Aynı sütunun kabul edilen başka yazılışları.
+  static const Map<String, String> esAnlam = {
+    'recete_kodu': receteKod,
+    'l*': l,
+    'a*': a,
+    'b*': b,
+    'tekrar_sayisi': tekrar,
+    'olcum_tarihi': tarih,
+  };
+
   /// Yazılmaz, okunmaz; dosyada varsa sessizce yok sayılır (13.5.1).
   static const Set<String> sessizYokSayilan = {
     'id',
@@ -101,6 +127,30 @@ enum DosyaTuru {
     ],
     {Sutun.receteKod, Sutun.pigmentKod},
     birindenBiri: [Sutun.oranPhr, Sutun.miktar],
+  ),
+
+  /// L, a, b ya da dalga boyu sütunları gerekir ([dalgaBoyuBasligi]).
+  olcumler(
+    'olcumler.csv',
+    Metinler.turOlcumler,
+    [
+      Sutun.receteKod,
+      Sutun.l,
+      Sutun.a,
+      Sutun.b,
+      Sutun.isik,
+      Sutun.gozlemci,
+      Sutun.mod,
+      Sutun.tekrar,
+      Sutun.aciklikMm,
+      Sutun.cihazAdi,
+      Sutun.kalinlikMm,
+      Sutun.yogunluk,
+      Sutun.zemin,
+      Sutun.tarih,
+      Sutun.gecerli,
+    ],
+    {Sutun.receteKod},
   );
 
   const DosyaTuru(
@@ -133,10 +183,23 @@ String baslikAnahtari(String ham) => kodNormallestir(metinTemizle(ham))
     .toLowerCase()
     .replaceAll(RegExp(r'[\s-]+'), '_');
 
+final RegExp _dalgaBoyu = RegExp(r'^r?(\d{3,4})(?:_?nm)?$');
+
+/// Dalga boyu sütununun nm değeri ("400", "R400", "400 nm"); değilse `null`.
+int? dalgaBoyuBasligi(String anahtar) {
+  final nm = int.tryParse(_dalgaBoyu.firstMatch(anahtar)?[1] ?? '');
+  return nm != null && nm >= 300 && nm <= 1100 ? nm : null;
+}
+
 /// Başlık anahtarlarından dosya türünü tanır (13.5.1; dosya adı önemsiz).
 /// Dönen tür için zorunlu sütun eksikse `sutunYok` hatası çağıranın işidir.
 /// Tanınmazsa `null`.
 DosyaTuru? turuTani(Set<String> s) {
+  if (s.contains(Sutun.receteKod) &&
+      !s.contains(Sutun.pigmentKod) &&
+      (s.contains(Sutun.l) || s.any((x) => dalgaBoyuBasligi(x) != null))) {
+    return DosyaTuru.olcumler;
+  }
   if (s.contains(Sutun.receteKod) || s.contains(Sutun.pigmentKod)) {
     return DosyaTuru.recetePigmentleri;
   }

@@ -8,14 +8,16 @@ final class EklemeSonucu {
     this.baz = 0,
     this.recete = 0,
     this.kalem = 0,
+    this.olcum = 0,
   });
 
   final int pigment;
   final int baz;
   final int recete;
   final int kalem;
+  final int olcum;
 
-  int get toplam => pigment + baz + recete + kalem;
+  int get toplam => pigment + baz + recete + kalem + olcum;
 }
 
 /// İçe / dışa aktarmanın veri erişimi (K5). Uygulama Supabase deposunu

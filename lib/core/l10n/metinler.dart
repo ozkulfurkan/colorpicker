@@ -864,6 +864,8 @@ abstract final class Metinler {
   static const String dosyaReceteler = 'receteler.csv — Reçeteler';
   static const String dosyaRecetePigmentleri =
       'recete_pigmentleri.csv — Reçetelerdeki pigmentler ve oranları (phr)';
+  static const String dosyaOlcumler =
+      'olcumler.csv — Spektrofotometre ölçümleri';
   static const String dosyaSecimAciklama =
       'Birini, ikisini ya da üçünü birlikte seçebilirsiniz. '
       'Yedek ZIP dosyası da seçilebilir.';
@@ -874,7 +876,8 @@ abstract final class Metinler {
   static const String iceAktarKuralKod =
       'Aynı kodlu kayıt uygulamada varsa değiştirilmez, atlanır.';
   static const String iceAktarKuralFoto =
-      'Fotoğraflar dosyayla gelmez; reçete detayından eklenir.';
+      'Fotoğraflar bu dosyalarla gelmez; Ayarlar > Toplu fotoğraf ekle ile '
+      'yükleyin.';
   static const String iceAktarKuralBaz =
       'Baz malzemeler uygulamada olmalı (Ayarlar > Baz malzemeler).';
   static const String dosyaSec = 'Dosya seç';
@@ -892,6 +895,7 @@ abstract final class Metinler {
   static const String turBazMalzemeler = 'Baz malzemeler';
   static const String turReceteler = 'Reçeteler';
   static const String turRecetePigmentleri = 'Reçete pigmentleri';
+  static const String turOlcumler = 'Cihaz ölçümleri';
   static const String ozet = 'Özet';
   static String eklenecek(int n) => '$n eklenecek';
   static String zatenVar(int n) => '$n zaten var';
@@ -900,7 +904,8 @@ abstract final class Metinler {
   static const String satirYok = 'Satır yok';
   static const String eklenecekKayitYok = 'Eklenecek yeni kayıt yok.';
   static String cihazSutunlariOkunmadi(String adlar) =>
-      "$adlar sütunları okunmadı. Cihaz ölçümleri Faz 0'da yok.";
+      '$adlar sütunları okunmadı. Cihaz ölçümlerini olcumler.csv dosyasıyla '
+      'ekleyin.';
   static String fotoSutunlariOkunmadi(String adlar) =>
       '$adlar sütunları okunmadı. Foto L*a*b* yalnız fotoğraftan hesaplanır.';
   static String taninmayanSutunlar(String adlar) =>
@@ -944,12 +949,14 @@ abstract final class Metinler {
     int baz = 0,
     int recete = 0,
     int kalem = 0,
+    int olcum = 0,
   }) {
     final parcalar = [
       if (pigment > 0) '$pigment pigment',
       if (baz > 0) '$baz baz malzeme',
       if (recete > 0) '$recete reçete',
       if (kalem > 0) '$kalem reçete pigmenti',
+      if (olcum > 0) '$olcum cihaz ölçümü',
     ];
     if (parcalar.isEmpty) return 'Hiçbir kayıt eklenmedi.';
     if (parcalar.length == 1) return '${parcalar.single} eklendi.';
@@ -960,7 +967,7 @@ abstract final class Metinler {
   static String eklenmeyenSatir(int n) =>
       '$n satır eklenmedi (hatalı ya da zaten var).';
   static const String fotograflariDetaydanEkleyin =
-      'Fotoğrafları reçete detayından ekleyebilirsiniz.';
+      'Fotoğrafları Ayarlar > Toplu fotoğraf ekle ile yükleyebilirsiniz.';
   static String dosyalarOkunduDuyuru(int n, int m) =>
       'Dosyalar okundu. $n kayıt eklenecek, $m satır hatalı.';
   static const String disaAktarGiris =
@@ -1039,6 +1046,12 @@ abstract final class Metinler {
       'Bu pigment hatalı olduğu için eklenmez (pigmentler.csv satır $n).';
   static String csvReceteYok(String kod) =>
       '“$kod” kodlu reçete bu içe aktarmada yok.';
+  static String csvOlcumReceteYok(String kod) =>
+      '“$kod” kodlu reçete ne uygulamada ne de bu dosyalarda var.';
+  static const String csvOlcumZatenVar =
+      'Aynı ölçüm zaten kayıtlı; yeniden eklenmedi.';
+  static const String csvDalgaBoyuEksik =
+      'Dalga boyu değeri eksik. Satırdaki değerler eşit aralıklı olmalı.';
   static String csvReceteHatali(int n) =>
       'Reçete hatalı olduğu için eklenmez (receteler.csv satır $n).';
   static String csvKalemHatali(int n) =>
@@ -1479,6 +1492,58 @@ abstract final class Metinler {
         Eksik.pigment => 'Pigment yok',
       };
   static const String topluFotograf = 'Toplu fotoğraf ekle';
+  static const String topluFotografAciklama =
+      'Birçok kartela fotoğrafını birden yükleyin';
+  static const String topluGiris =
+      'Dosya adı reçete koduyla aynıysa (ör. MAVI-01.jpg) fotoğraf reçetesiyle '
+      'kendiliğinden eşleşir. Kalanları listeden seçersiniz.';
+  static const String topluGirisOlcum =
+      'Renk, fotoğrafın ortasından ölçülür. Numune fotoğrafın ortasında '
+      'olmalı.';
+  static const String fotograflariSec = 'Fotoğrafları seç';
+  static const String dosyalardanSec = 'Dosyalardan seç';
+  static const String dosyalardanSecAciklama =
+      'Dosya adı korunur, reçeteler kendiliğinden eşleşir';
+  static const String topluGaleriAciklama =
+      'Galeri dosya adını vermez, reçeteleri siz seçersiniz';
+  static String topluCokFotograf(int n) =>
+      'Bir seferde en çok $n fotoğraf alınır. İlk $n fotoğraf listelendi.';
+  static String topluHazirlaniyor(int n, int toplam) =>
+      'Fotoğraflar hazırlanıyor: $n / $toplam';
+  static String topluYukleniyor(int n, int toplam) =>
+      'Fotoğraflar yükleniyor: $n / $toplam';
+  static const String topluAcikTutun = 'Bitene kadar uygulamayı açık tutun.';
+  static String topluOzet({
+    int hazir = 0,
+    int secilecek = 0,
+    int hatali = 0,
+    int yuklenen = 0,
+  }) =>
+      [
+        if (yuklenen > 0) '$yuklenen eklendi',
+        if (hazir > 0) '$hazir hazır',
+        if (secilecek > 0) '$secilecek reçete bekliyor',
+        if (hatali > 0) '$hatali açılamadı',
+      ].join(' · ');
+  static const String topluEslesmeyenAciklama =
+      'Reçetesi bulunamayan fotoğraflar yüklenmez. Dokunup reçetesini seçin.';
+  static const String receteSecin = 'Reçete seçin';
+  static const String topluHangiRecete = 'Bu fotoğraf hangi reçetenin?';
+  static const String topluReceteBulunamadi = 'Reçete bulunamadı.';
+  static const String topluFotografiVar = 'Bu reçetenin fotoğrafı var';
+  static const String topluCokParlak =
+      'Orta bölüm çok parlak; renk yanlış ölçülebilir.';
+  static const String topluKarisik =
+      'Orta bölümde birden çok renk var; numune ortada olmayabilir.';
+  static const String topluEklendi = 'Eklendi';
+  static String topluCikar(String ad) => '$ad listeden çıkar';
+  static String topluYukle(int n) => '$n fotoğrafı yükle';
+  static const String fotografYukleniyorKisa = 'Yükleniyor';
+  static String topluYuklendi(int n) => '$n fotoğraf eklendi.';
+  static String topluKalan(int n) =>
+      '$n fotoğraf yüklenemedi. Yeniden deneyebilirsiniz.';
+  static const String topluCikAciklama =
+      'Henüz yüklenmeyen fotoğraflar kaydedilmez. Yüklenenler kalır.';
   static const String eksikYok = 'Eksik yok';
   static const String eksikYokAciklama =
       'Bütün reçetelerin fotoğrafı, ölçümü ve pigmentleri var.';

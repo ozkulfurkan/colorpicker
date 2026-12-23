@@ -11,6 +11,8 @@ import 'package:renk_recetesi/features/aktarim/veri/ice_aktarma.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/supabase_fotograf_deposu.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
+import 'package:renk_recetesi/features/olcumler/veri/supabase_olcum_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/supabase_pigment_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/supabase_recete_deposu.dart';
 
@@ -68,10 +70,35 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
           _kodlar('pigment'),
           _kodlar('recete'),
         ]);
+        final kodu = {
+          for (final e in sonuc[2].entries) e.value.id: e.key,
+        };
+        final olcumler = sayfaliOku(() => _istemci
+            .from('cihaz_olcum')
+            .select('recete_id, l, a, b, isik, gozlemci, mod, tekrar_sayisi, '
+                'olcum_tarihi')
+            .eq('arsivlendi', false)
+            .order('id'));
+        final varsayilan =
+            await SupabaseOlcumDeposu(_istemci, _yenileyici).varsayilan();
         return MevcutKayitlar(
           bazlar: sonuc[0],
           pigmentler: sonuc[1],
           receteler: sonuc[2],
+          olcumler: {
+            for (final o in await olcumler)
+              olcumImzasi(
+                kodu[o['recete_id']] ?? '',
+                Lab(
+                  ondalikOku(o['l'])!,
+                  ondalikOku(o['a'])!,
+                  ondalikOku(o['b'])!,
+                ),
+                OlcumKosullari.jsondan(o),
+                gunOku(o['olcum_tarihi']),
+              ),
+          },
+          olcumKosullari: varsayilan.kosullar,
         );
       });
 
@@ -89,6 +116,9 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
     final bazId = {for (final e in mevcut.bazlar.entries) e.key: e.value.id};
     final pigmentId = {
       for (final e in mevcut.pigmentler.entries) e.key: e.value.id,
+    };
+    final receteId = {
+      for (final e in mevcut.receteler.entries) e.key: e.value.id,
     };
     final arsivBaz = <String>{..._bekleyenBazArsivi};
     final arsivPigment = <String>{..._bekleyenPigmentArsivi};
@@ -139,6 +169,7 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
     for (final p in plan.receteler) {
       final g = p.girdi;
       final id = yeniKimlik();
+      receteId[g.kod] = id;
       final parca = yer(1 + p.kalemler.length);
       if (p.arsiv) parca.arsivRecete.add(id);
       parca.receteler.add({
@@ -174,7 +205,7 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
       ..arsivBaz.addAll(arsivBaz)
       ..arsivPigment.addAll(arsivPigment);
 
-    var baz = 0, pigment = 0, recete = 0, kalem = 0;
+    var baz = 0, pigment = 0, recete = 0, kalem = 0, olcum = 0;
     sonParcaSayisi = 0;
     try {
       for (final parca in parcalar) {
@@ -194,6 +225,25 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
       }
       _bekleyenBazArsivi.clear();
       _bekleyenPigmentArsivi.clear();
+      // Ölçümler reçetelerden sonra. Yarıda kesilirse aynı dosya yeniden
+      // yüklenince eklenenler atlanır ([MevcutKayitlar.olcumler]).
+      for (var i = 0; i < plan.olcumler.length; i += olcumParcasi) {
+        final sonuc = await bulutla(
+          () => _istemci.rpc<Object?>('olcum_toplu_ekle', params: {
+            'p': [
+              for (final o in plan.olcumler.skip(i).take(olcumParcasi))
+                {
+                  ...olcumJson(o.girdi),
+                  'id': yeniKimlik(),
+                  'recete_id': _cozul(receteId, o.receteKod),
+                  'gecerli': o.gecerli,
+                },
+            ],
+          }),
+          zamanAsimi: const Duration(seconds: 60),
+        );
+        olcum += (sonuc as num?)?.toInt() ?? 0;
+      }
     } catch (_) {
       // Son parçaya ulaşılamadı: arşiv bayrakları sonraki denemede.
       _bekleyenBazArsivi.addAll(arsivBaz);
@@ -207,8 +257,12 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
       pigment: pigment,
       recete: recete,
       kalem: kalem,
+      olcum: olcum,
     );
   }
+
+  /// Bir `olcum_toplu_ekle` çağrısındaki en çok ölçüm.
+  static const int olcumParcasi = 200;
 
   /// `dogrula` kodun çözüldüğünü garanti eder.
   static String _cozul(Map<String, String> harita, String kod) {
@@ -237,6 +291,11 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
               .select('recete_id, pigment_id, oran_phr, sira, giris_miktari, '
                   'giris_birimi')
               .order('id'));
+          final olcumler = sayfaliOku(() => _istemci
+              .from('cihaz_olcum')
+              .select(SupabaseOlcumDeposu.sutunlar)
+              .eq('arsivlendi', false)
+              .order('id'));
           final fotolar =
               SupabaseFotografDeposu(_istemci, _yenileyici).anaFotoOzetleri();
           return YedekVerisi(
@@ -261,6 +320,8 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
                           .byName(k['giris_birimi'] as String),
                 ),
             ],
+            olcumler:
+                (await olcumler).map(SupabaseOlcumDeposu.satirdan).toList(),
             anaFotoLablari: <String, Lab>{
               for (final e in (await fotolar).entries)
                 if (e.value.duzeltme is! DuzeltmeOkunamadi)
@@ -280,12 +341,14 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
             _istemci.from('baz_malzeme').count(),
             _istemci.from('recete').count(),
             _istemci.from('recete_kalem').count(),
+            _istemci.from('cihaz_olcum').count().eq('arsivlendi', false),
           ]);
           return YedekSayilari(
             pigment: s[0],
             baz: s[1],
             recete: s[2],
             kalem: s[3],
+            olcum: s[4],
           );
         }),
       );

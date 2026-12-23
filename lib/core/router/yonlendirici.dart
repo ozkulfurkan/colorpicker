@@ -17,6 +17,7 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_formu_ekrani.d
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
+import 'package:renk_recetesi/features/fotograflar/toplu_fotograf_ekrani.dart';
 import 'package:renk_recetesi/features/gecmis/gecmis_ekrani.dart';
 import 'package:renk_recetesi/features/olcumler/eksikler_ekrani.dart';
 import 'package:renk_recetesi/features/olcumler/olcum_ekrani.dart';
@@ -224,6 +225,12 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'olcum-kosullari',
             builder: (context, state) => const OlcumKosullariEkrani(),
+          ),
+          GoRoute(
+            path: 'toplu-fotograf',
+            parentNavigatorKey: kokAnahtar,
+            onExit: _formdanCikis,
+            builder: (context, state) => const TopluFotografEkrani(),
           ),
           GoRoute(
             path: 'buluta-tasi',

@@ -35,6 +35,9 @@ ilk denemede ΔE2000 ≤ 2 ile yakalamak; her denemeden öğrenmek.
 | `recete_kalem` | id, recete_id, pigment_id, oran_phr |
 | `fotograf` | id, recete_id, dosya, cekim_tarihi, numune_bolgesi (x, y, w, h), duzeltme_bilgisi, foto_l/a/b |
 
+Faz 1 eki (K9): `cihaz_olcum` (recete_id, L\*a\*b\*, reflektans dizisi, ışık, gözlemci, SCI/SCE, tekrar, açıklık, cihaz, kalınlık, yoğunluk, zemin, tarih, geçerli)
+ve `ayar` (varsayılan ölçüm koşulları). `recete.cihaz_*` boş kalır.
+
 Kurallar: silme yok, arşivleme var. `foto_*` ile `cihaz_*` alanları asla birbirine kopyalanmaz.
 phr = 100 birim baz malzemeye eklenen pigment miktarı. Gram = phr × parti_gram / 100.
 

@@ -3680,6 +3680,54 @@ Reçete detayında Bilgiler'in altında satır: `history` "Geçmiş" / "Kim, ne 
 olay, yeni → eski; `bodySmall` "07.12.2026 14:05 · e-posta", altında `bodyLarge` satırlar: "P001: 400 g (önceki: 350 g)", "P002 eklendi: 1,2 kg",
 "Renk adı: Yeni (önceki: Eski)". Yalnız okunur; izleyici de görür. Boş: "Geçmiş yok".
 
+## 17. Cihaz ölçümü (K9)
+
+Cihaz değeri her yerde **"Cihaz ölçümü"** adıyla, Foto L\*a\*b\*'dan ayrı bölümde durur. Yöntem üç: elle, yapıştırma, CSV. Bluetooth yok.
+Baz tipleri listesine "TR Light" eklendi; köpüklü bazlarda yoğunluk alanı üstte ve yıldızsız ama öne çıkar.
+
+### 17.1 Reçete formunda bölüm
+
+Pigmentlerden sonra "Cihaz ölçümü (isteğe bağlı)": L\*, a\*, b\* yan yana üç alan; "Dalga boylarını yapıştır" düğmesi; en altta kapalı "Ölçüm koşulları"
+(ışık, gözlemci, SCI/SCE, tekrar, açıklık, cihaz, kalınlık, yoğunluk, zemin, tarih) ve kapalıyken tek satır özeti: "D65 · 10° · SCI · 3 ölçüm".
+Yapıştırma alanı okuduğunu yazar ("31 değer, 400–700 nm, 10 nm arayla") ve küçük eğri gösterir. Dalga boyu varsa Lab ondan hesaplanır;
+cihazın yazdığıyla ΔE > 0,5 ise uyarı satırı çıkar, kayıt engellenmez.
+
+### 17.2 Reçete detayında bölüm
+
+Geçerli ölçüm: renk kutusu, "L\* … a\* … b\* …", koşul özeti. Altında öteki ölçümler, geçerliye göre ΔE; koşullar farklıysa ΔE yerine
+"Farklı koşulda ölçüldü, karşılaştırılamaz". Menü: "Geçerli yap", "Düzelt", "Arşivle". Düğme: "Ölçüm ekle".
+
+### 17.3 Ölçüm ekle / düzelt · 17.4 Ölçüm koşulları
+
+17.3 formdaki bölümün aynısı, tek ekranda, altta "Kaydet". 17.4 Ayarlar'da: yeni ölçümlerin başlangıç değerleri (başta D65, 10°, SCI, 3).
+Eski ölçümler değişmez.
+
+### 17.5 Hızlı giriş
+
+Yeni reçete kaydedilince detayda "Bu bilgilerle yeni reçete" düğmesi: baz, müşteri, tarih, parti ve pigment satırları kopyalanır; kod, ölçüm ve
+fotoğraf boş gelir.
+
+### 17.6 Eksikler
+
+Reçeteler listesinin üstünde satır: "240 reçetenin 180'i hazır". Dokununca: sayaç, ilerleme çubuğu, süzgeç çipleri (Fotoğraf yok, Ölçüm yok,
+Pigment yok), reçete listesi. Fotoğrafı eksik varsa "Toplu fotoğraf ekle" düğmesi.
+
+### 17.7 olcumler.csv
+
+Bölüm 13'teki akışın dördüncü dosyası. Sütunlar: `recete_kod` (ya da `recete_kodu`), `l`, `a`, `b`, `isik`, `gozlemci`, `mod`, `tekrar`,
+`aciklik_mm`, `cihaz_adi`, `kalinlik_mm`, `yogunluk`, `zemin`, `tarih`, `gecerli` ve nm değerli dalga boyu sütunları (`400`, `410` …; `R400`, `400 nm`
+da okunur). Dosyada 2'den büyük değer varsa hepsi yüzdedir. Ölçüm sayılarında nokta da virgül de ondalıktır. Boş koşul Ayarlar'dan gelir. Reçete uygulamada ya da
+aynı dosyalarda olmalı. Aynı ölçüm (reçete, renk, koşul, gün) ikinci kez eklenmez. Hatalar öteki dosyalarla aynı listede, satır satır.
+
+### 17.8 Toplu fotoğraf ekle (Ayarlar ve Eksikler)
+
+1. Açıklama, altta "Fotoğrafları seç". Telefonda sorulur: "Dosyalardan seç" (ad korunur, kendiliğinden eşleşir) / "Galeriden seç" (iOS adı vermez).
+   Bir seferde en çok 100 fotoğraf.
+2. Ön izleme: özet "38 hazır · 2 reçete bekliyor · 1 açılamadı"; satırda 48 px küçük resim, "KOD · Renk adı", dosya adı, uyarı ya da hata.
+   Sıra: açılamayan, reçete bekleyen, hazır. Satıra dokununca büyük fotoğraf + aramalı reçete listesi. Eşleştirme yalnız tam koddur.
+3. "38 fotoğrafı yükle": sırayla, çubukla. Bağlantı koparsa durur, kalan listede bekler; yeniden denemede çift kayıt olmaz. Çıkışta sorulur.
+Renk, fotoğrafın orta karesinden düzeltmesiz ölçülür; orta kare karışık ya da parlaksa satırda söylenir.
+
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği

@@ -1,3 +1,5 @@
+import 'package:file_selector/file_selector.dart'
+    show XTypeGroup, openFiles;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +37,10 @@ abstract interface class FotografSecici {
   /// Fotoğrafı seçer; iptal edilirse `null`. Kamera izni yoksa
   /// [KameraIzniHatasi], fotoğraflar izni yoksa [GaleriIzniHatasi].
   Future<XFile?> sec(FotografKaynagi kaynak);
+
+  /// Birden çok fotoğraf (toplu yükleme); iptalde boş liste. iOS galerisi
+  /// dosya adını vermez; [dosyalardan] seçilince ad korunur.
+  Future<List<XFile>> cokluSec({required bool dosyalardan});
 
   /// Uygulamanın sistem ayarlarını açar (iOS kamera izni için).
   Future<void> ayarlariAc();
@@ -78,6 +84,24 @@ class ImagePickerFotografSecici implements FotografSecici {
       );
     } on PlatformException catch (h) {
       if (h.code == 'camera_access_denied') throw const KameraIzniHatasi();
+      if (h.code == 'photo_access_denied') throw const GaleriIzniHatasi();
+      rethrow;
+    }
+  }
+
+  static const XTypeGroup _resimler = XTypeGroup(
+    label: 'JPEG / PNG',
+    extensions: ['jpg', 'jpeg', 'png'],
+    mimeTypes: ['image/jpeg', 'image/png'],
+    uniformTypeIdentifiers: ['public.jpeg', 'public.png'],
+  );
+
+  @override
+  Future<List<XFile>> cokluSec({required bool dosyalardan}) async {
+    if (dosyalardan) return openFiles(acceptedTypeGroups: const [_resimler]);
+    try {
+      return await _secici.pickMultiImage(requestFullMetadata: false);
+    } on PlatformException catch (h) {
       if (h.code == 'photo_access_denied') throw const GaleriIzniHatasi();
       rethrow;
     }

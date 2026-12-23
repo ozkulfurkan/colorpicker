@@ -73,6 +73,34 @@ void main() {
       expect(ikinci.toplam, 0);
     });
 
+    test('ölçümler: yeni ve kayıtlı reçeteye eklenir, geçerli olan seçilir; '
+        'yedekten okunur, yeniden yüklenmez', () async {
+      final depo = SupabaseAktarimDeposu(yonetici, Yenileyici());
+      final ek = calismaEki;
+      final nm = [for (var n = 400; n <= 700; n += 10) n];
+      final veri = dosyalariOku([
+        _d('receteler.csv', '$_receteBaslik\nO$ek;A;mavi;TPR;deneme;;;;;'),
+        _d('olcumler.csv', 'recete_kodu;L;a;b;gecerli;${nm.join(';')}\n'
+            'O$ek;40;1;2;hayır;${nm.map((_) => '').join(';')}\n'
+            'O$ek;;;;evet;${nm.map((n) => '${n / 10}').join(';')}'),
+      ]);
+      expect((await depo.ekle(veri)).olcum, 2);
+      final sonra = dosyalariOku([
+        _d('olcumler.csv', 'recete_kod;l;a;b\nO$ek;41;1;2'),
+      ]);
+      expect((await depo.ekle(sonra)).olcum, 1);
+      expect((await depo.ekle(veri)).toplam, 0);
+
+      final yedek = await depo.yedekVerisi();
+      final id = yedek.receteler.firstWhere((r) => r.kod == 'O$ek').id;
+      final olcumler = yedek.olcumler.where((o) => o.receteId == id).toList();
+      expect(olcumler, hasLength(3));
+      final gecerli = olcumler.singleWhere((o) => o.gecerli);
+      expect(gecerli.reflektans!.degerler.last, closeTo(0.70, 1e-9));
+      expect((await depo.sayilariIzle().first).olcum,
+          greaterThanOrEqualTo(3));
+    });
+
     test('22 000 satır parçalarla 8 sn sınırına takılmadan eklenir; yedek '
         'sayfalı okunur', () async {
       final depo = SupabaseAktarimDeposu(yonetici, Yenileyici());

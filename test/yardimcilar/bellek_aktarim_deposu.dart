@@ -11,9 +11,12 @@ import 'package:renk_recetesi/features/aktarim/veri/ice_aktarma.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
+
+import 'bellek_recete_deposu.dart';
 
 /// Bellekteki depolar üzerinde [AktarimDeposu] (widget testleri). İşlem
 /// (transaction) yoktur; gerçek tek işlem davranışı Drift testindedir.
@@ -39,6 +42,16 @@ class BellekAktarimDeposu implements AktarimDeposu {
   /// `true` ise `yedekVerisi` hata atar.
   bool yedekHatasi = false;
 
+  /// Ölçümler [BellekReceteDeposu]'nda durur; başka depoda ölçüm yoktur.
+  Future<List<CihazOlcum>> _olcumler() async {
+    final depo = receteler;
+    if (depo is! BellekReceteDeposu) return const [];
+    return [
+      for (final r in await _tumReceteler())
+        ...await depo.olcumleriIzle(r.recete.id).first,
+    ];
+  }
+
   Future<List<ReceteDetayi>> _tumReceteler() async =>
       [...await receteler.izle().first, ...await receteler.arsivIzle().first];
 
@@ -57,6 +70,15 @@ class BellekAktarimDeposu implements AktarimDeposu {
             r.recete.kod:
                 MevcutKayit(r.recete.id, arsivli: r.recete.arsivlendi),
         },
+        olcumler: {
+          for (final o in await _olcumler())
+            olcumImzasi(
+              (await receteler.getir(o.receteId))!.recete.kod,
+              o.lab,
+              o.kosullar,
+              o.tarih,
+            ),
+        },
       );
 
   @override
@@ -68,6 +90,9 @@ class BellekAktarimDeposu implements AktarimDeposu {
     final bazId = {for (final e in mevcut.bazlar.entries) e.key: e.value.id};
     final pigmentId = {
       for (final e in mevcut.pigmentler.entries) e.key: e.value.id,
+    };
+    final receteId = {
+      for (final e in mevcut.receteler.entries) e.key: e.value.id,
     };
     final arsiv = <Future<void> Function()>[];
     for (final p in plan.bazlar) {
@@ -100,7 +125,15 @@ class BellekAktarimDeposu implements AktarimDeposu {
             ),
         ],
       ));
+      receteId[g.kod] = r.recete.id;
       if (p.arsiv) arsiv.add(() => receteler.arsivle(r.recete.id));
+    }
+    for (final o in plan.olcumler) {
+      (receteler as BellekReceteDeposu).olcumYaz(
+        receteId[o.receteKod]!,
+        o.girdi,
+        gecerli: o.gecerli,
+      );
     }
     for (final a in arsiv) {
       await a();
@@ -110,6 +143,7 @@ class BellekAktarimDeposu implements AktarimDeposu {
       baz: plan.bazlar.length,
       recete: plan.receteler.length,
       kalem: plan.kalemSayisi,
+      olcum: plan.olcumler.length,
     );
   }
 
@@ -132,6 +166,7 @@ class BellekAktarimDeposu implements AktarimDeposu {
               sira: k.sira,
             ),
       ],
+      olcumler: await _olcumler(),
       anaFotoLablari: <String, Lab>{
         for (final e in fotolar.entries)
           if (e.value.duzeltme is! DuzeltmeOkunamadi) e.key: e.value.fotoLab,
@@ -147,6 +182,7 @@ class BellekAktarimDeposu implements AktarimDeposu {
       baz: (await bazlar.listele(arsivlilerDahil: true)).length,
       recete: tum.length,
       kalem: tum.fold(0, (t, r) => t + r.kalemler.length),
+      olcum: (await _olcumler()).length,
     );
   }
 }

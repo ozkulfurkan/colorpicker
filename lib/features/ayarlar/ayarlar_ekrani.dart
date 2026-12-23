@@ -48,6 +48,13 @@ class AyarlarEkrani extends ConsumerWidget {
               ),
               Divider(indent: Bosluk.b4),
               _AyarSatiri(
+                ikon: Icons.photo_library_outlined,
+                baslik: Metinler.topluFotograf,
+                aciklama: Metinler.topluFotografAciklama,
+                yol: Yollar.topluFotograf,
+              ),
+              Divider(indent: Bosluk.b4),
+              _AyarSatiri(
                 ikon: Icons.download_outlined,
                 baslik: Metinler.iceAktar,
                 aciklama: Metinler.iceAktarAciklama,

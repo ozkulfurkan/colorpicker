@@ -152,6 +152,7 @@ void main() {
       'baz_malzemeler.csv',
       'receteler.csv',
       'recete_pigmentleri.csv',
+      'olcumler.csv',
     ]);
     final receteMetni = utf8.decode(dosyalar[2].bayt!);
     expect(receteMetni, contains(';42,1;3,2;-28,0\r\n'));

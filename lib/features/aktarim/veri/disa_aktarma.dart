@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
-import 'package:renk_recetesi/core/renk/renk_uzayi.dart';
+import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/features/aktarim/veri/aktarim_bicimi.dart';
@@ -10,6 +10,7 @@ import 'package:renk_recetesi/features/aktarim/veri/csv.dart';
 import 'package:renk_recetesi/features/aktarim/veri/ice_aktarma.dart';
 import 'package:renk_recetesi/features/aktarim/veri/zip.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 
@@ -42,12 +43,16 @@ final class YedekVerisi {
     this.receteler = const [],
     this.kalemler = const [],
     this.anaFotoLablari = const {},
+    this.olcumler = const [],
   });
 
   final List<Pigment> pigmentler;
   final List<BazMalzeme> bazlar;
   final List<Recete> receteler;
   final List<YedekKalemi> kalemler;
+
+  /// Arşivlenmemiş cihaz ölçümleri.
+  final List<CihazOlcum> olcumler;
 
   /// Reçete kimliği → ana fotoğrafın Foto L\*a\*b\*'i (yalnız düzeltme
   /// bilgisi okunabilenler). Cihaz değeri değildir (B2).
@@ -61,12 +66,14 @@ final class YedekSayilari {
     this.baz = 0,
     this.recete = 0,
     this.kalem = 0,
+    this.olcum = 0,
   });
 
   final int pigment;
   final int baz;
   final int recete;
   final int kalem;
+  final int olcum;
 }
 
 /// Kod sırası (B4 kodları ASCII; ikili karşılaştırma yeterli).
@@ -176,6 +183,55 @@ Uint8List recetePigmentleriCsv(YedekVerisi veri) {
   ]);
 }
 
+/// `olcumler.csv` (17.7): reçete koduna, sonra ölçüm gününe göre. Dalga
+/// boyları 0–1 oranıdır; farklı aralıklar aynı dosyada boş hücreyle durur.
+/// Reflektans varsa L, a, b cihazın ekranındaki değerdir (yoksa boş).
+Uint8List olcumlerCsv(YedekVerisi veri) {
+  final receteKodu = {for (final r in veri.receteler) r.id: r.kod};
+  final sirali = [
+    for (final o in veri.olcumler)
+      if (receteKodu.containsKey(o.receteId)) o,
+  ]..sort((a, b) {
+      final r = _kodSirasi(receteKodu[a.receteId]!, receteKodu[b.receteId]!);
+      return r != 0 ? r : a.olusturmaZamani.compareTo(b.olusturmaZamani);
+    });
+  final nmler = {
+    for (final o in sirali)
+      if (o.reflektans case final r?)
+        for (var i = 0; i < r.degerler.length; i++) r.baslangicNm + r.adimNm * i,
+  }.toList()
+    ..sort();
+  return csvYaz([
+    [..._baslik(DosyaTuru.olcumler), for (final nm in nmler) '$nm'],
+    for (final o in sirali) _olcumSatiri(o, receteKodu[o.receteId]!, nmler),
+  ]);
+}
+
+List<String> _olcumSatiri(CihazOlcum o, String receteKod, List<int> nmler) {
+  final lab = o.girdi.lab;
+  final r = o.reflektans;
+  final reflektans = {
+    if (r != null)
+      for (final (i, d) in r.degerler.indexed) r.baslangicNm + r.adimNm * i: d,
+  };
+  return [
+    _m(receteKod),
+    for (final v in [lab?.l, lab?.a, lab?.b]) sayiYaz(v, 6),
+    o.kosullar.isik.ad,
+    '${o.kosullar.gozlemci}',
+    o.kosullar.mod.name.toUpperCase(),
+    '${o.kosullar.tekrar}',
+    sayiYaz(o.aciklikMm, 6),
+    _m(o.cihazAdi),
+    sayiYaz(o.kalinlikMm, 6),
+    sayiYaz(o.yogunluk, 6),
+    if (o.zemin case final z?) Metinler.zeminAdi(z) else '',
+    tarihYaz(o.tarih),
+    evetHayirYaz(o.gecerli),
+    for (final nm in nmler) sayiYaz(reflektans[nm], 10),
+  ];
+}
+
 /// `oran_phr` hücresi (14.6, B3): üssüz, en çok 10 ondalık, gereksiz
 /// sıfırsız; geri yüklemede kabul edilen hassasiyet budur. 10 ondalıkta 0'a
 /// düşen çok küçük phr asla "0" yazılmaz (içe aktarmada hata olurdu): en
@@ -213,7 +269,7 @@ String _isoGun(DateTime t) => '${t.year.toString().padLeft(4, '0')}-'
     '${t.month.toString().padLeft(2, '0')}-'
     '${t.day.toString().padLeft(2, '0')}';
 
-/// Yedek ZIP'i (13.7): dört CSV + OKU-BENI.txt. [simdi] yerel zamandır.
+/// Yedek ZIP'i (13.7): beş CSV + OKU-BENI.txt. [simdi] yerel zamandır.
 Uint8List yedekZipUret(YedekVerisi veri, DateTime simdi) => zipYaz(
       [
         (DosyaTuru.pigmentler.dosyaAdi, pigmentlerCsv(veri.pigmentler)),
@@ -223,12 +279,13 @@ Uint8List yedekZipUret(YedekVerisi veri, DateTime simdi) => zipYaz(
           DosyaTuru.recetePigmentleri.dosyaAdi,
           recetePigmentleriCsv(veri),
         ),
+        (DosyaTuru.olcumler.dosyaAdi, olcumlerCsv(veri)),
         ('OKU-BENI.txt', _txt(okuBeniMetni(yedekTarihi: simdi))),
       ],
       zaman: simdi,
     );
 
-/// Şablon ZIP'i (13.2): yalnız başlık satırlı üç CSV + OKU-BENI.txt.
+/// Şablon ZIP'i (13.2): yalnız başlık satırlı dört CSV + OKU-BENI.txt.
 /// Örnek veri satırı yoktur.
 Uint8List sablonZipUret() => zipYaz([
       (DosyaTuru.pigmentler.dosyaAdi, csvYaz([_baslik(DosyaTuru.pigmentler)])),
@@ -236,6 +293,15 @@ Uint8List sablonZipUret() => zipYaz([
       (
         DosyaTuru.recetePigmentleri.dosyaAdi,
         csvYaz([_baslik(DosyaTuru.recetePigmentleri)]),
+      ),
+      (
+        DosyaTuru.olcumler.dosyaAdi,
+        csvYaz([
+          [
+            ..._baslik(DosyaTuru.olcumler),
+            for (var nm = 400; nm <= 700; nm += 10) '$nm',
+          ],
+        ]),
       ),
       ('OKU-BENI.txt', _txt(okuBeniMetni())),
     ]);
@@ -353,7 +419,26 @@ String okuBeniMetni({DateTime? yedekTarihi}) {
         'parti_miktari_kg (ör. 350) girin; recete_pigmentleri.csv\'de miktar '
         '(ör. 350) ve birim (g, kg ya da mg) yazın.')
     ..writeln('Parti yoksa oran_phr kullanılır. phr: 100 kg baz malzemeye '
-        'katılan pigmentin kg\'ı. İkisi birden yazılırsa miktar geçerlidir.');
+        'katılan pigmentin kg\'ı. İkisi birden yazılırsa miktar geçerlidir.')
+    ..writeln()
+    ..writeln('olcumler.csv (spektrofotometre ölçümleri)')
+    ..writeln('  recete_kod (zorunlu): uygulamadaki ya da receteler.csv '
+        'dosyasındaki reçetenin kodu')
+    ..writeln('  l, a, b: cihazın gösterdiği değerler (ör. 42,5). Dalga boyu '
+        'sütunları doluysa boş bırakılabilir')
+    ..writeln('  400, 410, … 700: dalga boyu değerleri; yüzde (45,5) ya da '
+        '0-1 arası (0,455), bütün dosyada aynı biçimde')
+    ..writeln('  Cihazınızın aralığı farklıysa sütun adlarını değiştirin ya '
+        'da sütun ekleyin (ör. 360, 370, …). Kullanmıyorsanız silin.')
+    ..writeln('  isik: ${Isik.values.map((i) => i.ad).join(', ')} · '
+        'gozlemci: 2 ya da 10 · mod: SCI ya da SCE · tekrar: ölçüm sayısı')
+    ..writeln('    (boşsa Ayarlar > Ölçüm koşulları kullanılır)')
+    ..writeln('  aciklik_mm, cihaz_adi, kalinlik_mm, yogunluk (g/cm³), '
+        'tarih: isteğe bağlı')
+    ..writeln('  zemin: ${liste(OlcumZemini.values, Metinler.zeminAdi)}')
+    ..writeln('  gecerli: evet yazılırsa reçetenin rengi bu ölçüm olur; '
+        'reçetenin ilk ölçümü kendiliğinden geçerlidir')
+    ..writeln('  Aynı ölçüm ikinci kez eklenmez.');
   if (yedekTarihi != null) {
     b
       ..writeln()

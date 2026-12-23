@@ -346,3 +346,10 @@ Bu yol Supabase hesabınıza bağlıdır; Supabase hesabının kendi iki adıml�
 Hiçbir rol (servis rolü ve tablo sahibi dahil) satır değiştiremez, silemez, tabloyu boşaltamaz. Okuma: üyeler. Pigment ve baz kodu o günkü hâliyle
 kopyalanır; kullanıcı silinse de kayıt kalır. Yalnız sıra ya da zaman damgası değişikliği yazılmaz. Göçten önceki değişiklikler yoktur.
 Ekran: reçete detayı → "Geçmiş" (TASARIM 16.3).
+
+## 12. Cihaz ölçümleri (göç 0003)
+
+`public.cihaz_olcum`: reçete başına çok ölçüm; arşivsiz olanlardan en çok biri `gecerli` (kısmi tekil dizin). `reflektans` 0–1 dizisi + `baslangic_nm`, `adim_nm`.
+`public.ayar`: anahtar → JSON (ilk anahtar `olcum_kosullari`). Yetki öteki tablolarla aynıdır: üyeler okur, yönetici `aal2` ile yazar, doğrudan silme yok.
+RPC: `olcum_kaydet`, `olcum_gecerli_yap`, `olcum_arsivle`, `olcum_toplu_ekle` (var olan kimlik atlanır; istemci 200'lük parçalar gönderir),
+`recete_ekle` / `recete_guncelle` isteğe bağlı `p_olcum`. Ölçüm değişiklikleri `gecmis`'e yazılır. Yedek ve geri yükleme iki tabloyu da kapsar.
