@@ -1,11 +1,18 @@
 # Durum
 
+> **DİKKAT – DEPO HERKESE AÇIK (2026-12-22 kontrolü).** Gerçek reçete girilmeden önce Furkan depoyu özel yapmalı:
+> GitHub → colorpicker → Settings → General → Danger Zone → Change visibility → **Private**.
+> Yedek dosyaları da depo açıkken GitHub hesabı olan herkesçe indirilebilir (şifreli olsalar da).
+>
+> **OTOMATİK YEDEK HENÜZ ÇALIŞMIYOR:** `yedek.yml` yalnız `develop`'ta; zamanlanmış işler `main`'den çalışır. K8 `main`'e birleşince başlar.
+
 ## Şu an
 
 - Aktif faz: Faz 0 tamamlandı; K7 (dağıtım hazırlığı ve bakım) tamamlandı (2026-12-07).
-- Aktif kilometre taşı: **K8 – Merkezi veritabanı (Supabase)** (KARARLAR 2026-12-07). Mimari (`docs/BULUT.md`, `supabase/migrations/`) ve tasarım (TASARIM 15) hazırlanıyor.
-- Yarım kalan görev: yok (K8 mimari `docs/BULUT.md` ve tasarım TASARIM 15 bitti)
-- Sıradaki görev: K8 uygulama sırası (BULUT.md 9): ~~A pgTAP testleri + `veritabani-test`~~ (bitti), ~~B `veritabani-goc`~~ (bitti), ~~C yapılandırma~~, ~~D oturum/rol~~, ~~E hata eşleme~~ (bitti), ~~F depolar~~ (bitti: Supabase baz/pigment/reçete/fotoğraf/aktarım depoları, çek/yenile, CI entegrasyon testleri), ~~G taşıma~~ (bitti: Reçeteler'de yönetici kartı → `/ayarlar/buluta-tasi`, zorunlu ZIP, yeniden çalıştırılabilir; 15.4 çakışma kartı, 15.5 yükleme durdurma ve kırık görsel, izleyici yazmasında "yetkiniz yok" da yapıldı), H yedek, I tester turu, J Drift'in kaldırılması. Furkan Apple secret'larını eklerse TestFlight işi bir sonraki `main` birleştirmesinde ilk kez çalışır. Web yayını: `renk-recetesi.pages.dev` (main birleştirmesinde otomatik).
+- Aktif kilometre taşı: **K8 – Merkezi veritabanı (Supabase)**: A–I bitti (iki adımlı doğrulama, geçmiş, fotoğraflı yedek, geri yükleme denemesi, tester turu). Kalan: Furkan'ın onayıyla `main`'e birleştirme ve J (yerel veritabanının kaldırılması; yalnız Furkan "Buluta taşı"yı doğrulayınca).
+- Sıradaki: K9 Cihaz ölçümü → K10 Formülasyon motoru → K11 Deneme döngüsü ve Android (Furkan'ın 2026-12-23 promptları, sırayla).
+- `main`'e birleşince üretime göç 0002 uygulanır, yeni sürüm yayınlanır; Furkan ilk girişte iki adımlı doğrulamayı kurar.
+- Yerel tam test ortamı bu bulut oturumunda çalışıyor: Flutter 3.50.2 `~/flutter`, Docker (`dockerd` elle başlatılır), Supabase CLI 2.122.1 (GitHub release). 54322 portu doluysa `sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329`.
 - Web duman testi (B-212): `tool/web_duman_testi.sh [--derle]` — Playwright ile `build/web`'i açar, Drift worker/IndexedDB ve kod çakışmasını dener (README). CI'da `analiz-test-web` içinde web derlemesinden sonra çalışır (runner'daki google-chrome + `tool/package-lock.json` ile sabit playwright-core); kırmızıysa `web-yayin` yayınlamaz (K7).
 - Tester raporları: `docs/test-raporlari/` (son: `k7-2026-12-07.md`)
 - Teknik not: arayüz import'u `package:material_ui/material_ui.dart` (flutter/material.dart kullanılmaz). CI Flutter 3.50.2'ye ve action'lar SHA'ya sabit; `pubspec.lock` depoda, CI `--enforce-lockfile` kullanır. Lock dosyasını yenilemek için: CI günlüğünde yazdırıp depoya almak gerekir (artifact indirme engelli). 2026-12-06 (3) oturumunda Flutter 3.50.2 `~/flutter` altına kurulabildi; kurulursa yerelde analyze/test yapılır, araç `analysis_options.yaml`'ı değiştirir — commit öncesi geri alın.
@@ -13,6 +20,10 @@
 ## Furkan'dan beklenenler
 
 - [ ] **Supabase (K8):** 1–5 tamam (proje Frankfurt, kayıt kapalı, `supabase` ortamı + `SUPABASE_DB_URL`, `YEDEK_PAROLASI`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`); şema kuruldu (2026-12-07). Furkan kendi kullanıcısını açtı ve yönetici yaptı (adım 6–7, 2026-12-07). Bekleyen: çalışan hesapları (adım 8, istediği zaman) ve yeni sürüm gelince "Buluta taşı" (adım 9). Veritabanı parolası yalnız harf/rakam olmalı (KARARLAR olay satırı).
+- [ ] **Depoyu özel yapın** (yukarıdaki uyarı).
+- [ ] **Fotoğraf yedeği için yedek hesabı:** Supabase → Authentication → Users → Add user: ayrı bir e-posta (ör. kendi adresinize `+yedek` ekleyin), uzun parola, "Auto Confirm User" işaretli (izleyici olur). GitHub → Settings → Environments → `supabase` → gizli ekleyin: `YEDEK_HESABI_EPOSTA`, `YEDEK_HESABI_PAROLA`. Eklenene kadar yalnız veritabanı yedeklenir.
+- [ ] **Yedeğin ikinci kopyası:** ayda bir Actions → Yedek → son çalıştırma → Artifacts dosyasını indirip bilgisayarınıza ve Google Drive'ınıza koyun (dosya şifreli). Otomatik isterseniz Cloudflare R2 açılması gerekir (ödeme yöntemi ister); söylerseniz eklenir.
+- [ ] **`YEDEK_PAROLASI`'nı GitHub dışında da saklayın** (kaybolursa yedekler açılamaz); GitHub ve Supabase hesaplarında iki adımlı doğrulamayı açın.
 - [x] **Web yayını – Cloudflare Pages (tamam, 2026-12-07; adres renk-recetesi.pages.dev):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
   Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
   1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).

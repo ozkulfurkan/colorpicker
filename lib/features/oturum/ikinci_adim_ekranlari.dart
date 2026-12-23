@@ -93,10 +93,9 @@ class _IkinciAdimKurulumEkraniState
     final mesajci = ScaffoldMessenger.maybeOf(context);
     var acildi = false;
     try {
-      acildi = await launchUrl(
-        Uri.parse(adres),
-        mode: LaunchMode.externalApplication,
-      );
+      final uri = Uri.parse(adres);
+      // Sunucudan gelen adres: yalnız doğrulama uygulaması açılabilir.
+      acildi = uri.isScheme('otpauth') && await launchUrl(uri);
     } catch (_) {}
     if (acildi || !mounted) return;
     bilgiGoster(mesajci, context, Metinler.ikinciAdimUygulamaYok);
