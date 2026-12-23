@@ -54,7 +54,12 @@ class OlcumBolumu extends ConsumerWidget {
           Text(Metinler.olcumlerYuklenemedi, style: tema.textTheme.bodyLarge),
         if (ana != null) ...[
           const SizedBox(height: Bosluk.b2),
-          _OlcumSatiri(olcum: ana, konum: konum, yonetici: yonetici),
+          _OlcumSatiri(
+            olcum: ana,
+            konum: konum,
+            yonetici: yonetici,
+            baskaVar: digerleri.isNotEmpty,
+          ),
           if (ana.reflektans case final r?) ...[
             const SizedBox(height: Bosluk.b2),
             DalgaBoyuGrafigi(r),
@@ -111,10 +116,14 @@ class _OlcumSatiri extends ConsumerWidget {
     required this.konum,
     required this.yonetici,
     this.gecerli,
+    this.baskaVar = false,
   });
 
   final CihazOlcum olcum;
   final CihazOlcum? gecerli;
+
+  /// Reçetenin başka ölçümü var mı?
+  final bool baskaVar;
   final ReceteKonumu konum;
   final bool yonetici;
 
@@ -131,9 +140,12 @@ class _OlcumSatiri extends ConsumerWidget {
       case _Eylem.arsivle:
         final onay = await showDialog<bool>(
           context: context,
-          builder: (context) => const OnayDiyalogu(
+          builder: (context) => OnayDiyalogu(
             baslik: Metinler.olcumArsivle,
-            icerik: [Metinler.olcumArsivleAciklama],
+            icerik: [
+              Metinler.olcumArsivleAciklama,
+              if (olcum.gecerli && baskaVar) Metinler.gecerliArsivAciklama,
+            ],
             onayMetni: Metinler.arsivle,
           ),
         );
@@ -211,7 +223,7 @@ class _OlcumSatiri extends ConsumerWidget {
                         ),
                       if (fark != null && fark > OlcumSinirlari.hesapFarkiEnCok)
                         Text(
-                          Metinler.hesapFarkiUyari(labSayiYaz(fark)),
+                          Metinler.cihazHesapFarki(labSayiYaz(fark)),
                           style: ikincil,
                         ),
                       if (olcumKarsilastirmasi(o, gecerli) case final k?)
@@ -225,7 +237,7 @@ class _OlcumSatiri extends ConsumerWidget {
         ),
         if (yonetici)
           PopupMenuButton<_Eylem>(
-            tooltip: Metinler.olcumMenusu,
+            tooltip: Metinler.olcumMenusu(fotoLabYaz(o.lab)),
             onSelected: (e) => _sec(context, ref, e),
             itemBuilder: (context) => [
               const PopupMenuItem(

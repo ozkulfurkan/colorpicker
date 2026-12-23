@@ -100,7 +100,10 @@ class ImagePickerFotografSecici implements FotografSecici {
   Future<List<XFile>> cokluSec({required bool dosyalardan}) async {
     if (dosyalardan) return openFiles(acceptedTypeGroups: const [_resimler]);
     try {
-      return await _secici.pickMultiImage(requestFullMetadata: false);
+      return await _secici.pickMultiImage(
+        requestFullMetadata: false,
+        limit: 100,
+      );
     } on PlatformException catch (h) {
       if (h.code == 'photo_access_denied') throw const GaleriIzniHatasi();
       rethrow;

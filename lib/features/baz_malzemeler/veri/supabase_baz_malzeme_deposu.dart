@@ -145,7 +145,9 @@ final class SupabaseBazMalzemeDeposu implements BazMalzemeDeposu {
         id: s['id'] as String,
         kod: s['kod'] as String,
         ad: s['ad'] as String,
-        tip: BazMalzemeTipi.values.byName(s['tip'] as String),
+        // Yeni sürümün eklediği tip eski sürümde listeyi düşürmesin.
+        tip: BazMalzemeTipi.values.asNameMap()[s['tip']] ??
+            BazMalzemeTipi.diger,
         notlar: s['notlar'] as String?,
         arsivlendi: s['arsivlendi'] as bool,
         olusturmaZamani: zamanOku(s['olusturma_zamani']),

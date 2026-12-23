@@ -105,7 +105,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 - [x] Reçete formunda ölçüm, dalga boyu yapıştırma, hızlı giriş, Eksikler listesi
 - [x] olcumler.csv (içe, dışa, şablon), toplu fotoğraf
 - [x] 300 reçeteyle süre ölçümü (liste 0,1 sn'nin altında)
-- [ ] Tester turu
+- [x] Tester turu (`docs/test-raporlari/k9-2026-12-23.md`)
 
 ## K10 – Formülasyon motoru
 

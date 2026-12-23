@@ -77,6 +77,7 @@ class BellekAktarimDeposu implements AktarimDeposu {
               o.lab,
               o.kosullar,
               o.tarih,
+              dalgaBoyu: o.reflektans != null,
             ),
         },
       );

@@ -74,6 +74,7 @@ class OlcumAlanlari extends StatelessWidget {
               if (kalinlikSor) ...[
                 _SayiAlani(
                   denetci: form.kalinlik,
+                  odak: form.kalinlikOdak,
                   etiket: Metinler.numuneKalinligi,
                   birim: Metinler.mm,
                   hata: form.kalinlikHatasi,
@@ -98,6 +99,10 @@ class OlcumAlanlari extends StatelessWidget {
       );
 
   Widget _labAlanlari(BuildContext context) {
+    final hatalar = {
+      for (final b in LabBileseni.values)
+        if (form.labHatasi(b) case final h?) b: h,
+    };
     final alanlar = [
       for (final (denetci, odak, bilesen) in [
         (form.l, form.lOdak, LabBileseni.l),
@@ -120,14 +125,18 @@ class OlcumAlanlari extends StatelessWidget {
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: bilesen.ad,
-            errorText: form.labHatasi(bilesen),
-            errorMaxLines: 6,
+            // Metin satırın altında tam genişlikte; dar alanda kesilir.
+            error: hatalar.containsKey(bilesen)
+                ? const SizedBox.shrink()
+                : null,
           ),
         ),
     ];
     // Büyük yazıda üç alan yan yana sığmaz.
-    if (MediaQuery.textScalerOf(context).scale(1) >= 1.5) {
-      return Column(
+    final altAlta = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final Widget satir;
+    if (altAlta) {
+      satir = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, alan) in alanlar.indexed) ...[
@@ -136,14 +145,32 @@ class OlcumAlanlari extends StatelessWidget {
           ],
         ],
       );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, alan) in alanlar.indexed) ...[
-          if (i > 0) const SizedBox(width: Bosluk.b2),
-          Expanded(child: alan),
+    } else {
+      satir = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (i, alan) in alanlar.indexed) ...[
+            if (i > 0) const SizedBox(width: Bosluk.b2),
+            Expanded(child: alan),
+          ],
         ],
+      );
+    }
+    final tema = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        satir,
+        for (final h in hatalar.values)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              h,
+              style: tema.textTheme.bodySmall?.copyWith(
+                color: tema.colorScheme.error,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -173,6 +200,24 @@ class OlcumAlanlari extends StatelessWidget {
           alignLabelWithHint: true,
         ),
       ),
+      if (form.birimSorulsun) ...[
+        const SizedBox(height: Bosluk.b3),
+        Semantics(
+          container: true,
+          label: Metinler.dalgaBoyuBirimi,
+          child: SegmentedButton<bool>(
+            emptySelectionAllowed: true,
+            segments: const [
+              ButtonSegment(value: true, label: Text(Metinler.birimYuzde)),
+              ButtonSegment(value: false, label: Text(Metinler.birimOran)),
+            ],
+            selected: {if (form.yuzde case final y?) y},
+            onSelectionChanged: etkin
+                ? (s) => form.yuzde = s.isEmpty ? form.yuzde : s.first
+                : null,
+          ),
+        ),
+      ],
       if (form.aralikSorulsun) ...[
         const SizedBox(height: Bosluk.b3),
         Row(
@@ -299,6 +344,7 @@ class KosulAlanlari extends StatelessWidget {
         ara,
         TextField(
           controller: form.tekrar,
+          focusNode: form.tekrarOdak,
           enabled: etkin,
           keyboardType: TextInputType.number,
           inputFormatters: [
@@ -315,6 +361,7 @@ class KosulAlanlari extends StatelessWidget {
         ara,
         _SayiAlani(
           denetci: form.aciklik,
+          odak: form.aciklikOdak,
           etiket: Metinler.aciklik,
           birim: Metinler.mm,
           hata: form.aciklikHatasi,

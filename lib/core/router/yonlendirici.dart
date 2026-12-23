@@ -224,6 +224,7 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'olcum-kosullari',
+            onExit: _formdanCikis,
             builder: (context, state) => const OlcumKosullariEkrani(),
           ),
           GoRoute(

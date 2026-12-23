@@ -264,7 +264,7 @@ void main() {
       var liste = o.receteler.olcumler[k.recete.id]!;
       expect(liste.firstWhere((x) => x.gecerli).lab.l, 40);
 
-      final menuler = find.byTooltip(Metinler.olcumMenusu);
+      final menuler = find.byTooltip(RegExp('Ölçüm seçenekleri'));
       await t.ensureVisible(menuler.last);
       await t.tap(menuler.last);
       await t.pumpAndSettle();
@@ -300,7 +300,7 @@ void main() {
       await _ac(t, o, yol: Yollar.receteDetay(k.recete.id), izleyici: true);
       expect(find.text(Metinler.cihazLabBaslik), findsOneWidget);
       expect(find.text(Metinler.olcumEkle), findsNothing);
-      expect(find.byTooltip(Metinler.olcumMenusu), findsNothing);
+      expect(find.byTooltip(RegExp('Ölçüm seçenekleri')), findsNothing);
       expect(find.text(Metinler.ayniBazlaYeni), findsNothing);
     });
   });

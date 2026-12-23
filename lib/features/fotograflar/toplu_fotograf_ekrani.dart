@@ -32,8 +32,10 @@ import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 class TopluFotografEkrani extends ConsumerStatefulWidget {
   const TopluFotografEkrani({super.key});
 
-  /// Hazır fotoğraflar bellekte durduğu için (~300 KB) bir seferdeki sınır.
+  /// Hazır fotoğraflar yüklenene kadar bellekte durur: adet ve toplam bayt
+  /// sınırı.
   static const int enCokFotograf = 100;
+  static const int enCokBayt = 60 * 1024 * 1024;
 
   @override
   ConsumerState<TopluFotografEkrani> createState() =>
@@ -46,6 +48,8 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
   /// Hazırlanan ya da yüklenen: (yapılan, toplam).
   (int, int)? _hazirlaniyor;
   (int, int)? _yukleniyor;
+  int _secilen = 0;
+  int _cikarilan = 0;
   bool _durdur = false;
   bool _soruAcik = false;
   bool _cikisSerbest = false;
@@ -123,18 +127,20 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
     }
     if (dosyalar.isEmpty || !mounted) return;
     const enCok = TopluFotografEkrani.enCokFotograf;
-    if (dosyalar.length > enCok) {
-      bilgiGoster(mesajci, context, Metinler.topluCokFotograf(enCok));
-    }
     final alinan = dosyalar.take(enCok).toList();
     final kodaGore = {for (final r in receteler) r.recete.kod: r};
     setState(() {
       _satirlar.clear();
+      _secilen = dosyalar.length;
+      _cikarilan = 0;
       _hazirlaniyor = (0, alinan.length);
     });
+    var bayt = 0;
     for (final (i, dosya) in alinan.indexed) {
+      if (bayt > TopluFotografEkrani.enCokBayt) break;
       final satir = await _hazirla(dosya, kodaGore);
       if (!mounted || _durdur) return;
+      bayt += satir.hazir?.bayt.length ?? 0;
       setState(() {
         _satirlar.add(satir);
         _hazirlaniyor = (i + 1, alinan.length);
@@ -142,7 +148,7 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
     }
     // Seçim isteyenler üstte: 100 satırın arasında aranmasın.
     int sira(TopluFotografSatiri s) =>
-        s.hazir == null ? 0 : (s.recete == null ? 1 : 2);
+        s.acilamadi ? 0 : (s.receteBekliyor ? 1 : 2);
     setState(() {
       _hazirlaniyor = null;
       final sirali = [
@@ -265,6 +271,7 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
         );
         satir
           ..yuklendi = true
+          ..hazir = null
           ..hata = null;
       } on YuklemeDurduruldu {
         return;
@@ -331,8 +338,7 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
         onPressed: _yukle,
       );
     }
-    final eslesmeyen = _satirlar.any((s) => s.hazir != null && !s.yuklendi);
-    if (eslesmeyen) return null;
+    if (_satirlar.any((s) => s.receteBekliyor)) return null;
     return KaydetCubugu(
       kaydediliyor: false,
       metin: Metinler.fotograflariSec,
@@ -347,7 +353,7 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
         ?.copyWith(color: tema.colorScheme.onSurfaceVariant);
     final ilerleme = _hazirlaniyor ?? _yukleniyor;
     final eslesmeyen =
-        _satirlar.where((s) => s.hazir != null && s.recete == null).length;
+        _satirlar.where((s) => s.receteBekliyor).length;
     return ListView.separated(
       itemCount: _satirlar.length + 1,
       separatorBuilder: (_, i) =>
@@ -388,12 +394,21 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
                     Metinler.topluOzet(
                       hazir: _yuklenebilir,
                       secilecek: eslesmeyen,
-                      hatali: _satirlar.where((s) => s.hazir == null).length,
+                      hatali: _satirlar.where((s) => s.acilamadi).length,
                       yuklenen: _yuklenen,
                     ),
                     style: tema.textTheme.titleMedium,
                   ),
                 ),
+                if (_secilen > _satirlar.length + _cikarilan) ...[
+                  const SizedBox(height: Bosluk.b1),
+                  Text(
+                    Metinler.topluAlinmayan(
+                      _secilen,
+                      _satirlar.length + _cikarilan,
+                    ),
+                  ),
+                ],
                 if (eslesmeyen > 0) ...[
                   const SizedBox(height: Bosluk.b1),
                   Text(Metinler.topluEslesmeyenAciklama, style: ikincil),
@@ -410,7 +425,7 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     final r = s.recete;
-    final uyari = s.hazir == null || s.yuklendi
+    final uyari = s.hazir == null
         ? null
         : switch (s.olcum?.uyari) {
             BolgeUyarisi.cokParlak => Metinler.topluCokParlak,
@@ -422,7 +437,7 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
         Metinler.topluFotografiVar,
       if (uyari != null) uyari,
     ];
-    final baslik = s.hazir == null
+    final baslik = s.acilamadi
         ? s.ad
         : r == null
             ? Metinler.receteSecin
@@ -436,7 +451,9 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
         child: SizedBox.square(
           dimension: 48,
           child: s.hazir == null
-              ? Icon(Icons.broken_image_outlined, color: renkler.error)
+              ? s.yuklendi
+                  ? const Icon(Icons.image_outlined)
+                  : Icon(Icons.broken_image_outlined, color: renkler.error)
               : Image.memory(
                   s.hazir!.bayt,
                   fit: BoxFit.cover,
@@ -450,14 +467,14 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
         baslik,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: s.hazir != null && r == null
+        style: s.receteBekliyor
             ? TextStyle(color: renkler.primary)
             : null,
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (s.hazir != null)
+          if (!s.acilamadi)
             Text(s.ad, maxLines: 1, overflow: TextOverflow.ellipsis),
           for (final n in notlar) Text(n),
           if (s.hata case final h?)
@@ -471,7 +488,10 @@ class _TopluFotografEkraniState extends ConsumerState<TopluFotografEkrani> {
               : IconButton(
                   tooltip: Metinler.topluCikar(s.ad),
                   icon: const Icon(Icons.close),
-                  onPressed: () => setState(() => _satirlar.remove(s)),
+                  onPressed: () => setState(() {
+                    _satirlar.remove(s);
+                    _cikarilan++;
+                  }),
                 ),
       onTap: secilebilir ? () => _receteSec(s, receteler) : null,
     );

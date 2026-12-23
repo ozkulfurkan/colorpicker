@@ -69,6 +69,8 @@ else
 fi
 
 sql -f "$ARAC/yedek_sayim.sql" > "$D/yeni.txt"
+# 0003 göçünün eklediği baz: eski yedekte yoksa yeniden konur (sayımdan sonra).
+sql -c "insert into public.baz_malzeme (kod, ad, tip) values ('TR-LIGHT', 'TR Light', 'tr_light') on conflict (kod) do nothing" > /dev/null
 echo "Kayıt sayıları (yedek → geri yüklenen):"
 paste -d' ' "$D/dokum/ozet.txt" "$D/yeni.txt"
 if [ "$foto" != 0 ]; then

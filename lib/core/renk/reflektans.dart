@@ -43,7 +43,12 @@ final class Reflektans {
   final int adimNm;
   final List<double> degerler;
 
-  static const int enAzDeger = 7;
+  /// Renk hesabı görünür bölgenin tamamını ister (400–700 nm, en çok 20 nm
+  /// adım); eksik bölge uydurulmaz.
+  static const int enAzDeger = 16;
+  static const int enCokAdim = 20;
+  static const int kapsamBas = 400;
+  static const int kapsamBitis = 700;
   static const int enCokDeger = 401;
   static const double enCokOran = 2;
 
@@ -54,9 +59,10 @@ final class Reflektans {
       degerler.length >= enAzDeger &&
       degerler.length <= enCokDeger &&
       adimNm >= 1 &&
-      adimNm <= 50 &&
+      adimNm <= enCokAdim &&
       baslangicNm >= 300 &&
-      baslangicNm <= 700 &&
+      baslangicNm <= kapsamBas &&
+      bitisNm >= kapsamBitis &&
       bitisNm <= 1100 &&
       degerler.every((d) => d >= 0 && d <= enCokOran);
 

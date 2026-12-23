@@ -3690,7 +3690,8 @@ Baz tipleri listesine "TR Light" eklendi; köpüklü bazlarda yoğunluk alanı �
 Pigmentlerden sonra "Cihaz ölçümü (isteğe bağlı)": L\*, a\*, b\* yan yana üç alan; "Dalga boylarını yapıştır" düğmesi; en altta kapalı "Ölçüm koşulları"
 (ışık, gözlemci, SCI/SCE, tekrar, açıklık, cihaz, kalınlık, yoğunluk, zemin, tarih) ve kapalıyken tek satır özeti: "D65 · 10° · SCI · 3 ölçüm".
 Yapıştırma alanı okuduğunu yazar ("31 değer, 400–700 nm, 10 nm arayla") ve küçük eğri gösterir. Dalga boyu varsa Lab ondan hesaplanır;
-cihazın yazdığıyla ΔE > 0,5 ise uyarı satırı çıkar, kayıt engellenmez.
+cihazın yazdığıyla ΔE > 0,5 ise uyarı satırı çıkar, kayıt engellenmez. Değerlerin yüzde mi oran mı olduğu anlaşılamazsa (koyu numune) iki seçenek
+sorulur. Alan hataları üç kutunun altında tam genişlikte yazılır.
 
 ### 17.2 Reçete detayında bölüm
 
@@ -3704,8 +3705,8 @@ Eski ölçümler değişmez.
 
 ### 17.5 Hızlı giriş
 
-Yeni reçete kaydedilince detayda "Bu bilgilerle yeni reçete" düğmesi: baz, müşteri, tarih, parti ve pigment satırları kopyalanır; kod, ölçüm ve
-fotoğraf boş gelir.
+Detayda iki düğme: "Yeni reçete (aynı baz ve parti)" ve "Bu reçeteden kopyala" (pigment satırları ve renk adı da gelir). Kod, ölçüm ve fotoğraf boş,
+tarih bugündür. Arşivli olduğu için kopyalanmayan pigment ya da baz bilgi kutusunda adıyla yazılır.
 
 ### 17.6 Eksikler
 
@@ -3716,7 +3717,7 @@ Pigment yok), reçete listesi. Fotoğrafı eksik varsa "Toplu fotoğraf ekle" d�
 
 Bölüm 13'teki akışın dördüncü dosyası. Sütunlar: `recete_kod` (ya da `recete_kodu`), `l`, `a`, `b`, `isik`, `gozlemci`, `mod`, `tekrar`,
 `aciklik_mm`, `cihaz_adi`, `kalinlik_mm`, `yogunluk`, `zemin`, `tarih`, `gecerli` ve nm değerli dalga boyu sütunları (`400`, `410` …; `R400`, `400 nm`
-da okunur). Dosyada 2'den büyük değer varsa hepsi yüzdedir. Ölçüm sayılarında nokta da virgül de ondalıktır. Boş koşul Ayarlar'dan gelir. Reçete uygulamada ya da
+da okunur). `reflektans_birimi` (yuzde / oran) boşsa dosyada `%` işareti ya da 2'den büyük değer varsa yüzdedir; anlaşılamazsa satırda sorulur. Ölçüm sayılarında nokta da virgül de ondalıktır. Boş koşul Ayarlar'dan gelir. Reçete uygulamada ya da
 aynı dosyalarda olmalı. Aynı ölçüm (reçete, renk, koşul, gün) ikinci kez eklenmez. Hatalar öteki dosyalarla aynı listede, satır satır.
 
 ### 17.8 Toplu fotoğraf ekle (Ayarlar ve Eksikler)

@@ -1049,7 +1049,7 @@ abstract final class Metinler {
   static String csvOlcumReceteYok(String kod) =>
       '“$kod” kodlu reçete ne uygulamada ne de bu dosyalarda var.';
   static const String csvOlcumZatenVar =
-      'Aynı ölçüm zaten kayıtlı; yeniden eklenmedi.';
+      'Aynı ölçüm zaten kayıtlı ya da arşivde; yeniden eklenmedi.';
   static const String csvDalgaBoyuEksik =
       'Dalga boyu değeri eksik. Satırdaki değerler eşit aralıklı olmalı.';
   static String csvReceteHatali(int n) =>
@@ -1388,12 +1388,32 @@ abstract final class Metinler {
       'Virgül hem ondalık hem ayırıcı görünüyor. Değerleri alt alta ya da '
       'noktalı virgülle ayırarak yapıştırın.';
   static String dalgaBoyuAz(int n) =>
-      'Yalnız $n değer okundu. En az 7 değer gerekir.';
+      'Yalnız $n değer okundu. Renk hesabı için 400–700 nm arası, en çok '
+      '20 nm aralıkla en az 16 değer gerekir.';
   static String dalgaBoyuAralikSor(int n) =>
       '$n değer okundu ama dalga boyları anlaşılamadı. İlk dalga boyunu ve '
       'adımı yazın.';
   static const String dalgaBoyuSinirDisi =
-      'Değerler ya da dalga boyları olması gereken aralığın dışında.';
+      'Dalga boyları 400–700 nm arasını kapsamalı (aralık en çok 20 nm), '
+      'değerler %0 ile %200 arasında olmalı.';
+  static const String dalgaBoyuBirimi = 'Değerlerin birimi';
+  static const String birimYuzde = 'Yüzde (0–100)';
+  static const String birimOran = 'Oran (0–1)';
+  static const String dalgaBoyuBirimSor =
+      'Değerler çok küçük: koyu bir numunenin yüzdesi de oran da olabilir. '
+      'Birimini seçin.';
+  static const String csvBirimBelirsiz =
+      'Dalga boyu değerleri yüzde mi oran mı anlaşılamadı. '
+      'reflektans_birimi sütununa yuzde ya da oran yazın.';
+  static const String csvLabUyusmuyor =
+      'Yazılan L*a*b* ile dalga boyundan hesaplanan çok farklı. Satırların '
+      'karışmadığını denetleyin.';
+  static const String yalnizYogunluk =
+      'Yoğunluk ölçümle birlikte kaydedilir. L*, a*, b* girin ya da yoğunluğu '
+      'silin.';
+  static String cihazHesapFarki(String de) =>
+      'Cihazın verdiği L*a*b* ile fark: ΔE $de. Dalga boyundan hesaplanan '
+      'kullanılıyor.';
   static const String dalgaBoyuBaslangic = 'İlk dalga boyu';
   static const String dalgaBoyuAdim = 'Adım';
   static const String nm = 'nm';
@@ -1411,7 +1431,8 @@ abstract final class Metinler {
   static const String yogunluk = 'Yoğunluk';
   static const String yogunlukBirimi = 'g/cm³';
   static const String yogunlukOnemliYardim =
-      'Bu baz köpürür; yoğunluk rengi değiştirir. Numunenin yoğunluğunu yazın.';
+      'Bu baz köpürür, yoğunluk rengi değiştirir. Ölçüm girerken numunenin '
+      'yoğunluğunu da yazın.';
   static const String aciklik = 'Ölçüm açıklığı';
   static const String zemin = 'Numunenin arkasındaki zemin';
   static String zeminAdi(OlcumZemini z) => switch (z) {
@@ -1462,7 +1483,10 @@ abstract final class Metinler {
   static const String olcumBulunamadi = 'Ölçüm bulunamadı.';
   static const String olcumlerYuklenemedi = 'Ölçümler yüklenemedi.';
   static const String islemYapilamadi = 'İşlem yapılamadı. Tekrar deneyin.';
-  static const String olcumMenusu = 'Ölçüm seçenekleri';
+  static String olcumMenusu(String lab) => 'Ölçüm seçenekleri: $lab';
+  static const String gecerliArsivAciklama =
+      'Geçerli ölçüm bu. Arşivlenince yerine en yeni ölçüm geçer ve reçetenin '
+      'rengi değişir.';
   static const String olcumSilinemez =
       'Kayıtlı ölçüm burada boşaltılamaz. Kaldırmak için reçete sayfasında '
       'ölçümü arşivleyin.';
@@ -1478,6 +1502,8 @@ abstract final class Metinler {
   // Hızlı giriş ve eksikler (K9).
   static const String ayniBazlaYeni = 'Yeni reçete (aynı baz ve parti)';
   static const String buReceteden = 'Bu reçeteden kopyala';
+  static String kopyalanmayan(List<String> kodlar) =>
+      '${kodlar.join(', ')} arşivde olduğu için kopyalanmadı.';
   static String kopyaBilgi(String kod) =>
       '$kod reçetesinden kopyalandı. Yeni kodu yazın; ölçüm ve fotoğraf '
       'kopyalanmaz.';
@@ -1506,8 +1532,6 @@ abstract final class Metinler {
       'Dosya adı korunur, reçeteler kendiliğinden eşleşir';
   static const String topluGaleriAciklama =
       'Galeri dosya adını vermez, reçeteleri siz seçersiniz';
-  static String topluCokFotograf(int n) =>
-      'Bir seferde en çok $n fotoğraf alınır. İlk $n fotoğraf listelendi.';
   static String topluHazirlaniyor(int n, int toplam) =>
       'Fotoğraflar hazırlanıyor: $n / $toplam';
   static String topluYukleniyor(int n, int toplam) =>
@@ -1536,7 +1560,10 @@ abstract final class Metinler {
   static const String topluKarisik =
       'Orta bölümde birden çok renk var; numune ortada olmayabilir.';
   static const String topluEklendi = 'Eklendi';
-  static String topluCikar(String ad) => '$ad listeden çıkar';
+  static String topluCikar(String ad) => 'Listeden çıkar: $ad';
+  static String topluAlinmayan(int secilen, int alinan) =>
+      'Seçtiğiniz $secilen fotoğraftan ilk $alinan tanesi alındı. Bunları '
+      'yükledikten sonra kalanları seçin.';
   static String topluYukle(int n) => '$n fotoğrafı yükle';
   static const String fotografYukleniyorKisa = 'Yükleniyor';
   static String topluYuklendi(int n) => '$n fotoğraf eklendi.';

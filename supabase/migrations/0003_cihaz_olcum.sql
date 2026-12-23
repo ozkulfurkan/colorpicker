@@ -64,22 +64,23 @@ create table public.cihaz_olcum (
     and (reflektans is null) = (reflektans_adim_nm is null)),
   constraint cihaz_olcum_reflektans_gecerli check (reflektans is null or (
     array_ndims(reflektans) = 1
-    and cardinality(reflektans) between 7 and 401
+    and cardinality(reflektans) between 16 and 401
     and array_position(reflektans, null) is null
     and 0 <= all (reflektans) and 2 >= all (reflektans)
-    and reflektans_adim_nm between 1 and 50
-    and reflektans_baslangic_nm between 300 and 700
-    and reflektans_baslangic_nm + reflektans_adim_nm * (cardinality(reflektans) - 1) <= 1100)),
+    -- Görünür bölgenin tamamı: 400-700 nm.
+    and reflektans_adim_nm between 1 and 20
+    and reflektans_baslangic_nm between 300 and 400
+    and reflektans_baslangic_nm + reflektans_adim_nm * (cardinality(reflektans) - 1) between 700 and 1100)),
   constraint cihaz_olcum_isik_gecerli check (isik in ('D65', 'D50', 'A', 'C', 'TL84')),
   constraint cihaz_olcum_gozlemci_gecerli check (gozlemci in (2, 10)),
   constraint cihaz_olcum_mod_gecerli check (mod in ('sci', 'sce')),
   constraint cihaz_olcum_tekrar_gecerli check (tekrar_sayisi between 1 and 100),
   constraint cihaz_olcum_aciklik_gecerli check (aciklik_mm is null or (aciklik_mm > 0 and aciklik_mm <= 100)),
-  constraint cihaz_olcum_cihaz_adi_gecerli check (cihaz_adi is null or (char_length(cihaz_adi) between 1 and 80 and cihaz_adi = btrim(cihaz_adi))),
+  constraint cihaz_olcum_cihaz_adi_gecerli check (cihaz_adi is null or (char_length(cihaz_adi) between 1 and 80 and cihaz_adi = btrim(cihaz_adi) and cihaz_adi !~ '[[:cntrl:]\u202a-\u202e\u2066-\u2069]')),
   constraint cihaz_olcum_kalinlik_gecerli check (kalinlik_mm is null or (kalinlik_mm > 0 and kalinlik_mm <= 50)),
   constraint cihaz_olcum_yogunluk_gecerli check (yogunluk is null or (yogunluk >= 0.05 and yogunluk <= 5)),
   constraint cihaz_olcum_zemin_gecerli check (zemin is null or zemin in ('beyaz', 'gri', 'siyah', 'diger')),
-  constraint cihaz_olcum_tarih_gecerli check (olcum_tarihi is null or olcum_tarihi >= date '2000-01-01'),
+  constraint cihaz_olcum_tarih_gecerli check (olcum_tarihi is null or olcum_tarihi between date '2000-01-01' and date '2100-01-01'),
   constraint cihaz_olcum_arsivli_gecerli_olamaz check (not (gecerli and arsivlendi))
 );
 
@@ -343,6 +344,9 @@ declare
   n integer := 0;
 begin
   perform ozel.yonetici_olmali();
+  if jsonb_typeof(p) is distinct from 'array' or jsonb_array_length(p) > 500 then
+    raise exception using errcode = '22023', message = 'En çok 500 ölçümlük liste verilmeli.';
+  end if;
   for e in select * from jsonb_array_elements(p) loop
     if not exists (select 1 from public.cihaz_olcum t where t.id = (e ->> 'id')::uuid) then
       perform ozel.olcum_yaz((e ->> 'recete_id')::uuid, e, coalesce((e ->> 'gecerli')::boolean, false), null);

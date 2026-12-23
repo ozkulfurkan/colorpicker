@@ -4,6 +4,7 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-23 | K9 tester turu: dalga boyunun yüzde mi oran mı olduğu anlaşılamazsa (koyu numune) tahmin edilmez, cihazın L\*a\*b\*'i ile karar verilir ya da sorulur; veri 400–700 nm arasını en çok 20 nm adımla kapsamalı; CSV'de cihaz Lab'ı ile hesaplanan ΔE > 5 ise satır reddedilir | Siyah numune beyaz okunabiliyordu | Proje müdürü |
 | 2026-12-23 | K8–K11 `main`'e birlikte, dört iş bitince alınır | Tek seferde yayın | Furkan |
 | 2026-12-23 | K9: ölçümler ayrı `cihaz_olcum` tablosunda (reçete başına çok ölçüm, biri geçerli). `recete.cihaz_*` sütunları kullanılmaz, B2 gereği boş kalır | Tek kaynak; iki yerde aynı değer tutulmaz | Proje müdürü |
 | 2026-12-23 | K9: reflektans 0–1 oranıyla, eşit aralıklı dizi olarak saklanır; L\*a\*b\* ondan hesaplanır, cihazınki ayrıca tutulur. Varsayılan D65, 10°, SCI, 3 tekrar. Koşulu farklı ölçümler karşılaştırılmaz | Markadan bağımsız ve denetlenebilir | Proje müdürü |

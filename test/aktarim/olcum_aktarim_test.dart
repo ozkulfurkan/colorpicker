@@ -109,9 +109,9 @@ void main() {
         '$kod;${_nm.map((n) => sayiYaz(f(n), 4)).join(';')}';
     final o = _on([
       'recete_kod;${_nm.join(';')}',
-      satir('R1', (n) => n % 20 == 0 ? 0.4 : null),
-      satir('R2', (n) => n == 450 ? null : 0.4),
-      satir('R2', (n) => n < 420 ? 0.4 : null),
+      satir('R1', (n) => n % 20 == 0 ? 40 : null),
+      satir('R2', (n) => n == 450 ? null : 40),
+      satir('R2', (n) => n < 420 ? 40 : null),
       satir('R2', (_) => null),
     ].join('\n'));
     expect(o.plan.olcumler.single.girdi.reflektans!.adimNm, 20);
@@ -120,6 +120,22 @@ void main() {
       '4:400:${Metinler.dalgaBoyuAz(2)}',
       '5:l:${Metinler.olcumDegeriYok}',
     ]);
+  });
+
+  test('koyu numuneler: % işareti, birim sütunu ya da Lab yoksa satırda '
+      'sorulur', () {
+    String satir(String d) => _nm.map((_) => d).join(';');
+    final bas = 'recete_kod;l;a;b;reflektans_birimi;${_nm.join(';')}';
+    double l(OnIzleme o) => o.plan.olcumler.single.girdi.kullanilanLab!.l;
+    expect(_hatalar(_on('$bas\nR1;;;;;${satir('0,8')}')),
+        ['2:reflektans_birimi:${Metinler.csvBirimBelirsiz}']);
+    expect(l(_on('$bas\nR1;;;;;${satir('0,8%')}')), closeTo(7.2, 0.2));
+    expect(l(_on('$bas\nR1;;;;yüzde;${satir('0,8')}')), closeTo(7.2, 0.2));
+    expect(l(_on('$bas\nR1;;;;oran;${satir('0,8')}')), closeTo(91.7, 0.2));
+    expect(l(_on('$bas\nR1;7;0;0;;${satir('0,8')}')), closeTo(7.2, 0.2));
+    expect(l(_on('$bas\nR1;;;;;${satir('45,5%')}')), closeTo(73.2, 0.2));
+    expect(_hatalar(_on('$bas\nR1;20;40;0;yuzde;${satir('45,5')}')),
+        ['2:l:${Metinler.csvLabUyusmuyor}']);
   });
 
   test('satır satır hatalar', () {
@@ -189,7 +205,7 @@ void main() {
       kalemler: const [],
     ));
     final spektral = OlcumGirdisi(
-      lab: const Lab(50.123456, -10.5, 7),
+      lab: const Lab(74, 7, 23),
       reflektans: Reflektans(
         baslangicNm: 400,
         adimNm: 10,

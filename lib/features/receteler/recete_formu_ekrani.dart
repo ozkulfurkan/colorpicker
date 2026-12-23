@@ -401,6 +401,9 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
 
   late final OlcumFormu _olcum;
 
+  /// Kopyada arşivli olduğu için gelmeyen baz ve pigment kodları.
+  final List<String> _kopyalanmayan = [];
+
   /// Açılıştaki kalınlık metni (kayıtlı değer değişmedikçe ondalık sınırı
   /// yeniden sorulmaz).
   late final String _ilkKalinlik;
@@ -501,7 +504,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     _tarihMetni = TextEditingController(text: _tarihYaz(_tarih));
     if (d == null) {
       final baz = widget.kaynak?.bazMalzeme;
-      if (baz != null && !baz.arsivlendi) _bazId = baz.id;
+      if (baz != null && !baz.arsivlendi) {
+        _bazId = baz.id;
+      } else if (baz != null) {
+        _kopyalanmayan.add(baz.kod);
+      }
     }
     final parti = (d ?? widget.kaynak)?.recete.partiMiktariKg;
     _ilkParti = parti == null ? '' : kgYaz(parti);
@@ -509,7 +516,10 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     _uygulananParti = parti;
     for (final k in (d ?? kopya)?.kalemler ?? const <ReceteKalemi>[]) {
       // Arşivli pigment yalnız zaten içinde olduğu reçetede kalabilir (B5).
-      if (d == null && k.pigment.arsivlendi) continue;
+      if (d == null && k.pigment.arsivlendi) {
+        _kopyalanmayan.add(k.pigment.kod);
+        continue;
+      }
       if (parti == null) {
         _kalemler.add(_yeniKalem(k.pigment, fiyatYaz(k.oranPhr)));
         continue;
@@ -1034,7 +1044,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       final hatali = _olcum.dogrula(zorunlu: !_olcum.yeni);
       if (hatali != null) {
         if (_olcum.bos) _mesajGoster(Metinler.olcumSilinemez);
-        _odakla(hatali);
+        olcumAlaninaOdaklan(hatali);
         return;
       }
     }
@@ -1233,7 +1243,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
                         ],
                         if (widget.kopya && widget.kaynak != null) ...[
                           ArsivBilgiKutusu(
-                            Metinler.kopyaBilgi(widget.kaynak!.recete.kod),
+                            [
+                              Metinler.kopyaBilgi(widget.kaynak!.recete.kod),
+                              if (_kopyalanmayan.isNotEmpty)
+                                Metinler.kopyalanmayan(_kopyalanmayan),
+                            ].join(' '),
                             ikon: Icons.copy_outlined,
                           ),
                           const SizedBox(height: Bosluk.b4),

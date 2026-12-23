@@ -1,7 +1,7 @@
 -- Cihaz ölçümü ve ortak ayarlar (göç 0003): yetki, sınırlar, tek geçerli
 -- ölçüm, reçeteyle tek işlem, geçmiş.
 begin;
-select plan(41);
+select plan(48);
 \ir _ortak.psql
 
 select is((select tip from public.baz_malzeme where kod = 'TR-LIGHT'), 'tr_light', 'TR Light bazı var');
@@ -23,7 +23,7 @@ select results_eq(
 select lives_ok($$ select public.olcum_kaydet('30000000-0000-4000-8000-000000000001',
   '{"id": "60000000-0000-4000-8000-000000000002", "l": 51, "a": 1, "b": -2, "mod": "sce",
     "reflektans_baslangic_nm": 400, "reflektans_adim_nm": 10,
-    "reflektans": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7], "cihazin_l": 51.1, "cihazin_a": 1, "cihazin_b": -2}') $$,
+    "reflektans": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7], "cihazin_l": 51.1, "cihazin_a": 1, "cihazin_b": -2}') $$,
   'dalga boyu verisiyle ikinci ölçüm');
 select is((select id from public.cihaz_olcum where gecerli), '60000000-0000-4000-8000-000000000001'::uuid,
   'ikinci ölçüm geçerliyi değiştirmez');
@@ -52,10 +52,14 @@ select is(pg_temp.dene('{"b": -129}'), '23514', 'b* sınırı');
 select is(pg_temp.dene('{"l": null}'), '23502', 'L* zorunlu');
 select is(pg_temp.dene('{"cihazin_l": 50}'), '23514', 'cihazın L*a*b* değeri birlikte girilir');
 select is(pg_temp.dene('{"reflektans": [0.1]}'), '23514', 'reflektans adımsız olmaz');
-select is(pg_temp.dene('{"reflektans": [1,1,1,1,1,1,3], "reflektans_baslangic_nm": 400, "reflektans_adim_nm": 10}'),
+select is(pg_temp.dene('{"reflektans": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3], "reflektans_baslangic_nm": 400, "reflektans_adim_nm": 10}'),
   '23514', 'reflektans 0-2 dışında olamaz');
-select is(pg_temp.dene('{"reflektans": [1,1,1,1,1,1,null], "reflektans_baslangic_nm": 400, "reflektans_adim_nm": 10}'),
+select is(pg_temp.dene('{"reflektans": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,null], "reflektans_baslangic_nm": 400, "reflektans_adim_nm": 10}'),
   '23514', 'reflektansta boş değer olamaz');
+select is(pg_temp.dene('{"reflektans": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1], "reflektans_baslangic_nm": 500, "reflektans_adim_nm": 10}'),
+  '23514', 'reflektans 400-700 nm arasını kapsamalı');
+select is(pg_temp.dene('{"olcum_tarihi": "9999-01-01"}'), '23514', 'uç tarih olmaz');
+select is(pg_temp.dene('{"cihaz_adi": "a\nb"}'), '23514', 'cihaz adında satır sonu olmaz');
 select is(pg_temp.dene('{"isik": "LED"}'), '23514', 'bilinmeyen ışık');
 select is(pg_temp.dene('{"gozlemci": 5}'), '23514', 'bilinmeyen gözlemci');
 select is(pg_temp.dene('{"mod": "x"}'), '23514', 'bilinmeyen mod');
@@ -74,6 +78,9 @@ select throws_ok($$ select public.recete_ekle(
     "baz_malzeme_id": "10000000-0000-4000-8000-000000000001"}', '[]', '{"l": 400, "a": 1, "b": 2}') $$,
   '23514', null, 'ölçüm geçersizse');
 select is_empty($$ select 1 from public.recete where kod = 'R21' $$, 'reçete de eklenmez');
+select throws_ok($$ select public.olcum_toplu_ekle((select jsonb_agg('{}'::jsonb) from generate_series(1, 501))) $$,
+  '22023', null, 'tek çağrıda en çok 500 ölçüm');
+select throws_ok($$ select public.olcum_toplu_ekle(null) $$, '22023', null, 'liste zorunlu');
 select is(public.olcum_toplu_ekle('[
   {"id": "60000000-0000-4000-8000-000000000001", "recete_id": "30000000-0000-4000-8000-000000000001", "l": 9, "a": 9, "b": 9},
   {"id": "60000000-0000-4000-8000-000000000009", "recete_id": "30000000-0000-4000-8000-000000000020", "l": 9, "a": 9, "b": 9, "gecerli": true}]'),
@@ -83,6 +90,10 @@ select is((select l from public.cihaz_olcum where recete_id = '30000000-0000-400
 select ok(exists (select 1 from public.gecmis where tablo = 'cihaz_olcum' and islem = 'ekleme'
   and recete_id = '30000000-0000-4000-8000-000000000020'), 'ölçüm geçmişe yazılır');
 select lives_ok($$ insert into public.ayar values ('olcum_kosullari', '{"isik": "D65"}') $$, 'yönetici ayar yazar');
+
+select test_yardim.oturum('yonetici_aal1');
+select throws_ok($$ select public.olcum_toplu_ekle('[]') $$, '42501', null, 'ikinci adım olmadan toplu ekleme yok');
+select throws_ok($$ insert into public.ayar values ('olcum_kosullari', '{}') $$, '42501', null, 'ikinci adım olmadan ayar yazılmaz');
 
 select test_yardim.oturum('izleyici');
 select isnt_empty($$ select 1 from public.cihaz_olcum $$, 'izleyici ölçümü okur');

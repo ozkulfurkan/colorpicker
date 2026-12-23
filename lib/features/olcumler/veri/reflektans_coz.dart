@@ -7,6 +7,9 @@ enum ReflektansHatasi {
   virgulBelirsiz,
   azDeger,
   aralikBilinmiyor,
+
+  /// Koyu numune: değerler yüzde de oran da olabilir, sorulur.
+  birimBelirsiz,
   sinirDisi,
 }
 
@@ -17,6 +20,7 @@ final class ReflektansCozumu {
     this.ayrinti,
     this.yuzdeydi = false,
     this.degerSayisi = 0,
+    this.aralikMetinden = false,
   });
 
   final Reflektans? reflektans;
@@ -28,7 +32,19 @@ final class ReflektansCozumu {
   /// Değerler yüzde olarak verilmişti (0–100).
   final bool yuzdeydi;
   final int degerSayisi;
+
+  /// Dalga boyları metnin içindeydi.
+  final bool aralikMetinden;
 }
+
+/// Değerler yüzde mi (0–100), oran mı (0–1)? `null`: anlaşılamıyor. Siyah
+/// numunenin yüzde değerleri 2'nin altında kalabilir; tahmin edilirse siyah
+/// beyaz okunur.
+bool? reflektansYuzdeMi(double enCok) => enCok > Reflektans.enCokOran
+    ? true
+    : enCok < 0.1
+        ? false
+        : null;
 
 /// Cihazların yaygın aralıkları: değer sayısı → (başlangıç, adım).
 const Map<int, (int, int)> _yayginAraliklar = {
@@ -51,11 +67,17 @@ const Map<int, (int, int)> _yayginAraliklar = {
 /// Tek kutuya yapıştırılan dalga boyu verisini okur: Excel sütunu, satırı,
 /// CSV; dalga boylarıyla birlikte (iki sütun / iki satır) ya da yalnız
 /// değerler. Yüzde (0–100) ve oran (0–1) biçimini tanır. Aralık
-/// anlaşılamazsa [baslangicNm] ve [adimNm] istenir.
+/// anlaşılamazsa [baslangicNm] ve [adimNm] istenir; metindeki dalga boyları
+/// her zaman önceliklidir. Yüzde mi oran mı belirsizse [yuzde] ya da cihazın
+/// L\*a\*b\*'i ([cihazLab] ile [isik], [gozlemci]) karar verir.
 ReflektansCozumu reflektansCoz(
   String metin, {
   int? baslangicNm,
   int? adimNm,
+  bool? yuzde,
+  Lab? cihazLab,
+  Isik isik = Isik.d65,
+  int gozlemci = 10,
 }) {
   final yuzdeIsareti = metin.contains('%');
   final temiz = metin.replaceAll('%', ' ').replaceAll('\u00a0', ' ');
@@ -132,34 +154,49 @@ ReflektansCozumu reflektansCoz(
     }
   }
 
+  final aralikMetinden = aralik != null;
   final n = degerler.length;
   if (n < Reflektans.enAzDeger) {
     return ReflektansCozumu(hata: ReflektansHatasi.azDeger, degerSayisi: n);
   }
-  if (baslangicNm != null && adimNm != null) {
+  if (!aralikMetinden && baslangicNm != null && adimNm != null) {
     aralik = (baslangicNm, adimNm);
   }
   aralik ??= _yayginAraliklar[n];
 
   final enCok = degerler.reduce((a, b) => a > b ? a : b);
-  final yuzde = yuzdeIsareti || enCok > Reflektans.enCokOran;
   if (aralik == null) {
     return ReflektansCozumu(
       hata: ReflektansHatasi.aralikBilinmiyor,
-      yuzdeydi: yuzde,
       degerSayisi: n,
     );
   }
-  final r = Reflektans(
-    baslangicNm: aralik.$1,
-    adimNm: aralik.$2,
-    degerler: [for (final d in degerler) yuzde ? d / 100 : d],
-  );
+  final (bas, adim) = aralik;
+  Reflektans kur(bool yuzde) => Reflektans(
+        baslangicNm: bas,
+        adimNm: adim,
+        degerler: [for (final d in degerler) yuzde ? d / 100 : d],
+      );
+  var birim = yuzdeIsareti ? true : (yuzde ?? reflektansYuzdeMi(enCok));
+  if (birim == null && cihazLab != null && kur(false).gecerli) {
+    double fark(bool y) =>
+        deltaE2000(cihazLab, kur(y).lab(isik: isik, gozlemci: gozlemci));
+    birim = fark(true) < fark(false);
+  }
+  if (birim == null) {
+    return ReflektansCozumu(
+      hata: ReflektansHatasi.birimBelirsiz,
+      degerSayisi: n,
+      aralikMetinden: aralikMetinden,
+    );
+  }
+  final r = kur(birim);
   return ReflektansCozumu(
     reflektans: r.gecerli ? r : null,
     hata: r.gecerli ? null : ReflektansHatasi.sinirDisi,
-    yuzdeydi: yuzde,
+    yuzdeydi: birim,
     degerSayisi: n,
+    aralikMetinden: aralikMetinden,
   );
 }
 

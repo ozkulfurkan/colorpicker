@@ -76,8 +76,7 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
         final olcumler = sayfaliOku(() => _istemci
             .from('cihaz_olcum')
             .select('recete_id, l, a, b, isik, gozlemci, mod, tekrar_sayisi, '
-                'olcum_tarihi')
-            .eq('arsivlendi', false)
+                'olcum_tarihi, reflektans_adim_nm')
             .order('id'));
         final varsayilan =
             await SupabaseOlcumDeposu(_istemci, _yenileyici).varsayilan();
@@ -96,6 +95,7 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
                 ),
                 OlcumKosullari.jsondan(o),
                 gunOku(o['olcum_tarihi']),
+                dalgaBoyu: o['reflektans_adim_nm'] != null,
               ),
           },
           olcumKosullari: varsayilan.kosullar,
@@ -207,6 +207,7 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
 
     var baz = 0, pigment = 0, recete = 0, kalem = 0, olcum = 0;
     sonParcaSayisi = 0;
+    var arsivUygulandi = false;
     try {
       for (final parca in parcalar) {
         final sonuc = await bulutla(
@@ -225,6 +226,7 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
       }
       _bekleyenBazArsivi.clear();
       _bekleyenPigmentArsivi.clear();
+      arsivUygulandi = true;
       // Ölçümler reçetelerden sonra. Yarıda kesilirse aynı dosya yeniden
       // yüklenince eklenenler atlanır ([MevcutKayitlar.olcumler]).
       for (var i = 0; i < plan.olcumler.length; i += olcumParcasi) {
@@ -246,8 +248,10 @@ final class SupabaseAktarimDeposu implements AktarimDeposu {
       }
     } catch (_) {
       // Son parçaya ulaşılamadı: arşiv bayrakları sonraki denemede.
-      _bekleyenBazArsivi.addAll(arsivBaz);
-      _bekleyenPigmentArsivi.addAll(arsivPigment);
+      if (!arsivUygulandi) {
+        _bekleyenBazArsivi.addAll(arsivBaz);
+        _bekleyenPigmentArsivi.addAll(arsivPigment);
+      }
       rethrow;
     } finally {
       await _yenileyici.yazmadanSonra();

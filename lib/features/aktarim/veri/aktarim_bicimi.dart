@@ -51,6 +51,9 @@ abstract final class Sutun {
   static const String zemin = 'zemin';
   static const String gecerli = 'gecerli';
 
+  /// "yuzde" ya da "oran"; boşsa değerlerden anlaşılır.
+  static const String reflektansBirimi = 'reflektans_birimi';
+
   /// Aynı sütunun kabul edilen başka yazılışları.
   static const Map<String, String> esAnlam = {
     'recete_kodu': receteKod,
@@ -149,6 +152,7 @@ enum DosyaTuru {
       Sutun.zemin,
       Sutun.tarih,
       Sutun.gecerli,
+      Sutun.reflektansBirimi,
     ],
     {Sutun.receteKod},
   );

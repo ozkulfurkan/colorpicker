@@ -10,7 +10,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:renk_recetesi/core/bulut/yenileme.dart';
 import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
-import 'package:renk_recetesi/core/foto/numune_bolgesi.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/features/aktarim/veri/ice_aktarma.dart';
 import 'package:renk_recetesi/features/aktarim/veri/supabase_aktarim_deposu.dart';

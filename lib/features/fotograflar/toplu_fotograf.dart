@@ -39,8 +39,9 @@ class TopluFotografSatiri {
   /// Seçilen dosyanın adı.
   final String ad;
 
-  /// `null`: dosya açılamadı ([hata] nedenini söyler), yüklenmez.
-  final HazirFotograf? hazir;
+  /// `null`: dosya açılamadı ([hata] nedenini söyler) ya da yüklendi
+  /// (bellek boşaltıldı).
+  HazirFotograf? hazir;
   final TopluOlcum? olcum;
 
   ReceteDetayi? recete;
@@ -49,6 +50,8 @@ class TopluFotografSatiri {
   String? hata;
   bool yuklendi = false;
 
+  bool get acilamadi => hazir == null && !yuklendi;
+  bool get receteBekliyor => hazir != null && recete == null;
   bool get yuklenebilir => hazir != null && recete != null && !yuklendi;
 
   FotografGirdisi get girdi => FotografGirdisi(

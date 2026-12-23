@@ -228,6 +228,7 @@ List<String> _olcumSatiri(CihazOlcum o, String receteKod, List<int> nmler) {
     if (o.zemin case final z?) Metinler.zeminAdi(z) else '',
     tarihYaz(o.tarih),
     evetHayirYaz(o.gecerli),
+    if (r == null) '' else 'oran',
     for (final nm in nmler) sayiYaz(reflektans[nm], 10),
   ];
 }
@@ -426,8 +427,10 @@ String okuBeniMetni({DateTime? yedekTarihi}) {
         'dosyasındaki reçetenin kodu')
     ..writeln('  l, a, b: cihazın gösterdiği değerler (ör. 42,5). Dalga boyu '
         'sütunları doluysa boş bırakılabilir')
-    ..writeln('  400, 410, … 700: dalga boyu değerleri; yüzde (45,5) ya da '
-        '0-1 arası (0,455), bütün dosyada aynı biçimde')
+    ..writeln('  400, 410, … 700: dalga boyu değerleri; 400-700 arası eksiksiz, '
+        'en çok 20 nm aralıkla')
+    ..writeln('  reflektans_birimi: yuzde (45,5) ya da oran (0,455). Boşsa '
+        'değerlerden anlaşılır; bütün numuneler çok koyuysa yazın')
     ..writeln('  Cihazınızın aralığı farklıysa sütun adlarını değiştirin ya '
         'da sütun ekleyin (ör. 360, 370, …). Kullanmıyorsanız silin.')
     ..writeln('  isik: ${Isik.values.map((i) => i.ad).join(', ')} · '

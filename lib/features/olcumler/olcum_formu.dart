@@ -39,8 +39,8 @@ class OlcumFormu extends ChangeNotifier {
         dalgaBoyu.text = r.degerler.map(_yaz).join('\n');
         baslangicNm.text = '${r.baslangicNm}';
         adimNm.text = '${r.adimNm}';
-        _aralikElle = true;
-        _kayitliDalgaBoyu = dalgaBoyu.text;
+        _oncekiMetin = dalgaBoyu.text;
+        _yuzde = false; // kayıtta her zaman oran
       }
       _kosullar = g.kosullar;
       tekrar.text = '${g.kosullar.tekrar}';
@@ -77,6 +77,9 @@ class OlcumFormu extends ChangeNotifier {
   final bOdak = FocusNode(debugLabel: 'olcumB');
   final dalgaBoyuOdak = FocusNode(debugLabel: 'dalgaBoyu');
   final yogunlukOdak = FocusNode(debugLabel: 'yogunluk');
+  final tekrarOdak = FocusNode(debugLabel: 'tekrar');
+  final aciklikOdak = FocusNode(debugLabel: 'aciklik');
+  final kalinlikOdak = FocusNode(debugLabel: 'kalinlik');
 
   List<TextEditingController> get _denetciler => [
         l, a, b, dalgaBoyu, baslangicNm, adimNm, //
@@ -90,9 +93,12 @@ class OlcumFormu extends ChangeNotifier {
   bool _dalgaBoyuAcik = false;
   bool _ayrintiAcik = false;
 
-  /// Dalga boyu aralığı metinden anlaşılamadı ya da kayıttan geldi.
-  bool _aralikElle = false;
-  String? _kayitliDalgaBoyu;
+  String _oncekiMetin = '';
+  int? _oncekiSayi;
+
+  /// Değerler yüzde mi oran mı (kullanıcının seçimi ya da kayıt).
+  bool? _yuzde;
+  bool _zorunlu = false;
   late String _ilkImza;
 
   /// Kaydet'e basıldı: boş/hatalı ölçüm alanlarının hataları gösterilir.
@@ -145,18 +151,28 @@ class OlcumFormu extends ChangeNotifier {
         dalgaBoyu.clear();
         baslangicNm.clear();
         adimNm.clear();
-        _aralikElle = false;
       });
 
   void _dalgaBoyuDegisti() {
-    if (_aralikElle && dalgaBoyu.text != _kayitliDalgaBoyu) {
-      // Yeni yapıştırılan metnin aralığı yeniden anlaşılır.
-      _kayitliDalgaBoyu = null;
-      _aralikElle = false;
-      baslangicNm.clear();
-      adimNm.clear();
-    }
+    if (dalgaBoyu.text == _oncekiMetin) return; // yalnız imleç oynadı
+    final onceki = _oncekiSayi ?? reflektansCoz(_oncekiMetin).degerSayisi;
+    final yeni = reflektansCoz(dalgaBoyu.text);
+    _oncekiMetin = dalgaBoyu.text;
+    _oncekiSayi = yeni.degerSayisi;
+    // Bir değer düzeltildiyse aralık ve birim korunur; başka bir veri
+    // yapıştırıldıysa yeniden anlaşılır.
+    if (yeni.degerSayisi == onceki && !yeni.aralikMetinden) return;
+    _yuzde = null;
+    baslangicNm.clear();
+    adimNm.clear();
   }
+
+  /// Değerlerin birimi sorulsun mu?
+  bool get birimSorulsun =>
+      cozum?.hata == ReflektansHatasi.birimBelirsiz ||
+      _yuzde != null && !_dalgaBoyuBos && degisti;
+  bool? get yuzde => _yuzde;
+  set yuzde(bool? v) => _degistir(() => _yuzde = v);
 
   static String _yaz(double? v) {
     if (v == null) return '';
@@ -178,24 +194,32 @@ class OlcumFormu extends ChangeNotifier {
   bool get degisti => _imza() != _ilkImza;
 
   bool get _labBos => [l, a, b].every((c) => c.text.trim().isEmpty);
+  bool get labBos => _labBos;
   bool get _dalgaBoyuBos => dalgaBoyu.text.trim().isEmpty;
 
   /// Ölçüm değeri yazılmamış.
   bool get bos => _labBos && _dalgaBoyuBos && yogunluk.text.trim().isEmpty;
 
   ReflektansCozumu? _cozum;
-  (String, String, String)? _cozumAnahtari;
+  Object? _cozumAnahtari;
 
   /// Yapıştırılan metnin çözümü; kutu boşsa `null`.
   ReflektansCozumu? get cozum {
     if (_dalgaBoyuBos) return null;
-    final anahtar = (dalgaBoyu.text, baslangicNm.text, adimNm.text);
+    final anahtar = (
+      (dalgaBoyu.text, baslangicNm.text, adimNm.text, _yuzde),
+      (_lab, _kosullar.isik, _kosullar.gozlemci),
+    );
     if (anahtar != _cozumAnahtari) {
       _cozumAnahtari = anahtar;
       _cozum = reflektansCoz(
         dalgaBoyu.text,
         baslangicNm: int.tryParse(baslangicNm.text.trim()),
         adimNm: int.tryParse(adimNm.text.trim()),
+        yuzde: _yuzde,
+        cihazLab: _lab,
+        isik: _kosullar.isik,
+        gozlemci: _kosullar.gozlemci,
       );
     }
     return _cozum;
@@ -205,13 +229,13 @@ class OlcumFormu extends ChangeNotifier {
   bool get aralikSorulsun =>
       cozum != null &&
       (cozum!.hata == ReflektansHatasi.aralikBilinmiyor ||
-          _kayitliDalgaBoyu == null && baslangicNm.text.trim().isNotEmpty);
+          !cozum!.aralikMetinden && degisti && baslangicNm.text.isNotEmpty);
 
   String? labHatasi(LabBileseni bilesen) {
     if (_labBos) {
-      return denendi && !bos && _dalgaBoyuBos && bilesen == LabBileseni.l
-          ? Metinler.olcumDegeriYok
-          : null;
+      if (!denendi || !_dalgaBoyuBos || bilesen != LabBileseni.l) return null;
+      if (yogunluk.text.trim().isNotEmpty) return Metinler.yalnizYogunluk;
+      return _zorunlu ? Metinler.olcumDegeriYok : null;
     }
     final metin = switch (bilesen) {
       LabBileseni.l => l,
@@ -261,6 +285,7 @@ class OlcumFormu extends ChangeNotifier {
       ReflektansHatasi.azDeger => Metinler.dalgaBoyuAz(c!.degerSayisi),
       ReflektansHatasi.aralikBilinmiyor =>
         Metinler.dalgaBoyuAralikSor(c!.degerSayisi),
+      ReflektansHatasi.birimBelirsiz => Metinler.dalgaBoyuBirimSor,
       ReflektansHatasi.sinirDisi => Metinler.dalgaBoyuSinirDisi,
     };
   }
@@ -304,10 +329,19 @@ class OlcumFormu extends ChangeNotifier {
   bool get _ayrintiHatasi =>
       aciklikHatasi != null || kalinlikHatasi != null || tekrarHatasi != null;
 
+  FocusNode? get ayrintiHatasininOdagi => tekrarHatasi != null
+      ? tekrarOdak
+      : aciklikHatasi != null
+          ? aciklikOdak
+          : kalinlikHatasi != null
+              ? kalinlikOdak
+              : null;
+
   /// Alanlar kaydedilebilir mi? Değilse hatalar görünür olur ve odaklanacak
   /// alan döner. Boş ölçüm geçerlidir ([zorunlu] değilse).
   FocusNode? dogrula({bool zorunlu = false}) {
     denendi = true;
+    _zorunlu = zorunlu;
     if (_ayrintiHatasi && !(bos && !zorunlu)) _ayrintiAcik = true;
     notifyListeners();
     if (bos && !zorunlu) return null;
@@ -321,7 +355,7 @@ class OlcumFormu extends ChangeNotifier {
     if (_labBos && _dalgaBoyuBos) return lOdak;
     if (dalgaBoyuHatasi != null) return dalgaBoyuOdak;
     if (yogunlukHatasi != null) return yogunlukOdak;
-    return _ayrintiHatasi ? yogunlukOdak : null;
+    return ayrintiHatasininOdagi;
   }
 
   /// Doğrulanmış alanlardan girdi ([dogrula] `null` döndükten sonra).
@@ -344,9 +378,27 @@ class OlcumFormu extends ChangeNotifier {
     for (final c in _denetciler) {
       c.dispose();
     }
-    for (final o in [lOdak, aOdak, bOdak, dalgaBoyuOdak, yogunlukOdak]) {
+    for (final o in [
+      lOdak, aOdak, bOdak, dalgaBoyuOdak, yogunlukOdak, //
+      tekrarOdak, aciklikOdak, kalinlikOdak,
+    ]) {
       o.dispose();
     }
     super.dispose();
   }
+}
+
+/// Hatalı alana odaklanır ve görünür yapar. Koşullar bölümü yeni açıldıysa
+/// alan bir sonraki karede çizilir.
+void olcumAlaninaOdaklan(FocusNode odak) {
+  void git() {
+    odak.requestFocus();
+    final alan = odak.context;
+    if (alan != null) Scrollable.ensureVisible(alan, alignment: 0.1);
+  }
+
+  if (odak.context != null) git();
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (odak.context != null) git();
+  });
 }

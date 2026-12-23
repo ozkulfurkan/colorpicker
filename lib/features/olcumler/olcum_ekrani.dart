@@ -161,7 +161,7 @@ class _OlcumFormEkraniState extends ConsumerState<_OlcumFormEkrani> {
     if (_isleniyor) return;
     final hatali = _form.dogrula(zorunlu: true);
     if (hatali != null) {
-      hatali.requestFocus();
+      olcumAlaninaOdaklan(hatali);
       return;
     }
     final mesajci = ScaffoldMessenger.maybeOf(context);
@@ -262,9 +262,34 @@ class OlcumKosullariEkrani extends ConsumerStatefulWidget {
 class _OlcumKosullariEkraniState extends ConsumerState<OlcumKosullariEkrani> {
   OlcumFormu? _form;
   bool _isleniyor = false;
+  bool _cikisSerbest = false;
+  late final CikisSorusu _cikisSorusu = _cikisSor;
+
+  @override
+  void initState() {
+    super.initState();
+    CikisKorumasi.kaydet(_cikisSorusu);
+  }
+
+  bool get _cikisGuvenli =>
+      _cikisSerbest || !_isleniyor && !(_form?.degisti ?? false);
+
+  Future<bool> _cikisSor() async {
+    if (_cikisGuvenli || !mounted) return true;
+    if (_isleniyor) return false;
+    final cik = await cikisOnayiSor(context);
+    if (cik) _cikisSerbest = true;
+    return cik;
+  }
+
+  Future<void> _geriIstendi(bool cikildi, Object? _) async {
+    if (cikildi || _isleniyor) return;
+    if (await _cikisSor() && mounted) Navigator.of(context).pop();
+  }
 
   @override
   void dispose() {
+    CikisKorumasi.kaldir(_cikisSorusu);
     _form?.dispose();
     super.dispose();
   }
@@ -272,7 +297,10 @@ class _OlcumKosullariEkraniState extends ConsumerState<OlcumKosullariEkrani> {
   Future<void> _kaydet() async {
     final form = _form;
     if (form == null || _isleniyor) return;
-    if (form.tekrarHatasi != null || form.aciklikHatasi != null) return;
+    if (form.ayrintiHatasininOdagi case final odak?) {
+      olcumAlaninaOdaklan(odak);
+      return;
+    }
     final mesajci = ScaffoldMessenger.maybeOf(context);
     setState(() => _isleniyor = true);
     try {
@@ -287,6 +315,7 @@ class _OlcumKosullariEkraniState extends ConsumerState<OlcumKosullariEkrani> {
             ),
           );
       if (!mounted) return;
+      _cikisSerbest = true;
       bilgiGoster(mesajci, context, Metinler.olcumKosullariKaydedildi);
       Navigator.of(context).pop();
     } catch (hata) {
@@ -300,9 +329,12 @@ class _OlcumKosullariEkraniState extends ConsumerState<OlcumKosullariEkrani> {
   Widget build(BuildContext context) {
     final durum = ref.watch(olcumVarsayilaniProvider);
     final deger = durum.value;
-    if (deger != null) _form ??= OlcumFormu(varsayilan: deger);
+    if (deger != null && _form == null) {
+      _form = OlcumFormu(varsayilan: deger)
+        ..addListener(() => setState(() {}));
+    }
     final form = _form;
-    return Scaffold(
+    final govde = Scaffold(
       appBar: AppBar(
         leading: const UstSayfaGeriButonu(ustYol: Yollar.ayarlar),
         title: const EkranBasligi(Metinler.olcumKosullari),
@@ -336,6 +368,11 @@ class _OlcumKosullariEkraniState extends ConsumerState<OlcumKosullariEkrani> {
       bottomNavigationBar: form == null
           ? null
           : KaydetCubugu(kaydediliyor: _isleniyor, onPressed: _kaydet),
+    );
+    return PopScope<Object?>(
+      canPop: _cikisGuvenli,
+      onPopInvokedWithResult: _geriIstendi,
+      child: govde,
     );
   }
 }

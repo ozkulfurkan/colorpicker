@@ -85,10 +85,12 @@ final class OlcumVarsayilani {
   });
 
   factory OlcumVarsayilani.jsondan(Map<String, Object?> j) {
-    final aciklik = (j['aciklik_mm'] as num?)?.toDouble();
+    final hamAciklik = j['aciklik_mm'];
+    final aciklik = hamAciklik is num ? hamAciklik.toDouble() : null;
+    final ad = j['cihaz_adi'];
     return OlcumVarsayilani(
       kosullar: OlcumKosullari.jsondan(j),
-      cihazAdi: j['cihaz_adi'] as String?,
+      cihazAdi: ad is String ? ad : null,
       aciklikMm: aciklikDenetle(aciklik) == null ? aciklik : null,
       zemin: OlcumZemini.values.asNameMap()['${j['zemin']}'],
     );

@@ -10,6 +10,7 @@ import 'package:renk_recetesi/features/aktarim/veri/csv.dart';
 import 'package:renk_recetesi/features/aktarim/veri/zip.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
+import 'package:renk_recetesi/features/olcumler/veri/reflektans_coz.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
@@ -285,8 +286,9 @@ String olcumImzasi(
   String receteKod,
   Lab lab,
   OlcumKosullari k,
-  DateTime? tarih,
-) =>
+  DateTime? tarih, {
+  bool dalgaBoyu = false,
+}) =>
     [
       receteKod,
       for (final v in [lab.l, lab.a, lab.b]) (v * 100).round(),
@@ -294,6 +296,7 @@ String olcumImzasi(
       k.gozlemci,
       k.mod.name,
       tarihYaz(tarih),
+      if (dalgaBoyu) 'nm',
     ].join('|');
 
 enum RaporDurumu { hatali, atlandi }
@@ -935,15 +938,25 @@ class _Dogrulayici {
   Iterable<void> _olcumleriOku(OkunanDosya dosya) sync* {
     final nmler = dosya.dalgaBoylari;
     final satirlar = dosya.tablo!.satirlar;
-    // Yüzde mi oran mı, bütün dosyada aynıdır: tek koyu numuneye bakıp
-    // karar verilmez.
-    final yuzde = satirlar.any((csv) => nmler.any((n) {
-          if (n.$2 >= csv.hucreler.length) return false;
-          final v = double.tryParse(
-            csv.hucreler[n.$2].trim().replaceAll(',', '.'),
-          );
-          return v != null && v > Reflektans.enCokOran;
-        }));
+    // Birimi yazılmamış satırlar aynı biçimdedir: tek koyu numuneye bakıp
+    // karar verilmez, hepsi koyuysa satırda sorulur.
+    var enCok = 0.0;
+    var isaret = false;
+    for (final csv in satirlar) {
+      if (_Satir(this, dosya, csv)._hucre(Sutun.reflektansBirimi) != '') {
+        continue;
+      }
+      for (final (_, i) in nmler) {
+        if (i >= csv.hucreler.length) continue;
+        final ham = csv.hucreler[i];
+        if (ham.contains('%')) isaret = true;
+        final v = double.tryParse(
+          ham.replaceAll('%', '').trim().replaceAll(',', '.'),
+        );
+        if (v != null && v > enCok) enCok = v;
+      }
+    }
+    final yuzde = isaret ? true : reflektansYuzdeMi(enCok);
     final gorulen = {...mevcut.olcumler};
     for (final csv in satirlar) {
       if (_parcaBitti) yield null;
@@ -968,6 +981,7 @@ class _Dogrulayici {
         girdi.kullanilanLab!,
         girdi.kosullar,
         girdi.tarih,
+        dalgaBoyu: girdi.reflektans != null,
       );
       if (!gorulen.add(imza)) {
         s.atlandi(Sutun.receteKod, Metinler.csvOlcumZatenVar);
@@ -985,7 +999,7 @@ class _Dogrulayici {
   OlcumGirdisi? _olcumGirdisi(
     _Satir s,
     List<(int, int)> nmler, {
-    required bool yuzde,
+    required bool? yuzde,
   }) {
     final labVar = [Sutun.l, Sutun.a, Sutun.b]
         .any((x) => s._hucre(x).trim().isNotEmpty);
@@ -1004,10 +1018,6 @@ class _Dogrulayici {
       final a = renk(Sutun.a, Lab.abEnAz, Lab.abEnCok);
       final b = renk(Sutun.b, Lab.abEnAz, Lab.abEnCok);
       if (l != null && a != null && b != null) lab = Lab(l, a, b);
-    }
-    final reflektans = _reflektans(s, nmler, yuzde: yuzde);
-    if (!labVar && reflektans == null && !s.hatali) {
-      s.hata(Sutun.l, Metinler.olcumDegeriYok);
     }
     final varsayilan = mevcut.olcumKosullari;
     var isik = varsayilan.isik;
@@ -1037,6 +1047,21 @@ class _Dogrulayici {
           Metinler.csvGecersizDeger(metinTemizle(gozlemciMetni), '2, 10'),
         );
       }
+    }
+    final reflektans = _reflektans(
+      s,
+      nmler,
+      yuzde: switch (baslikAnahtari(s._hucre(Sutun.reflektansBirimi))) {
+        'yuzde' || '%' => true,
+        'oran' => false,
+        _ => yuzde,
+      },
+      lab: lab,
+      isik: isik,
+      gozlemci: gozlemci,
+    );
+    if (!labVar && reflektans == null && !s.hatali) {
+      s.hata(Sutun.l, Metinler.olcumDegeriYok);
     }
     final mod = s.liste(
       Sutun.mod,
@@ -1105,7 +1130,10 @@ class _Dogrulayici {
   Reflektans? _reflektans(
     _Satir s,
     List<(int, int)> nmler, {
-    required bool yuzde,
+    required bool? yuzde,
+    required Lab? lab,
+    required Isik isik,
+    required int gozlemci,
   }) {
     final dolu = <int>[];
     final degerler = <double>[];
@@ -1122,13 +1150,13 @@ class _Dogrulayici {
           zorunlu: true,
           ondalikEnCok: 20,
           alt: 0,
-          ust: Reflektans.enCokOran * (yuzde ? 100 : 1),
+          ust: Reflektans.enCokOran * (yuzde ?? true ? 100 : 1),
           ornek: '45,5',
         ),
       );
       if (v == null) return null;
       dolu.add(nm);
-      degerler.add(yuzde ? v / 100 : v);
+      degerler.add(v);
     }
     if (dolu.isEmpty) return null;
     final adim = dolu.length < 2 ? 0 : dolu[1] - dolu[0];
@@ -1138,14 +1166,33 @@ class _Dogrulayici {
         return null;
       }
     }
-    final r = Reflektans(
-      baslangicNm: dolu.first,
-      adimNm: adim,
-      degerler: degerler,
-    );
-    if (r.gecerli) return r;
-    s.hata('${dolu.first}', Metinler.dalgaBoyuAz(dolu.length));
-    return null;
+    Reflektans kur(bool yuzde) => Reflektans(
+          baslangicNm: dolu.first,
+          adimNm: adim,
+          degerler: [for (final d in degerler) yuzde ? d / 100 : d],
+        );
+    if (!kur(yuzde ?? true).gecerli) {
+      s.hata(
+        '${dolu.first}',
+        dolu.length < Reflektans.enAzDeger
+            ? Metinler.dalgaBoyuAz(dolu.length)
+            : Metinler.dalgaBoyuSinirDisi,
+      );
+      return null;
+    }
+    double fark(bool y) =>
+        deltaE2000(lab!, kur(y).lab(isik: isik, gozlemci: gozlemci));
+    final birim = yuzde ?? (lab == null ? null : fark(true) < fark(false));
+    if (birim == null) {
+      s.hata(Sutun.reflektansBirimi, Metinler.csvBirimBelirsiz);
+      return null;
+    }
+    // Küçük fark detayda gösterilir; büyüğü karışmış satırdır.
+    if (lab != null && fark(birim) > 5) {
+      s.hata(Sutun.l, Metinler.csvLabUyusmuyor);
+      return null;
+    }
+    return kur(birim);
   }
 
   /// Bir kalemin phr'si ve (partili reçetede) miktarı ile birimi
@@ -1285,7 +1332,7 @@ final class _PartiBilinmiyor extends _PartiDurumu {
 
 /// Ölçüm değerlerinde kabul edilen en çok ondalık (cihaz çıktıları uzun
 /// olabilir).
-const int _olcumOndalik = 15;
+const int _olcumOndalik = 20;
 
 /// CSV `miktar` için biçimsel üst sınır: en büyük parti × 10, mg cinsinden
 /// (asıl sınır partiye göre `csvMiktarPartiIcinFazla`).
