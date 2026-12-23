@@ -33,6 +33,18 @@ abstract final class Yollar {
   static String renkBulOneriReceteDetay(String id) =>
       ReceteKonumu.oneri.detay(id);
 
+  /// Renk formüle et (sekme dalında; TASARIM 18): giriş ve sonuç. Girdi
+  /// yalnız bellektedir.
+  static const String formul = '/renk-bul/formul';
+  static const String formulSonuc = '/renk-bul/formul/sonuc';
+
+  /// "Deneme olarak kaydet": önerilen gramlarla yeni reçete formu.
+  static const String formulKaydet = '/renk-bul/formul/sonuc/kaydet';
+
+  static const String modelDurumu = '/renk-bul/model-durumu';
+  static String modelDurumuBaz(String bazId) =>
+      '$modelDurumu?baz=${Uri.encodeQueryComponent(bazId)}';
+
   /// Arşivlenen reçeteler (Reçeteler sekmesinin dalında).
   static const String receteArsiv = '/receteler/arsiv';
 
@@ -118,6 +130,10 @@ final class ReceteKonumu {
   /// Reçete önerisinin kaynak reçeteleri (TASARIM 12.3).
   static const ReceteKonumu oneri =
       ReceteKonumu._('/renk-bul/sonuc/oneri/recete', Yollar.renkBulOneri);
+
+  /// Formülasyon sonucunun dayandığı reçeteler (TASARIM 18).
+  static const ReceteKonumu formul =
+      ReceteKonumu._('/renk-bul/formul/sonuc/recete', Yollar.formulSonuc);
 
   /// Detay yolunun öneki (`<kok>/:id`).
   final String kok;

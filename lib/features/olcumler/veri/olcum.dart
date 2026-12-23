@@ -246,6 +246,7 @@ final class CihazOlcum {
     this.zemin,
     this.tarih,
     this.gecerli = false,
+    this.modeleDahil = true,
     required this.olusturmaZamani,
     required this.guncellemeZamani,
   });
@@ -269,8 +270,30 @@ final class CihazOlcum {
 
   /// Reçetenin rengi sayılan ölçüm (reçete başına bir).
   final bool gecerli;
+
+  /// `false` ise formülasyon modeli bu ölçümden öğrenmez.
+  final bool modeleDahil;
   final DateTime olusturmaZamani;
   final DateTime guncellemeZamani;
+
+  CihazOlcum kopyala({bool? gecerli, bool? modeleDahil}) => CihazOlcum(
+        id: id,
+        receteId: receteId,
+        lab: lab,
+        cihazinLab: cihazinLab,
+        reflektans: reflektans,
+        kosullar: kosullar,
+        aciklikMm: aciklikMm,
+        cihazAdi: cihazAdi,
+        kalinlikMm: kalinlikMm,
+        yogunluk: yogunluk,
+        zemin: zemin,
+        tarih: tarih,
+        gecerli: gecerli ?? this.gecerli,
+        modeleDahil: modeleDahil ?? this.modeleDahil,
+        olusturmaZamani: olusturmaZamani,
+        guncellemeZamani: guncellemeZamani,
+      );
 
   double? get hesapFarki =>
       cihazinLab == null ? null : deltaE2000(cihazinLab!, lab);

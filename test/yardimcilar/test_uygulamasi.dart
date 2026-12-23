@@ -9,6 +9,8 @@ import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu_provider.dart
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
+import 'package:renk_recetesi/features/denemeler/hedef_saglayicilari.dart';
+import 'package:renk_recetesi/features/denemeler/veri/hedef_deposu.dart';
 import 'package:renk_recetesi/features/gecmis/veri/gecmis_deposu.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_secici.dart';
@@ -26,6 +28,7 @@ import 'package:renk_recetesi/features/tasima/veri/tasima_deposu.dart';
 import 'bellek_aktarim_deposu.dart';
 import 'bellek_baz_malzeme_deposu.dart';
 import 'bellek_fotograf_deposu.dart';
+import 'bellek_hedef_deposu.dart';
 import 'bellek_olcum_deposu.dart';
 import 'bellek_pigment_deposu.dart';
 import 'bellek_recete_deposu.dart';
@@ -56,6 +59,7 @@ Widget testUygulamasi({
   TasimaHedefi? tasimaHedefi,
   GecmisDeposu? gecmisDeposu,
   OlcumDeposu? olcumDeposu,
+  HedefDeposu? hedefDeposu,
 }) {
   final pigmentler = pigmentDeposu ?? BellekPigmentDeposu();
   final bazlar = bazMalzemeDeposu ?? BellekBazMalzemeDeposu();
@@ -63,12 +67,10 @@ Widget testUygulamasi({
       BellekReceteDeposu(pigmentler: pigmentler, bazlar: bazlar);
   final fotograflar =
       fotografDeposu ?? BellekFotografDeposu(receteler: receteler);
-  final olcumler = olcumDeposu ??
-      BellekOlcumDeposu(
-        receteler is BellekReceteDeposu
-            ? receteler
-            : BellekReceteDeposu(pigmentler: pigmentler, bazlar: bazlar),
-      );
+  final bellek = receteler is BellekReceteDeposu
+      ? receteler
+      : BellekReceteDeposu(pigmentler: pigmentler, bazlar: bazlar);
+  final olcumler = olcumDeposu ?? BellekOlcumDeposu(bellek);
   return ProviderScope(
     retry: yenidenDenemeYok,
     overrides: [
@@ -88,6 +90,9 @@ Widget testUygulamasi({
       receteDeposuProvider.overrideWithValue(receteler),
       fotografDeposuProvider.overrideWithValue(fotograflar),
       olcumDeposuProvider.overrideWithValue(olcumler),
+      hedefDeposuProvider.overrideWithValue(
+        hedefDeposu ?? BellekHedefDeposu(bellek),
+      ),
       fotografSeciciProvider.overrideWithValue(
         fotografSecici ?? SahteFotografSecici(),
       ),

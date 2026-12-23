@@ -67,14 +67,20 @@ class _RenkBulEkraniState extends ConsumerState<RenkBulEkrani> {
     final Widget govde;
     switch (sayilar) {
       case AsyncData(:final value) when value.karsilastirilabilir == 0:
-        govde = BosDurum(
-          ikon: Icons.colorize_outlined,
-          baslik: Metinler.fotografliReceteYokBaslik,
-          aciklama: Metinler.fotografliReceteYokAciklama,
-          buton: OutlinedButton(
-            onPressed: () => context.go(Yollar.receteler),
-            child: const Text(Metinler.recetelereGit),
-          ),
+        govde = ListView(
+          padding: const EdgeInsets.symmetric(vertical: Bosluk.b4),
+          children: [
+            const _FormulKartlari(),
+            BosDurum(
+              ikon: Icons.colorize_outlined,
+              baslik: Metinler.fotografliReceteYokBaslik,
+              aciklama: Metinler.fotografliReceteYokAciklama,
+              buton: OutlinedButton(
+                onPressed: () => context.go(Yollar.receteler),
+                child: const Text(Metinler.recetelereGit),
+              ),
+            ),
+          ],
         );
       case AsyncData(:final value):
         govde = _secenekler(value.karsilastirilabilir, sonArama);
@@ -112,6 +118,8 @@ class _RenkBulEkraniState extends ConsumerState<RenkBulEkrani> {
           const Divider(height: 1),
           const SizedBox(height: Bosluk.b4),
         ],
+        const _FormulKartlari(),
+        const SizedBox(height: Bosluk.b4),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
           child: Column(
@@ -157,6 +165,35 @@ class _RenkBulEkraniState extends ConsumerState<RenkBulEkrani> {
       ],
     );
   }
+}
+
+/// Cihaz ölçümünden formülasyon ve modelin durumu (TASARIM 18).
+class _FormulKartlari extends StatelessWidget {
+  const _FormulKartlari();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SecenekKarti(
+              ikon: Icons.science_outlined,
+              baslik: Metinler.renkFormuleEt,
+              aciklama: Metinler.renkFormuleEtAciklama,
+              onTap: () => TekGezinme.push<Object?>(context, Yollar.formul),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () =>
+                    TekGezinme.push<Object?>(context, Yollar.modelDurumu),
+                child: const Text(Metinler.modelDurumu),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// "Son arama" satırı (TASARIM 11.5): hedef kutucuğu, değer satırı;

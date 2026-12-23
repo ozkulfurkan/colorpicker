@@ -11,9 +11,9 @@
 - Aktif faz: **Faz 1** (Faz 0 ve K7 2026-12-07'de bitti).
 - Aktif kilometre taşı: **K10 – Formülasyon motoru**. K9 (cihaz ölçümü) 2026-12-23'te bitti.
 - K8 `develop`'ta bitti; `main`'e K11'den sonra hep birlikte alınacak (Furkan, 2026-12-23). Kalan: J (yerel veritabanının kaldırılması; yalnız Furkan "Buluta taşı"yı doğrulayınca).
-- Sıradaki: K10 Formülasyon motoru → K11 Deneme döngüsü ve Android (Furkan'ın 2026-12-23 promptları, sırayla).
+- K10'un motoru ve ekranları yazıldı (docs/FORMULASYON.md); kalan: tester turu. Sıradaki: K11 Deneme döngüsü ve Android (Furkan'ın 2026-12-23 promptları, sırayla).
 - Yayın günü: 0003 göçü TR Light bazını ekler; açık kalmış eski web sekmesi yenilenene kadar baz listesini okuyamaz (sayfayı yenilemek yeter).
-- `main`'e birleşince üretime göç 0002 ve 0003 uygulanır, yeni sürüm yayınlanır; Furkan ilk girişte iki adımlı doğrulamayı kurar.
+- `main`'e birleşince üretime göç 0002, 0003 ve 0004 uygulanır, yeni sürüm yayınlanır; Furkan ilk girişte iki adımlı doğrulamayı kurar.
 - Yerel tam test ortamı bu bulut oturumunda çalışıyor: Flutter 3.50.2 `~/flutter`, Docker (`dockerd` elle başlatılır), Supabase CLI 2.122.1 (GitHub release). 54322 portu doluysa `sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329`.
 - Web duman testi (B-212): `tool/web_duman_testi.sh [--derle]` — Playwright ile `build/web`'i açar, Drift worker/IndexedDB ve kod çakışmasını dener (README). CI'da `analiz-test-web` içinde web derlemesinden sonra çalışır (runner'daki google-chrome + `tool/package-lock.json` ile sabit playwright-core); kırmızıysa `web-yayin` yayınlamaz (K7).
 - Tester raporları: `docs/test-raporlari/` (son: `k7-2026-12-07.md`)

@@ -46,6 +46,10 @@ class BellekOlcumDeposu implements OlcumDeposu {
       _yaz(() => _receteler.olcumArsivle(id));
 
   @override
+  Future<void> modeleKat(String id, {required bool dahil}) async =>
+      _yaz(() => _receteler.olcumModeleKat(id, dahil));
+
+  @override
   Stream<OlcumVarsayilani> varsayilaniIzle() async* {
     yield varsayilan;
     yield* _degisti.stream.map((_) => varsayilan);

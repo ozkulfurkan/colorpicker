@@ -5,7 +5,7 @@ select plan(5);
 
 select set_eq(
   $$ select tablename::text from pg_tables where schemaname = 'public' $$,
-  array['profil', 'baz_malzeme', 'pigment', 'recete', 'recete_kalem', 'fotograf', 'gecmis', 'cihaz_olcum', 'ayar'],
+  array['profil', 'baz_malzeme', 'pigment', 'recete', 'recete_kalem', 'fotograf', 'gecmis', 'cihaz_olcum', 'ayar', 'hedef'],
   'public şemasındaki tablolar bilinen liste');
 select is_empty(
   $$ select tablename from pg_tables where schemaname = 'public' and not rowsecurity $$,

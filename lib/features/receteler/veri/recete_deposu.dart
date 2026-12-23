@@ -48,5 +48,8 @@ abstract interface class ReceteDeposu {
 
   Future<void> arsivle(String id);
 
+  /// Denemeyi onaylı reçete yapar.
+  Future<void> onayla(String id);
+
   Future<void> arsivdenCikar(String id);
 }

@@ -2,14 +2,21 @@
 // recete_guncelle, kalem eşitleme, B-211, arşiv kuralları.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:renk_recetesi/core/bulut/yenileme.dart';
 import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
+import 'package:renk_recetesi/features/denemeler/veri/supabase_hedef_deposu.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
+import 'package:renk_recetesi/features/fotograflar/veri/supabase_fotograf_deposu.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
+import 'package:renk_recetesi/features/olcumler/veri/supabase_olcum_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/supabase_pigment_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
@@ -64,6 +71,56 @@ void main() {
           partiMiktariKg: parti,
           kalemler: kalemler,
         );
+
+    test('hedef: iki deneme sırayla, fotoğraf, modele katma, onay', () async {
+      final p = await pigment();
+      final egri = Reflektans(
+        baslangicNm: 400,
+        adimNm: 10,
+        degerler: [for (var i = 0; i < 31; i++) 0.2 + i / 100],
+      );
+      final hedef = RenkHedefi(
+        id: yeniKimlik(),
+        renk: FormulasyonHedefi(
+          lab: egri.lab(),
+          reflektans: egri,
+          kosullar: const OlcumKosullari(),
+        ),
+      );
+      final kalem = [ReceteKalemGirdisi(pigmentId: p.id, oranPhr: 1)];
+      ReceteGirdisi deneme(OlcumGirdisi? olcum) => ReceteGirdisi(
+            kod: benzersizKod('D'),
+            renkAdi: 'Deneme',
+            renkAilesi: RenkAilesi.diger,
+            bazMalzemeId: tpr.id,
+            kalemler: kalem,
+            olcum: olcum,
+            hedef: hedef,
+          );
+      final d1 = await depo.ekle(deneme(null));
+      final d2 = await depo.ekle(
+          deneme(const OlcumGirdisi(lab: Lab(50, 1, 2))));
+      expect([d1.recete.denemeNo, d2.recete.denemeNo], [1, 2]);
+      expect(d1.hedef!.id, hedef.id);
+      expect(d1.hedef!.renk.reflektans!.degerler,
+          everyElement(inInclusiveRange(0.2, 0.5)));
+      expect(d1.hedef!.fotografVar, isFalse);
+
+      final dosyalar = SupabaseFotografDeposu(yonetici, yenileyici);
+      final hedefler = SupabaseHedefDeposu(yonetici, yenileyici, dosyalar);
+      final jpeg = img.encodeJpg(img.Image(width: 32, height: 32));
+      await hedefler.fotografYukle(hedef.id, jpeg);
+      expect(await hedefler.fotografGetir(hedef.id), jpeg);
+      expect((await depo.getir(d1.recete.id))!.hedef!.fotografVar, isTrue);
+
+      expect(d2.gecerliOlcum!.modeleDahil, isTrue);
+      await SupabaseOlcumDeposu(yonetici, yenileyici)
+          .modeleKat(d2.gecerliOlcum!.id, dahil: false);
+      await depo.onayla(d2.recete.id);
+      final son = (await depo.getir(d2.recete.id))!;
+      expect(son.gecerliOlcum!.modeleDahil, isFalse);
+      expect(son.recete.durum, ReceteDurumu.onayli);
+    });
 
     test('ekle: başlık, kalemler (sıra), partili miktar gidiş-dönüş',
         () async {

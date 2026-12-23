@@ -18,6 +18,10 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/toplu_fotograf_ekrani.dart';
+import 'package:renk_recetesi/features/formulasyon/formul_giris_ekrani.dart';
+import 'package:renk_recetesi/features/formulasyon/formul_sonuc_ekrani.dart';
+import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
+import 'package:renk_recetesi/features/formulasyon/model_durumu_ekrani.dart';
 import 'package:renk_recetesi/features/gecmis/gecmis_ekrani.dart';
 import 'package:renk_recetesi/features/olcumler/eksikler_ekrani.dart';
 import 'package:renk_recetesi/features/olcumler/olcum_ekrani.dart';
@@ -146,6 +150,42 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'lab',
                     builder: (context, state) => const LabGirisEkrani(),
+                  ),
+                  GoRoute(
+                    path: 'model-durumu',
+                    builder: (context, state) => ModelDurumuEkrani(
+                      bazId: state.uri.queryParameters['baz'],
+                    ),
+                  ),
+                  // Girdi yalnız bellekte; yoksa giriş ekranına (TASARIM 18).
+                  GoRoute(
+                    path: 'formul',
+                    builder: (context, state) => const FormulGirisEkrani(),
+                    routes: [
+                      GoRoute(
+                        path: 'sonuc',
+                        redirect: (context, state) =>
+                            ref.read(formulIstegiProvider) == null
+                                ? Yollar.formul
+                                : null,
+                        builder: (context, state) => const FormulSonucEkrani(),
+                        routes: [
+                          GoRoute(
+                            path: 'kaydet',
+                            parentNavigatorKey: kokAnahtar,
+                            onExit: _formdanCikis,
+                            redirect: (context, state) =>
+                                ref.read(denemeFormuProvider) == null
+                                    ? Yollar.formulSonuc
+                                    : null,
+                            builder: (context, state) => ReceteFormuEkrani(
+                              deneme: ref.read(denemeFormuProvider),
+                            ),
+                          ),
+                          _receteDetayYolu(ReceteKonumu.formul, kokAnahtar),
+                        ],
+                      ),
+                    ],
                   ),
                   // Fotoğraf yalnız bellekte gelir; yoksa başlangıca
                   // (TASARIM 11: web'de doğrudan adres / yenileme).

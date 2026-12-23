@@ -221,7 +221,9 @@ final class BazModeli {
     final nefes = Nefes();
     final sirali = [
       for (final r in receteler)
-        if (r.gecerliOlcum != null && r.kalemler.any((k) => k.oranPhr > 0)) r,
+        if ((r.gecerliOlcum?.modeleDahil ?? false) &&
+            r.kalemler.any((k) => k.oranPhr > 0))
+          r,
     ]..sort((x, y) => x.recete.id.compareTo(y.recete.id));
 
     // Düzen: dalga boyu verisi yeterince yaygınsa o, değilse L*a*b*.

@@ -11,31 +11,11 @@ import 'dart:typed_data';
 
 import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/baz_modeli.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/km_modeli.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/nnls.dart';
-import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
-
-/// Cihazla ölçülen hedef.
-final class FormulasyonHedefi {
-  const FormulasyonHedefi({
-    required this.lab,
-    this.reflektans,
-    this.kosullar = const OlcumKosullari(),
-  });
-
-  final Lab lab;
-  final Reflektans? reflektans;
-  final OlcumKosullari kosullar;
-
-  /// Dalga boyu verisi varsa ışık çevrilir; SCI/SCE çevrilmez.
-  Lab? kosulda(OlcumKosullari k) => kosullar.karsilastirilabilir(k)
-      ? lab
-      : kosullar.mod != k.mod
-          ? null
-          : reflektans?.lab(isik: k.isik, gozlemci: k.gozlemci);
-}
 
 /// Reçetedeki bir pigment.
 final class FormulKalemi {

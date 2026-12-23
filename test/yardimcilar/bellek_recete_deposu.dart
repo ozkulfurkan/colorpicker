@@ -5,6 +5,7 @@ import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
 import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/olcumler/veri/olcum_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
@@ -38,6 +39,10 @@ class BellekReceteDeposu implements ReceteDeposu {
   /// Reçete kimliği → arşivlenmemiş ölçümler ([BellekOlcumDeposu] ile
   /// ortak).
   final Map<String, List<CihazOlcum>> olcumler = {};
+
+  /// Hedef kimliği → hedef; reçete kimliği → (hedef kimliği, deneme no).
+  final Map<String, RenkHedefi> hedefler = {};
+  final Map<String, (String, int)> denemeler = {};
 
   /// `true` ise `izle` / `arsivIzle` hata ile biter.
   bool izleHatasi = false;
@@ -155,6 +160,7 @@ class BellekReceteDeposu implements ReceteDeposu {
       bazMalzeme: baz!,
       kalemler: kalemler,
       gecerliOlcum: olcumler[r.id]?.where((o) => o.gecerli).firstOrNull,
+      hedef: hedefler[denemeler[r.id]?.$1],
     );
   }
 
@@ -186,7 +192,13 @@ class BellekReceteDeposu implements ReceteDeposu {
     bazMalzemeyiDenetle(await _bazDeposu.getir(g.bazMalzemeId));
     kalemleriDenetle(g.kalemler, await _pigmentler(g.kalemler));
     final simdi = _simdi();
-    _receteler[kimlik] = _yeni(kimlik, g, simdi, simdi, arsivlendi: false);
+    if (g.hedef case final h?) {
+      hedefler.putIfAbsent(h.id, () => h);
+      denemeler[kimlik] =
+          (h.id, denemeler.values.where((d) => d.$1 == h.id).length + 1);
+    }
+    _receteler[kimlik] = _yeni(kimlik, g, simdi, simdi,
+        arsivlendi: false, denemeNo: denemeler[kimlik]?.$2);
     _kalemler[kimlik] = [
       for (final (sira, k) in g.kalemler.indexed)
         _Kalem(yeniKimlik(), k.pigmentId, k.oranPhr, sira, k.girisMiktari,
@@ -229,6 +241,7 @@ class BellekReceteDeposu implements ReceteDeposu {
       _simdi(),
       arsivlendi: eski.arsivlendi,
       anaFotografId: eski.anaFotografId,
+      denemeNo: eski.denemeNo,
     );
     _kalemler[id] = [
       for (final (sira, k) in g.kalemler.indexed)
@@ -268,6 +281,7 @@ class BellekReceteDeposu implements ReceteDeposu {
       zemin: g.zemin,
       tarih: g.tarih,
       gecerli: eski?.gecerli ?? false,
+      modeleDahil: eski?.modeleDahil ?? true,
       olusturmaZamani: eski?.olusturmaZamani ?? simdi,
       guncellemeZamani: simdi,
     );
@@ -282,24 +296,18 @@ class BellekReceteDeposu implements ReceteDeposu {
       orElse: () => throw KayitBulunamadiHatasi(),
     );
     for (var i = 0; i < liste.length; i++) {
-      final o = liste[i];
-      liste[i] = CihazOlcum(
-        id: o.id,
-        receteId: o.receteId,
-        lab: o.lab,
-        cihazinLab: o.cihazinLab,
-        reflektans: o.reflektans,
-        kosullar: o.kosullar,
-        aciklikMm: o.aciklikMm,
-        cihazAdi: o.cihazAdi,
-        kalinlikMm: o.kalinlikMm,
-        yogunluk: o.yogunluk,
-        zemin: o.zemin,
-        tarih: o.tarih,
-        gecerli: o.id == id,
-        olusturmaZamani: o.olusturmaZamani,
-        guncellemeZamani: o.guncellemeZamani,
-      );
+      liste[i] = liste[i].kopyala(gecerli: liste[i].id == id);
+    }
+    _degisti.add(null);
+  }
+
+  void olcumModeleKat(String id, bool dahil) {
+    for (final liste in olcumler.values) {
+      for (var i = 0; i < liste.length; i++) {
+        if (liste[i].id == id) {
+          liste[i] = liste[i].kopyala(modeleDahil: dahil);
+        }
+      }
     }
     _degisti.add(null);
   }
@@ -331,7 +339,35 @@ class BellekReceteDeposu implements ReceteDeposu {
   /// Yalnız testler için: Drift'te `FotografDeposu`'nun yazdığı
   /// `recete.ana_fotograf_id`'yi taklit eder (bellek fotoğraf deposu bunu
   /// yazmaz).
-  void anaFotografIdYaz(String id, String? fotografId) {
+  void anaFotografIdYaz(String id, String? fotografId) =>
+      _kopyala(id, anaFotografId: fotografId, anaYaz: true);
+
+  @override
+  Future<void> onayla(String id) async {
+    if (!_receteler.containsKey(id)) throw KayitBulunamadiHatasi();
+    _kopyala(id, durum: ReceteDurumu.onayli, guncelleme: _simdi());
+  }
+
+  void _arsivDegistir(String id, bool arsivlendi) {
+    if (arsivHatasi) throw StateError('test: arşiv hatası');
+    if (!_receteler.containsKey(id)) throw KayitBulunamadiHatasi();
+    _kopyala(id, arsivlendi: arsivlendi, guncelleme: _simdi());
+  }
+
+  void hedefFotografiVar(String hedefId) {
+    final h = hedefler[hedefId]!;
+    hedefler[hedefId] = RenkHedefi(id: h.id, renk: h.renk, fotografVar: true);
+    _degisti.add(null);
+  }
+
+  void _kopyala(
+    String id, {
+    ReceteDurumu? durum,
+    bool? arsivlendi,
+    String? anaFotografId,
+    bool anaYaz = false,
+    DateTime? guncelleme,
+  }) {
     final r = _receteler[id]!;
     _receteler[id] = Recete(
       id: r.id,
@@ -340,39 +376,16 @@ class BellekReceteDeposu implements ReceteDeposu {
       renkAilesi: r.renkAilesi,
       bazMalzemeId: r.bazMalzemeId,
       numuneKalinligiMm: r.numuneKalinligiMm,
-      durum: r.durum,
+      durum: durum ?? r.durum,
       musteri: r.musteri,
       tarih: r.tarih,
       notlar: r.notlar,
-      arsivlendi: r.arsivlendi,
-      anaFotografId: fotografId,
+      arsivlendi: arsivlendi ?? r.arsivlendi,
+      anaFotografId: anaYaz ? anaFotografId : r.anaFotografId,
       olusturmaZamani: r.olusturmaZamani,
-      guncellemeZamani: r.guncellemeZamani,
+      guncellemeZamani: guncelleme ?? r.guncellemeZamani,
       partiMiktariKg: r.partiMiktariKg,
-    );
-    _degisti.add(null);
-  }
-
-  void _arsivDegistir(String id, bool arsivlendi) {
-    if (arsivHatasi) throw StateError('test: arşiv hatası');
-    final r = _receteler[id];
-    if (r == null) throw KayitBulunamadiHatasi();
-    _receteler[id] = Recete(
-      id: r.id,
-      kod: r.kod,
-      renkAdi: r.renkAdi,
-      renkAilesi: r.renkAilesi,
-      bazMalzemeId: r.bazMalzemeId,
-      numuneKalinligiMm: r.numuneKalinligiMm,
-      durum: r.durum,
-      musteri: r.musteri,
-      tarih: r.tarih,
-      notlar: r.notlar,
-      arsivlendi: arsivlendi,
-      anaFotografId: r.anaFotografId,
-      olusturmaZamani: r.olusturmaZamani,
-      guncellemeZamani: _simdi(),
-      partiMiktariKg: r.partiMiktariKg,
+      denemeNo: r.denemeNo,
     );
     _degisti.add(null);
   }
@@ -384,6 +397,7 @@ class BellekReceteDeposu implements ReceteDeposu {
     DateTime guncelleme, {
     required bool arsivlendi,
     String? anaFotografId,
+    int? denemeNo,
   }) =>
       Recete(
         id: id,
@@ -401,6 +415,7 @@ class BellekReceteDeposu implements ReceteDeposu {
         olusturmaZamani: olusturma,
         guncellemeZamani: guncelleme,
         partiMiktariKg: g.partiMiktariKg,
+        denemeNo: denemeNo,
       );
 }
 

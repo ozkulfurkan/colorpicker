@@ -1,4 +1,5 @@
 import 'package:renk_recetesi/core/foto/numune_bolgesi.dart';
+import 'package:renk_recetesi/core/renk/renk.dart' show Isik;
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/features/olcumler/veri/eksikler.dart';
@@ -1597,6 +1598,112 @@ abstract final class Metinler {
       _ => 'u',
     };
   }
+
+  // Renk formüle et ve Model durumu (TASARIM 18).
+  static const String renkFormuleEt = 'Renk formüle et';
+  static const String renkFormuleEtAciklama =
+      'Cihaz ölçümünden, stoktaki pigmentlerle gram gram reçete.';
+  static const String sarjMiktari = 'Şarj miktarı (baz malzeme)';
+  static const String sarjGirin = 'Şarj miktarını kg olarak yazın.';
+  static const String istenenRenk = 'İstenen renk';
+  static const String istenenRenkYardim =
+      'Numuneyi cihazla ölçüp L*, a*, b* değerlerini yazın.';
+  static const String hedefFotografi = 'Numunenin fotoğrafı (isteğe bağlı)';
+  static const String hedefFotografiYardim =
+      'Yalnız görsel kayıttır. L*a*b* yazmazsanız fotoğraftan yaklaşık '
+      'yöntemle öneri verilir.';
+  static const String hedefFotografiSecili = 'Numunenin fotoğrafı seçili';
+  static const String fotografiKaldir = 'Fotoğrafı kaldır';
+  static const String receteHesapla = 'Reçete hesapla';
+  static const String hedefGirin =
+      'L*, a*, b* değerlerini yazın ya da fotoğraf ekleyin.';
+  static const String modelOgreniyor = 'Reçetelerinizden hesaplanıyor…';
+  static const String formulHesaplanamadi = 'Reçete hesaplanamadı.';
+  static String formulBaslik(String baz, String kg) => '$baz · $kg kg şarj';
+  static String secenekNo(int n) => '$n. seçenek';
+  static const String istenen = 'İstenen';
+  static String tahminiFarkKisa(String d) => 'Tahmini fark ΔE $d';
+  static String beklenenHata(String ortanca, String enCok) =>
+      'Basınca beklenen fark: çoğunlukla ΔE $ortanca civarı, 10 baskının '
+      '9’unda en çok $enCok.';
+  static const String beklenenHataAciklama =
+      'Kendi reçetelerinizle yapılan doğrulamadan gelir; söz değildir.';
+  static const String dusukHassasiyetBaslik = 'Düşük hassasiyet';
+  static const String dusukHassasiyetGovde =
+      'Reçetelerinizde yeterli dalga boyu verisi yok; hesap yalnız L*a*b* ile '
+      'yapıldı.';
+  static const String uzakRenkBaslik = 'Bu renge tam ulaşılamıyor';
+  static const String uzakRenkGovde =
+      'Stokta olan ve modelin tanıdığı pigmentlerle en yakın sonuç bu.';
+  static const String tartilacaklar = 'Tartılacak pigmentler';
+  static String aralikDisi(String enAz, String enCok) =>
+      'Bu bazda bugüne kadar $enAz ile $enCok arası kullanıldı.';
+  static const String pigmentVerisiAz =
+      'Bu pigmentin verisi az; sonuç daha belirsiz.';
+  static String pigmentMaliyeti(String tl) => 'Pigment maliyeti: $tl TL/kg';
+  static const String maliyetBilinmiyor =
+      'Pigment maliyeti: fiyatı yazılmamış pigment var.';
+  static const String baskaIsikta = 'Başka ışıkta fark';
+  static String isikFarki(Isik i, String d) =>
+      '${i == Isik.a ? 'Ampul ışığı (A)' : 'Mağaza ışığı (TL84)'}: ΔE $d';
+  static const String dayandigiReceteler = 'Dayandığı reçeteler';
+  static const String enYakinOlculenler = 'En yakın ölçülmüş reçeteler';
+  static const String denemeOlarakKaydet = 'Deneme olarak kaydet';
+  static const String yeterliVeriYok = 'Yeterli veri yok';
+  static String azReceteAciklama(int var_, int gerekli) =>
+      'Bu bazda cihaz ölçümü olan ve sınanabilen $var_ reçete var; en az '
+      '$gerekli gerekiyor. Ölçümleri girdikçe öneri açılır.';
+  static const String hataBuyukAciklama =
+      'Model bu bazdaki reçetelerin rengini henüz yeterince iyi tahmin '
+      'edemiyor. Yanıltmamak için reçete verilmedi.';
+  static const String kosulUyusmuyor =
+      'İstenen renk, reçetelerinizden farklı koşulda ölçülmüş (ör. SCI yerine '
+      'SCE). Aynı koşulda yeniden ölçün.';
+  static const String pigmentYokAciklama =
+      'Bu bazda modelin tanıdığı ve stokta olan pigment yok.';
+  static String formulNotu({
+    required String tarih,
+    required String hedef,
+    required String deltaE,
+    required String ortanca,
+    required String enCok,
+  }) =>
+      'Renk formüle et önerisi ($tarih)\n'
+      'İstenen L*a*b*: $hedef\n'
+      'Tahmini fark: ΔE $deltaE\n'
+      'Beklenen: çoğunlukla ΔE $ortanca, en çok $enCok';
+  static const String denemeFormBilgi =
+      'Gramları gerçekten tarttığınız gibi düzeltin. Kod, renk adı ve renk '
+      'ailesini yazıp kaydedin.';
+  static const String hedefFotografiYuklenemedi =
+      'Deneme kaydedildi ama numunenin fotoğrafı yüklenemedi.';
+
+  static const String modelDurumu = 'Model durumu';
+  static const String modelDurumuAciklama =
+      'Hesap reçetelerinizi ne kadar iyi tahmin ediyor?';
+  static const String modelNasilSinandi =
+      'Her reçete sırayla dışarıda bırakıldı, rengi kalan reçetelerden tahmin '
+      'edildi ve cihaz ölçümüyle karşılaştırıldı.';
+  static const String ortancaFark = 'Ortanca fark';
+  static const String onda9Fark = '10 reçetenin 9’unda en çok';
+  static const String tutanOran = 'ΔE 2 ve altı';
+  static const String yeniYontem = 'Bu yöntem';
+  static const String eskiYontem = 'Eski yaklaşık yöntem';
+  static String sinananRecete(int n) => '$n reçeteyle sınandı.';
+  static String sinanamayanRecete(int n) =>
+      '$n reçete sınanamadı: içindeki bir pigment başka reçetede yok.';
+  static String farkliKosulRecete(int n) =>
+      '$n reçete farklı koşulda ölçüldüğü için kullanılmadı.';
+  static const String modelVerisiYok = 'Bu bazda cihaz ölçümü olan reçete yok.';
+  static String numuneOnerisi(int n) =>
+      'Şu $n pigmentten birer numune basarsanız doğruluk artar';
+  static const String numuneOnerisiAciklama =
+      'Tek başına ya da yalnız beyazla basıp cihazla ölçün, reçete olarak '
+      'girin.';
+  static String azRecetedeKullanilmis(int n) => 'Yalnız $n reçetede var';
+  static const String miktariHepAyni = 'Miktarı hiç değişmemiş';
+  static String hepBirlikte(String kod) =>
+      'Hep $kod ile birlikte kullanılmış, etkisi ayırt edilemiyor';
 
   /// Kaydetme başarısız olunca SnackBar metni (TASARIM 15.4): bağlantı ve
   /// sunucu hatasında "yazdıklarınız duruyor"; diğer veri hatalarında

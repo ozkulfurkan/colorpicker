@@ -19,7 +19,7 @@ final class SupabaseOlcumDeposu implements OlcumDeposu {
       'id, recete_id, l, a, b, cihazin_l, cihazin_a, cihazin_b, '
       'reflektans_baslangic_nm, reflektans_adim_nm, reflektans, isik, '
       'gozlemci, mod, tekrar_sayisi, aciklik_mm, cihaz_adi, kalinlik_mm, '
-      'yogunluk, zemin, olcum_tarihi, gecerli, olusturma_zamani, '
+      'yogunluk, zemin, olcum_tarihi, gecerli, modele_dahil, olusturma_zamani, '
       'guncelleme_zamani';
 
   @override
@@ -60,6 +60,22 @@ final class SupabaseOlcumDeposu implements OlcumDeposu {
   @override
   Future<void> arsivle(String id) => _yaz('olcum_arsivle', {'p_id': id});
 
+  @override
+  Future<void> modeleKat(String id, {required bool dahil}) async {
+    try {
+      await bulutla(() async {
+        final satirlar = await _istemci
+            .from('cihaz_olcum')
+            .update({'modele_dahil': dahil})
+            .eq('id', id)
+            .select('id');
+        if (satirlar.isEmpty) await guncellenemedi(_istemci, 'cihaz_olcum', id);
+      });
+    } finally {
+      await _yenileyici.yazmadanSonra();
+    }
+  }
+
   Future<void> _yaz(String ad, Map<String, Object?> girdi) async {
     try {
       await bulutla(() => _istemci.rpc<Object?>(ad, params: girdi));
@@ -96,18 +112,29 @@ final class SupabaseOlcumDeposu implements OlcumDeposu {
     }
   }
 
+  /// `l`, `a`, `b` sütunları (hedefte de aynı adlarla).
+  static Lab labdan(Satir s) => Lab(
+        ondalikOku(s['l'])!,
+        ondalikOku(s['a'])!,
+        ondalikOku(s['b'])!,
+      );
+
+  static Reflektans? reflektanstan(Satir s) => switch (s['reflektans']) {
+        final List<Object?> degerler => Reflektans(
+            baslangicNm: tamsayiOku(s['reflektans_baslangic_nm'])!,
+            adimNm: tamsayiOku(s['reflektans_adim_nm'])!,
+            degerler: [for (final d in degerler) ondalikOku(d)!],
+          ),
+        _ => null,
+      };
+
   /// PostgREST satırını modele çevirir (reçete deposu da kullanır).
   static CihazOlcum satirdan(Satir s) {
-    final degerler = s['reflektans'] as List?;
     final cihazinL = ondalikOku(s['cihazin_l']);
     return CihazOlcum(
       id: s['id'] as String,
       receteId: s['recete_id'] as String,
-      lab: Lab(
-        ondalikOku(s['l'])!,
-        ondalikOku(s['a'])!,
-        ondalikOku(s['b'])!,
-      ),
+      lab: labdan(s),
       cihazinLab: cihazinL == null
           ? null
           : Lab(
@@ -115,13 +142,7 @@ final class SupabaseOlcumDeposu implements OlcumDeposu {
               ondalikOku(s['cihazin_a'])!,
               ondalikOku(s['cihazin_b'])!,
             ),
-      reflektans: degerler == null
-          ? null
-          : Reflektans(
-              baslangicNm: tamsayiOku(s['reflektans_baslangic_nm'])!,
-              adimNm: tamsayiOku(s['reflektans_adim_nm'])!,
-              degerler: [for (final d in degerler) ondalikOku(d)!],
-            ),
+      reflektans: reflektanstan(s),
       kosullar: OlcumKosullari.jsondan(s),
       aciklikMm: ondalikOku(s['aciklik_mm']),
       cihazAdi: s['cihaz_adi'] as String?,
@@ -130,6 +151,7 @@ final class SupabaseOlcumDeposu implements OlcumDeposu {
       zemin: OlcumZemini.values.asNameMap()[s['zemin']],
       tarih: gunOku(s['olcum_tarihi']),
       gecerli: s['gecerli'] as bool,
+      modeleDahil: s['modele_dahil'] as bool? ?? true,
       olusturmaZamani: zamanOku(s['olusturma_zamani']),
       guncellemeZamani: zamanOku(s['guncelleme_zamani']),
     );

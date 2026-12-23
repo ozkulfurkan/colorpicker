@@ -7,6 +7,8 @@ import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/olcumler/veri/supabase_olcum_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/supabase_pigment_deposu.dart';
@@ -31,13 +33,15 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
   static const String receteSutunlari =
       'id, kod, renk_adi, renk_ailesi, baz_malzeme_id, numune_kalinligi_mm, '
       'durum, musteri, tarih, notlar, arsivlendi, ana_fotograf_id, '
-      'parti_miktari_kg, olusturma_zamani, guncelleme_zamani';
+      'parti_miktari_kg, deneme_no, olusturma_zamani, guncelleme_zamani';
 
   static const String _secim = '$receteSutunlari, '
       'baz_malzeme(${SupabaseBazMalzemeDeposu.sutunlar}), '
       'recete_kalem(id, pigment_id, oran_phr, sira, giris_miktari, '
       'giris_birimi, pigment(${SupabasePigmentDeposu.sutunlar})), '
-      'cihaz_olcum(${SupabaseOlcumDeposu.sutunlar})';
+      'cihaz_olcum(${SupabaseOlcumDeposu.sutunlar}), '
+      'hedef(id, l, a, b, reflektans_baslangic_nm, reflektans_adim_nm, '
+      'reflektans, isik, gozlemci, mod, foto_bayt)';
 
   Future<List<ReceteDetayi>> _oku({bool? arsivli, String? id}) =>
       bulutla(() async {
@@ -89,6 +93,7 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
             'p_recete': {'id': kimlik, ..._degerler(g)},
             'p_kalemler': _kalemler(g),
             'p_olcum': _olcum(g),
+            'p_hedef': g.hedef == null ? null : _hedefJson(g.hedef!),
           });
         } catch (hata) {
           // Yanıt gelmeden kopan ilk deneme yazılmış olabilir.
@@ -143,18 +148,22 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
   }
 
   @override
-  Future<void> arsivle(String id) => _arsiv(id, true);
+  Future<void> onayla(String id) =>
+      _alanYaz(id, {'durum': ReceteDurumu.onayli.name});
 
   @override
-  Future<void> arsivdenCikar(String id) => _arsiv(id, false);
+  Future<void> arsivle(String id) => _alanYaz(id, {'arsivlendi': true});
 
-  Future<void> _arsiv(String id, bool arsivlendi) async {
+  @override
+  Future<void> arsivdenCikar(String id) => _alanYaz(id, {'arsivlendi': false});
+
+  Future<void> _alanYaz(String id, Map<String, Object> degerler) async {
     if (!uuidMi(id)) throw KayitBulunamadiHatasi();
     try {
       await bulutla(() async {
         final satirlar = await _istemci
             .from('recete')
-            .update({'arsivlendi': arsivlendi})
+            .update(degerler)
             .eq('id', id)
             .select('id');
         if (satirlar.isEmpty) await guncellenemedi(_istemci, 'recete', id);
@@ -235,6 +244,17 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
   static Map<String, Object?>? _olcum(ReceteGirdisi g) =>
       g.olcum == null ? null : olcumJson(g.olcum!);
 
+  static Map<String, Object?> _hedefJson(RenkHedefi h) => {
+        'id': h.id,
+        'l': h.renk.lab.l,
+        'a': h.renk.lab.a,
+        'b': h.renk.lab.b,
+        'reflektans_baslangic_nm': h.renk.reflektans?.baslangicNm,
+        'reflektans_adim_nm': h.renk.reflektans?.adimNm,
+        'reflektans': h.renk.reflektans?.degerler,
+        ...h.renk.kosullar.json,
+      };
+
   static ReceteDetayi _detay(Satir s) {
     final kalemler = [
       for (final k in (s['recete_kalem'] as List).cast<Satir>())
@@ -257,6 +277,18 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
       gecerliOlcum: olcumler.isEmpty
           ? null
           : SupabaseOlcumDeposu.satirdan(olcumler.first),
+      hedef: switch (s['hedef']) {
+        final Satir h => RenkHedefi(
+            id: h['id'] as String,
+            renk: FormulasyonHedefi(
+              lab: SupabaseOlcumDeposu.labdan(h),
+              reflektans: SupabaseOlcumDeposu.reflektanstan(h),
+              kosullar: OlcumKosullari.jsondan(h),
+            ),
+            fotografVar: h['foto_bayt'] != null,
+          ),
+        _ => null,
+      },
     );
   }
 
@@ -277,5 +309,6 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
         olusturmaZamani: zamanOku(s['olusturma_zamani']),
         guncellemeZamani: zamanOku(s['guncelleme_zamani']),
         partiMiktariKg: ondalikOku(s['parti_miktari_kg']),
+        denemeNo: tamsayiOku(s['deneme_no']),
       );
 }

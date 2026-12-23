@@ -18,6 +18,9 @@ abstract interface class OlcumDeposu {
   /// Arşivler; geçerliyse yerine kalan en yeni ölçüm geçer.
   Future<void> arsivle(String id);
 
+  /// Şüpheli ölçüm formülasyon modeline katılmayabilir.
+  Future<void> modeleKat(String id, {required bool dahil});
+
   /// Yeni ölçümlerin varsayılanları (bütün kullanıcılara ortak ayar).
   Stream<OlcumVarsayilani> varsayilaniIzle();
   Future<void> varsayilaniYaz(OlcumVarsayilani v);

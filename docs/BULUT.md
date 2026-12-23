@@ -353,3 +353,12 @@ Ekran: reçete detayı → "Geçmiş" (TASARIM 16.3).
 `public.ayar`: anahtar → JSON (ilk anahtar `olcum_kosullari`). Yetki öteki tablolarla aynıdır: üyeler okur, yönetici `aal2` ile yazar, doğrudan silme yok.
 RPC: `olcum_kaydet`, `olcum_gecerli_yap`, `olcum_arsivle`, `olcum_toplu_ekle` (var olan kimlik atlanır; istemci 200'lük parçalar gönderir),
 `recete_ekle` / `recete_guncelle` isteğe bağlı `p_olcum`. Ölçüm değişiklikleri `gecmis`'e yazılır. Yedek ve geri yükleme iki tabloyu da kapsar.
+
+## 13. Hedef ve deneme (göç 0004)
+
+- `hedef`: istenen renk. L\*a\*b\*, isteğe bağlı dalga boyu, ölçüm koşulu, isteğe bağlı fotoğraf (`fotograflar/<hedef>/<hedef>.jpg`, aynı özel kova).
+- `recete.hedef_id` ve `recete.deneme_no`: hedefin denemeleri sırayla. Numarayı sunucu verir; aynı hedefte iki deneme aynı numarayı alamaz.
+- `cihaz_olcum.modele_dahil`: kapalıysa ölçüm saklanır ama formülasyon modeline girmez.
+- `recete_ekle` hedefi de alır; reçete, kalemler, ölçüm ve hedef tek işlemde yazılır. Hedef önceden varsa yalnız bağlanır.
+- Yetki aynıdır: okuma etkin kullanıcı, yazma yalnız iki adımı geçmiş yönetici. Yedek ve geri yükleme hedef fotoğraflarını da kapsar.
+- CSV/ZIP dışa aktarma hedefi içermez; hedefler veritabanı yedeğindedir.

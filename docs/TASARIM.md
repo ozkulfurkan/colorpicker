@@ -3729,6 +3729,29 @@ aynı dosyalarda olmalı. Aynı ölçüm (reçete, renk, koşul, gün) ikinci ke
 3. "38 fotoğrafı yükle": sırayla, çubukla. Bağlantı koparsa durur, kalan listede bekler; yeniden denemede çift kayıt olmaz. Çıkışta sorulur.
 Renk, fotoğrafın orta karesinden düzeltmesiz ölçülür; orta kare karışık ya da parlaksa satırda söylenir.
 
+## 18. Renk formüle et ve Model durumu (K10)
+
+Renk bul sekmesinin en üstünde "Renk formüle et" kartı ve altında "Model durumu" bağlantısı. Eski arama ("Fotoğraftan", "L\*a\*b\* gir") aynen durur.
+
+### 18.1 Giriş
+
+Tek ekran: baz malzeme, şarj (kg), "İstenen renk" (L\*, a\*, b\* ya da dalga boyları; bölüm 17.1'in aynısı, yoğunluk ve tarih olmadan), isteğe bağlı
+fotoğraf. Altta "Reçete hesapla". L\*a\*b\* girilmişse hesap yalnız ondan yapılır, fotoğraf görsel kayıttır. Yalnız fotoğraf varsa eski yaklaşık
+yönteme (bölüm 11, "yaklaşık" uyarısıyla) geçilir.
+
+### 18.2 Sonuç
+
+İstenen ve tahmini renk 96 px kutularla yan yana. En çok üç seçenek (üstte "1. seçenek" …). Seçenekte: tahmini ΔE, "Basınca beklenen fark"
+(doğrulamadan; söz değildir), tartılacak gramlar, pigment maliyeti (TL/kg), A ve TL84 ışığında fark (dalga boyu varsa), dayandığı reçeteler.
+Uyarı yalnız gerektiğinde: bugüne kadarki miktarların dışı, verisi az pigment, ulaşılamayan renk (ΔE > 2), düşük hassasiyet.
+Altta "Deneme olarak kaydet": gramları dolu reçete formu, durum "Deneme". İzleyicide düğme yok.
+Yeterli veri yoksa öneri verilmez: nedeni ve en yakın üç ölçülmüş reçete.
+
+### 18.3 Model durumu
+
+Baz seçici, üç satırlık tablo (ortanca fark, 10 reçetenin 9'unda en çok, ΔE 2 ve altı) eski yöntemle yan yana, kaç reçeteyle sınandığı ve
+"Şu 5 pigmentten birer numune basarsanız doğruluk artar" listesi (nedeniyle).
+
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği

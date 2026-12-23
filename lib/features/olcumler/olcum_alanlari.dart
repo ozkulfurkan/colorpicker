@@ -26,6 +26,7 @@ class OlcumAlanlari extends StatelessWidget {
     required this.yogunlukOnemli,
     this.etkin = true,
     this.kalinlikSor = false,
+    this.yalnizRenk = false,
   });
 
   final OlcumFormu form;
@@ -34,6 +35,9 @@ class OlcumAlanlari extends StatelessWidget {
 
   /// Reçete formunda kalınlık reçeteninkinden gelir, ayrıca sorulmaz.
   final bool kalinlikSor;
+
+  /// Formülasyon hedefi: yoğunluk, tarih ve numune bilgisi sorulmaz.
+  final bool yalnizRenk;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -67,7 +71,7 @@ class OlcumAlanlari extends StatelessWidget {
               const SizedBox(height: Bosluk.b2),
               KosulAlanlari(form: form, etkin: etkin),
               const SizedBox(height: Bosluk.b4),
-              if (!yogunlukOnemli) ...[
+              if (!yogunlukOnemli && !yalnizRenk) ...[
                 _yogunluk(oneCikan: false),
                 const SizedBox(height: Bosluk.b4),
               ],
@@ -82,7 +86,7 @@ class OlcumAlanlari extends StatelessWidget {
                 ),
                 const SizedBox(height: Bosluk.b4),
               ],
-              _TarihSatiri(form: form, etkin: etkin),
+              if (!yalnizRenk) _TarihSatiri(form: form, etkin: etkin),
             ],
           ],
         ),

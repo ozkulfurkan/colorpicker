@@ -109,8 +109,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K10 – Formülasyon motoru
 
-- [ ] İki sabitli Kubelka-Munk modeli, baz başına öğrenme, doğrulama
-- [ ] "Renk formüle et" ve "Model durumu" ekranları
+- [x] İki sabitli Kubelka-Munk modeli, baz başına öğrenme, doğrulama
+- [x] "Renk formüle et" ve "Model durumu" ekranları
 - [ ] `docs/FORMULASYON.md`, tester turu
 
 ## K11 – Deneme döngüsü ve Android

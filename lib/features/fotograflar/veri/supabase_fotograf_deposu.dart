@@ -181,7 +181,14 @@ final class SupabaseFotografDeposu implements FotografDeposu {
       receteId = (await _tek(fotografId))?.receteId;
       if (receteId == null) return null;
     }
-    final yol = dosyaYolu(receteId, fotografId);
+    return dosyaGetir(receteId, fotografId);
+  }
+
+  /// `<klasör>/<kimlik>.jpg`; önbellekten ya da kovadan.
+  Future<Uint8List> dosyaGetir(String klasor, String fotografId) async {
+    final onbellekte = _onbellek[fotografId];
+    if (onbellekte != null) return onbellekte;
+    final yol = dosyaYolu(klasor, fotografId);
     final bayt = await bulutla(
       () => _istemci.storage.from(kova).download(yol),
       zamanAsimi: const Duration(seconds: 60),

@@ -51,6 +51,11 @@ for i in range(300):
         open(f"{kok}/{r}/{f}.jpg", "wb").write(veri)
         foto.append(f"insert into public.fotograf(id,recete_id,cekim_tarihi,bolge_x,bolge_y,bolge_gen,bolge_yuk,duzeltme_bilgisi,ham_r,ham_g,ham_b,foto_l,foto_a,foto_b,genislik,yukseklik,boyut_bayt) values('{f}','{r}',now(),0.2,0.2,0.5,0.5,'{{\"v\":1,\"yontem\":\"yok\"}}',0.5,0.5,0.5,50,1,1,800,600,{len(veri)});")
         foto.append(f"update public.recete set ana_fotograf_id='{f}' where id='{r}';")
+h = u(); os.makedirs(f"{kok}/{h}")
+veri = b"\xff\xd8\xff\xe0" + random.randbytes(5000) + b"\xff\xd9"
+open(f"{kok}/{h}/{h}.jpg", "wb").write(veri)
+s.append(f"insert into public.hedef(id,l,a,b) values('{h}',50,1,-2);")
+foto.append(f"update public.hedef set foto_bayt={len(veri)} where id='{h}';")
 open(cikti, "w").write("begin;\n" + "\n".join(foto) + "\ncommit;\n")
 print("begin;", *s, "commit;", sep="\n", file=open(cikti + ".once", "w"))
 PY
@@ -58,7 +63,7 @@ sql -f "$T/foto.sql.once"
 python3 tool/yedek_fotograf.py yukle "$T/ilk"
 sql -f "$T/foto.sql"
 icerik() { sql -c "select md5(string_agg(t::text, '' order by t::text)) from public.$1 t"; }
-for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil cihaz_olcum ayar; do echo "$t $(icerik $t)"; done > "$T/once.txt"
+for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil cihaz_olcum ayar hedef; do echo "$t $(icerik $t)"; done > "$T/once.txt"
 
 echo "2. Yedek"
 tool/yedek_al.sh "$T/yedek.tar.gpg" 2>&1 | grep -v -i 'dump\|hint\|circular\|warning'
@@ -73,8 +78,8 @@ tool/geri_yukle.sh "$T/yedek.tar.gpg"
 YALNIZ_FOTOGRAF=1 tool/geri_yukle.sh "$T/yedek.tar.gpg" > /dev/null && echo "Yalnız fotoğraf tekrarı çalışıyor."
 
 echo "4. Karşılaştırma"
-for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil cihaz_olcum ayar; do echo "$t $(icerik $t)"; done > "$T/sonra.txt"
-diff "$T/once.txt" "$T/sonra.txt" && echo "Dokuz tablonun içeriği birebir aynı."
+for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil cihaz_olcum ayar hedef; do echo "$t $(icerik $t)"; done > "$T/sonra.txt"
+diff "$T/once.txt" "$T/sonra.txt" && echo "On tablonun içeriği birebir aynı."
 # Yedek hesabı eski parolasıyla girip fotoğrafları okuyabiliyor.
 python3 tool/yedek_fotograf.py indir "$T/son"
 diff <(ozetle "$T/ilk") <(ozetle "$T/son") && echo "Fotoğraf dosyaları birebir aynı."

@@ -244,6 +244,10 @@ class DriftReceteDeposu implements ReceteDeposu {
     }
   }
 
+  /// Yerel depo yalnız taşıma için vardır; deneme döngüsü buluttadır.
+  @override
+  Future<void> onayla(String id) => throw UnsupportedError('yalnız bulutta');
+
   @override
   Future<void> arsivle(String id) =>
       _yaz(id, const ReceteTablosuCompanion(arsivlendi: Value(true)));

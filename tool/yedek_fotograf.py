@@ -78,19 +78,25 @@ def indir(klasor):
         "Authorization": f"Bearer {json.loads(yanit)['access_token']}",
     }
 
-    satirlar = []
-    while True:
-        sayfa = json.loads(
-            istek(
-                "GET",
-                f"{url}/rest/v1/fotograf?select=dosya_yolu,boyut_bayt"
-                f"&order=id&limit={SAYFA}&offset={len(satirlar)}",
-                basliklar,
+    def oku(sorgu):
+        satirlar = []
+        while True:
+            sayfa = json.loads(
+                istek(
+                    "GET",
+                    f"{url}/rest/v1/{sorgu}"
+                    f"&order=id&limit={SAYFA}&offset={len(satirlar)}",
+                    basliklar,
+                )
             )
-        )
-        satirlar += sayfa
-        if len(sayfa) < SAYFA:
-            break
+            satirlar += sayfa
+            if len(sayfa) < SAYFA:
+                return satirlar
+
+    satirlar = oku("fotograf?select=dosya_yolu,boyut_bayt") + [
+        {"dosya_yolu": f"{h['id']}/{h['id']}.jpg", "boyut_bayt": h["foto_bayt"]}
+        for h in oku("hedef?select=id,foto_bayt&foto_bayt=not.is.null")
+    ]
 
     def tek(satir):
         yol = satir["dosya_yolu"]
