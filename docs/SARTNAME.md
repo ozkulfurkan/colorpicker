@@ -55,5 +55,5 @@ phr = 100 birim baz malzemeye eklenen pigment miktarı. Gram = phr × parti_gram
 
 ## Teknik
 
-Flutter (iOS + Web), Riverpod, go_router, Drift (yerel SQLite / web wasm). Repository arayüzü ile
+Flutter (iOS, Android, Web), Riverpod, go_router, Drift (yerel SQLite / web wasm). Repository arayüzü ile
 ileride Supabase senkronizasyonu eklenebilir. ΔE2000 ve sRGB → L\*a\*b\* (D65) dönüşümü `lib/core/renk/` altında, birim testli.

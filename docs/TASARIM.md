@@ -3752,6 +3752,28 @@ Yeterli veri yoksa öneri verilmez: nedeni ve en yakın üç ölçülmüş reçe
 Baz seçici, üç satırlık tablo (ortanca fark, 10 reçetenin 9'unda en çok, ΔE 2 ve altı) eski yöntemle yan yana, kaç reçeteyle sınandığı ve
 "Şu 5 pigmentten birer numune basarsanız doğruluk artar" listesi (nedeniyle).
 
+## 19. Deneme döngüsü (K11)
+
+### 19.1 Reçete detayında "Deneme" bölümü
+
+Yalnız hedefi olan reçetede görünür. İstenen ve çıkan renk yan yana, altında
+tek satır sonuç: "ΔE 3,1 · biraz koyu, biraz sarı". Sözcük eşiği: 1'in altı söylenmez,
+3'e kadar "biraz", 6'dan sonra "çok". Son denemede tek ana düğme vardır: tuttuysa
+"Onayla", tutmadıysa "Düzelt" (Onayla ikincil kalır ve sorar). Altında aynı hedefin
+bütün denemeleri sırayla listelenir. Ölçüm yoksa düğme yerine ne beklendiği yazar.
+
+### 19.2 Düzelt
+
+İki sekme: **Aynı şarja ekle** (yalnız eklenecek gramlar; gerekiyorsa ek hammadde) ve
+**Yeni şarj** (tam reçete). Şarj kurtarılamıyorsa nedeni yazılır ve yeni şarj önerilir.
+Tek düğme: "N. deneme olarak kaydet" → dolu reçete formu.
+
+### 19.3 Modele katma
+
+Ölçüm menüsünde "Modele katma / Modele kat". Doğrulamayı kötüleştiren ölçümler
+Model durumu'nda "bekletilen" olarak listelenir; "Yine de modele kat" ile alınır.
+Aynı ekranda aylık "İlk denemede tutan" oranı vardır.
+
 ## Yapılacak (grafiker)
 
 - [x] Renk kodları ve tipografi ölçeği

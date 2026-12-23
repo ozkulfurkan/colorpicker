@@ -4,6 +4,10 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-23 | Deneme eşiği ΔE2000 ≤ 2; düzeltme, modelin o denemedeki gerçek sapmasını kullanır; şarj en çok 3 katına seyreltilir | Furkan'ın isteği; daha büyük ekleme pratik değil | Proje müdürü |
+| 2026-12-23 | Doğrulamayı %10'dan ve 0,1'den fazla kötüleştiren yeni ölçüm bekletilir, eski model kalır | Tek hatalı ölçüm bütün önerileri bozmasın | Proje müdürü |
+| 2026-12-23 | Android paket adı iOS ile aynı; kamera izni istenmez, çekimi sistem kamerası yapar | En az izin | Proje müdürü |
+| 2026-12-23 | Android ayrı iş akışında: öykünücü testi yalnız Android dosyaları değişince, imzalı derleme yalnız elle; Play'e yükleme elle | Dakika tasarrufu, anahtar güvenliği | Proje müdürü |
 | 2026-12-23 | K10: formülasyon yalnız cihaz ölçümüyle, cihazda hesaplanır; bazda sınanabilen < 12 reçete ya da ortanca ΔE > 5 ise öneri verilmez. K4½ yöntemi "yaklaşık" yedek olarak durur (yalnız fotoğraf varsa) | Yanıltıcı kesinlik olmasın | Proje müdürü |
 | 2026-12-23 | K10: istenen renk ayrı `hedef` tablosunda ve değişmez; denemeler ona bağlı, sırayı sunucu verir. Hedefin fotoğrafı yalnız görsel kayıttır | Deneme döngüsünün (K11) temeli | Proje müdürü |
 | 2026-12-23 | K9 tester turu: dalga boyunun yüzde mi oran mı olduğu anlaşılamazsa (koyu numune) tahmin edilmez, cihazın L\*a\*b\*'i ile karar verilir ya da sorulur; veri 400–700 nm arasını en çok 20 nm adımla kapsamalı; CSV'de cihaz Lab'ı ile hesaplanan ΔE > 5 ise satır reddedilir | Siyah numune beyaz okunabiliyordu | Proje müdürü |

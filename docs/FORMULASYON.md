@@ -62,6 +62,29 @@ Yalnız L\*a\*b\* ile sınırı aşan bir öneri çok aşabilir (ΔE 10'un üst�
 **Bu sayılar sizin için söz değildir.** Uydurma veri modelin varsaydığı fiziğe uyar; gerçek üretim uymaz. Gerçek başarı, kendi ölçümlerinizle dolan
 "Model durumu" ekranında görülür. 300 reçetede model 1 saniyenin altında kurulur, arama saniyenin küçük bir bölümüdür (bilgisayarda ölçüldü).
 
+## Tutmayan deneme nasıl düzeltilir
+
+1. Model, denemenin gerçekten tartılan gramlarıyla ne beklediğini hesaplar.
+2. Ölçülen renkle beklenen arasındaki sapma (dalga boyu başına, dönüştürülmüş
+   ölçekte) o denemenin sapmasıdır ve düzeltme hesabına aynen eklenir. Böylece
+   o günkü pigment gücü ve makine etkisi de hesaba girer.
+3. **Aynı şarja ekleme:** her pigmentin miktarı eldekinden az olamaz. Tutmuyorsa
+   şarj ham bazla seyreltilir (en çok 3 katına kadar); o da yetmezse "kurtarılamaz"
+   denir. Bir pigment, geçmişteki en yüksek kullanımının üstüne çıkarılmaz.
+4. **Yeni şarj:** aynı sapmayla tam reçete yeniden hesaplanır.
+
+Uydurma veride (pigment gücü sapmalı deneme): ilk deneme ΔE 4,6; yeni şarj 0,3; ekleme 0,3.
+40 rastgele denemede ekleme 40'ında, yeni şarj 38'inde ΔE 2'nin altına indi. Gerçek
+numunelerde sonuç ölçüm ve tartım hatasına bağlıdır; bu sayılar söz değildir.
+
+## Yeni ölçümler modele nasıl girer
+
+Her yeni ölçüm önce sınanır: eski ölçümlerdeki doğrulama hatası yüzde 10'dan ve
+0,1'den fazla kötüleşirse eski model kalır, yeni ölçümler "bekletilir" ve Model
+durumu ekranı ile denemenin kendisinde haber verilir. Yönetici ölçümü düzeltir,
+"modele katma" der ya da "yine de kat" ile kabul eder. Karar bulutta
+`ayar` tablosunda `model:<baz>` anahtarıyla saklanır; bütün cihazlar aynı modeli kurar.
+
 ## Sınırlar
 
 - Numunenin ışık geçirmediği varsayılır. İnce ya da yarı saydam numunede kalınlık ve zemin rengi etkiler; hesap bunu bilmez.

@@ -115,8 +115,8 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 ## K11 – Deneme döngüsü ve Android
 
-- [ ] Deneme kaydı, aynı şarja ekleme, yeni şarj, modelin denemelerden öğrenmesi
-- [ ] Android platformu, imzalı derleme, Google Play kapalı test yolu
+- [x] Deneme kaydı, aynı şarja ekleme, yeni şarj, modelin denemelerden öğrenmesi
+- [x] Android platformu, imzalı derleme, Google Play kapalı test yolu
 - [ ] Tester turu, `main`'e birleştirme
 
 ## Sonraki fazlar (şimdi yapılmaz)

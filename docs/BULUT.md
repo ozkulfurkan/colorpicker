@@ -362,3 +362,6 @@ RPC: `olcum_kaydet`, `olcum_gecerli_yap`, `olcum_arsivle`, `olcum_toplu_ekle` (v
 - `recete_ekle` hedefi de alır; reçete, kalemler, ölçüm ve hedef tek işlemde yazılır. Hedef önceden varsa yalnız bağlanır.
 - Yetki aynıdır: okuma etkin kullanıcı, yazma yalnız iki adımı geçmiş yönetici. Yedek ve geri yükleme hedef fotoğraflarını da kapsar.
 - CSV/ZIP dışa aktarma hedefi içermez; hedefler veritabanı yedeğindedir.
+
+`ayar` tablosundaki `model:<baz kimliği>` kaydı hangi ölçümlerin modele alındığını ve
+hangilerinin bekletildiğini tutar (yalnız yönetici yazar, herkes okur).

@@ -1,6 +1,6 @@
 # Renk Reçetesi
 
-Özkul Termoplastik için pigment renk reçetesi uygulaması (iOS + Web, Flutter).
+Özkul Termoplastik için pigment renk reçetesi uygulaması (iOS, Android ve Web, Flutter).
 
 - Proje kuralları ve ekip: [CLAUDE.md](CLAUDE.md)
 - Şartname: [docs/SARTNAME.md](docs/SARTNAME.md)
