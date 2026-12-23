@@ -111,7 +111,7 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 - [x] İki sabitli Kubelka-Munk modeli, baz başına öğrenme, doğrulama
 - [x] "Renk formüle et" ve "Model durumu" ekranları
-- [ ] `docs/FORMULASYON.md`, tester turu
+- [x] `docs/FORMULASYON.md`, tester turu
 
 ## K11 – Deneme döngüsü ve Android
 

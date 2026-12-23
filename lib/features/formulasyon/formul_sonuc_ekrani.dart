@@ -207,9 +207,11 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
       ModelEksigi.azRecete => Metinler.azReceteAciklama(
           model.dogrulama?.sayi ?? 0, FormulasyonAyarlari.numuneEnAz),
       ModelEksigi.hataBuyuk => Metinler.hataBuyukAciklama,
-      null => _istek.hedef.renk.kosulda(model.kosullar) == null
-          ? Metinler.kosulUyusmuyor
-          : Metinler.pigmentYokAciklama,
+      null when _istek.hedef.renk.kosullar.mod != model.kosullar.mod =>
+        Metinler.kosulUyusmuyor,
+      null when model.pigmentler.every((p) => !p.stokta || p.arsivlendi) =>
+        Metinler.pigmentYokAciklama,
+      null => Metinler.uzakRenkVerisiYok,
     };
     return [
       _baslik(Metinler.yeterliVeriYok),
@@ -259,7 +261,7 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
       _kenarli(Row(
         children: [
           for (final (i, (lab, ad)) in [
-            (_istek.hedef.renk.lab, Metinler.istenen),
+            (s.istenenLab, Metinler.istenen),
             (s.tahminiLab, Metinler.tahmini),
           ].indexed) ...[
             if (i > 0) const SizedBox(width: Bosluk.b3),
@@ -270,6 +272,8 @@ class _FormulSonucEkraniState extends ConsumerState<FormulSonucEkrani> {
       const SizedBox(height: Bosluk.b3),
       _kenarli(Text(
         Metinler.tahminiFarkKisa(deltaESayisi(s.tahminiDeltaE)),
+        semanticsLabel:
+            Metinler.tahminiFarkEtiketi(deltaESayisi(s.tahminiDeltaE)),
         style: tema.textTheme.titleMedium?.copyWith(fontFeatures: _tabular),
       )),
       _kenarli(Text(
@@ -347,7 +351,11 @@ class _RenkSutunu extends StatelessWidget {
     final tema = Theme.of(context);
     return Semantics(
       container: true,
-      label: '$ad. ${fotoLabYaz(lab)}',
+      label: '$ad. ${Metinler.labEtiketi(
+        labSayiYaz(lab.l),
+        labSayiYaz(lab.a),
+        labSayiYaz(lab.b),
+      )}',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -85,10 +85,16 @@ class _RenkBulEkraniState extends ConsumerState<RenkBulEkrani> {
       case AsyncData(:final value):
         govde = _secenekler(value.karsilastirilabilir, sonArama);
       case AsyncError(:final error):
-        govde = HataDurumu(
-          hata: error,
-          tekrarDene: _yenidenYukle,
-          yeniliyor: sayilar.isLoading,
+        govde = ListView(
+          padding: const EdgeInsets.symmetric(vertical: Bosluk.b4),
+          children: [
+            const _FormulKartlari(),
+            HataDurumu(
+              hata: error,
+              tekrarDene: _yenidenYukle,
+              yeniliyor: sayilar.isLoading,
+            ),
+          ],
         );
       default:
         govde = const Yukleniyor();

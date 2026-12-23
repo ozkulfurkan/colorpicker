@@ -11,6 +11,8 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_saglayicilari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/formulasyon/formul_giris_ekrani.dart'
+    show EtkinBazYok;
 import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
 import 'package:renk_recetesi/features/formulasyon/veri/baz_modeli.dart';
 import 'package:renk_recetesi/features/olcumler/olcum_saglayicilari.dart';
@@ -65,7 +67,9 @@ class _ModelDurumuEkraniState extends ConsumerState<ModelDurumuEkrani> {
     final hata = bazlar.error ?? receteler.error ?? model?.error;
 
     final Widget govde;
-    if (!bazlar.hasValue || !receteler.hasValue || model == null) {
+    if (bazlar.hasValue && etkin.isEmpty) {
+      govde = const EtkinBazYok();
+    } else if (!bazlar.hasValue || !receteler.hasValue || model == null) {
       govde = hata != null
           ? _hataDurumu(hata, secili)
           : const Yukleniyor();
@@ -224,6 +228,21 @@ class _Karsilastirma extends StatelessWidget {
           ),
           child: w,
         );
+    // Büyük yazıda ya da dar ekranda sütunlar sığmaz: alt alta.
+    if (MediaQuery.textScalerOf(context).scale(1) >= 1.5) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (ad, yaz) in satirlar) ...[
+            Text(ad, style: baslik),
+            Text('${Metinler.yeniYontem}: ${yaz(yeni)}', style: deger),
+            if (eski case final e?)
+              Text('${Metinler.eskiYontem}: ${yaz(e)}'),
+            const SizedBox(height: Bosluk.b3),
+          ],
+        ],
+      );
+    }
     return Table(
       columnWidths: const {
         0: FlexColumnWidth(4),

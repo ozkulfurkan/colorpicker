@@ -155,6 +155,9 @@ void main() {
     expect(find.byType(FormulGirisEkrani), findsOneWidget);
     await _bas(t, Metinler.receteHesapla);
     expect(find.text(Metinler.sarjGirin), findsOneWidget);
+    await t.enterText(_sarj, '1.000');
+    await t.pump();
+    expect(find.text(Metinler.sarjBinlik), findsOneWidget);
     await t.enterText(_sarj, '100');
     await _bas(t, Metinler.receteHesapla);
     expect(find.text(Metinler.hedefGirin), findsOneWidget);
@@ -205,6 +208,28 @@ void main() {
         lessThan(0.01));
     expect(kayit.gecerliOlcum, isNull);
     expect(o.hedefler.fotograflar.keys, [kayit.hedef!.id]);
+  });
+
+  testWidgets('giriş: yazılan silinmeden önce sorulur', (t) async {
+    final kap = await _ac(t, _Ortam(), Yollar.formul);
+    await t.enterText(_sarj, '100');
+    kap.read(yonlendiriciProvider).go(Yollar.renkBul);
+    await t.pumpAndSettle();
+    expect(find.byType(FormulGirisEkrani), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('seçili baz arşivlenirse giriş ve model durumu çökmez',
+      (t) async {
+    final o = _Ortam();
+    final kap = await _ac(t, o, Yollar.formul);
+    await o.bazlar.arsivle(o.dunya.baz.id);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.text(Metinler.etkinBazYok), findsOneWidget);
+    kap.read(yonlendiriciProvider).go(Yollar.modelDurumu);
+    await t.pumpAndSettle();
+    expect(find.text(Metinler.etkinBazYok), findsOneWidget);
   });
 
   testWidgets('az reçetede öneri yok: nedeni ve en yakın reçeteler',

@@ -1,6 +1,6 @@
 -- Hedef renk, denemeler ve modele katma (göç 0004).
 begin;
-select plan(26);
+select plan(29);
 \ir _ortak.psql
 
 select test_yardim.oturum('anon');
@@ -46,6 +46,10 @@ select throws_ok($$ insert into storage.objects (bucket_id, name) values ('fotog
 select lives_ok($$ insert into storage.objects (bucket_id, name) values ('fotograflar',
   '70000000-0000-4000-8000-000000000001/70000000-0000-4000-8000-000000000001.jpg') $$, 'hedef fotoğrafı yüklenir');
 select lives_ok($$ update public.hedef set foto_bayt = 10 $$, 'yüklenen fotoğraf yazılır');
+select throws_ok($$ update public.hedef set foto_bayt = null $$, 'RR422', null, 'fotoğraf bilgisi geri alınamaz');
+select lives_ok($$ update public.hedef set foto_bayt = 10 $$, 'aynı fotoğraf yeniden yazılabilir');
+select results_eq($$ select islem, yeni ->> 'foto_bayt' from public.gecmis where tablo = 'hedef' order by id $$,
+  $$ values ('ekleme', null), ('degisiklik', '10') $$, 'hedefin değişikliği geçmişe yazılır');
 
 -- Modele katma
 select lives_ok($$ select public.olcum_kaydet('31000000-0000-4000-8000-000000000001', '{"l": 50, "a": 1, "b": -2}') $$, 'ölçüm eklenir');

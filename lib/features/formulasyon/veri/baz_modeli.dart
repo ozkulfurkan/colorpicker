@@ -59,7 +59,9 @@ final class Nefes {
 
 /// Modelin öğrendiği reçete ve doğrulama sonucu.
 final class ModelNumunesi {
-  ModelNumunesi._(this.detay, this.lab, this.km, this.grup);
+  ModelNumunesi._(this.detay, this.lab, this.km, this._grup);
+
+  int _grup;
 
   final ReceteDetayi detay;
 
@@ -67,9 +69,10 @@ final class ModelNumunesi {
   final Lab lab;
   final KmNumune km;
 
-  /// Aynı bileşimli reçeteler birlikte dışarıda bırakılır; yoksa ikizi
-  /// eğitimde kalan reçete olduğundan iyi görünür.
-  final String grup;
+  /// Aynı ya da neredeyse aynı bileşimler ve bir hedefin denemeleri aynı
+  /// gruptadır: birlikte dışarıda bırakılır (yoksa ikizi eğitimde kalan
+  /// reçete olduğundan iyi görünür) ve doğrulamada bir kez sayılır.
+  int get grup => _grup;
 
   /// Kendisi dışarıdayken tahmin edilen ile ölçülen arasındaki ΔE2000;
   /// sınanamıyorsa (pigmenti başka reçetede yok) `null`.
@@ -99,6 +102,7 @@ final class DogrulamaOzeti {
     );
   }
 
+  /// Birbirinden bağımsız reçete (grup) sayısı.
   final int sayi;
   final double ortanca;
 
@@ -184,7 +188,7 @@ final class BazModeli {
   bool get dusukHassasiyet => km != null && !km!.duzen.spektral;
 
   /// Pigmenti başka reçetede geçmediği için sınanamayanlar.
-  int get sinanamayan => numuneler.length - (dogrulama?.sayi ?? 0);
+  int get sinanamayan => numuneler.where((n) => n.hata == null).length;
 
   ModelEksigi? get eksik {
     final d = dogrulama;
@@ -202,9 +206,21 @@ final class BazModeli {
   DogrulamaOzeti? beklenenHata(Lab lab) {
     final yakin = [
       for (final n in numuneler)
-        if (n.hata case final h?) (deltaE2000(lab, n.lab), h),
+        if (n.hata case final h?) (deltaE2000(lab, n.lab), h, n.grup),
     ]..sort((x, y) => x.$1.compareTo(y.$1));
-    return DogrulamaOzeti.hesapla(yakin.take(20).map((e) => e.$2));
+    final gruplar = <int>{};
+    return DogrulamaOzeti.hesapla(
+        yakin.where((e) => gruplar.add(e.$3)).take(20).map((e) => e.$2));
+  }
+
+  /// Bileşimin ölçülmüş en yakın reçeteye benzerliği (0–1).
+  double destek(List<int> pigment, List<double> phr) {
+    var enCok = 0.0;
+    for (final n in numuneler) {
+      enCok = math.max(enCok,
+          _benzerlik(pigment, phr, n.km.pigmentler, n.km.phr, _olcekler));
+    }
+    return enCok;
   }
 
   /// Yakın reçetelerdeki model sapmasından ln(K/S) düzeltmesi; kapalıysa
@@ -285,10 +301,10 @@ final class BazModeli {
               ? FormulasyonAyarlari.safAgirlik
               : 1,
         ),
-        [for (final i in idler) '$i:${toplam[i]!.toStringAsPrecision(3)}']
-            .join('|'),
+        numuneler.length,
       ));
     }
+    _grupla(numuneler);
 
     final kullanim = [
       for (var i = 0; i < p; i++) _kullanim(numuneler, i),
@@ -305,7 +321,7 @@ final class BazModeli {
         BazModeli._(
           kosullar: kosullar,
           olculen: sirali.length,
-          farkliKosul: sirali.length - math.max(labSayi, spektralSayi),
+          farkliKosul: sirali.length - numuneler.length,
           numuneler: numuneler,
           pigmentler: pigmentler,
           km: km,
@@ -320,21 +336,22 @@ final class BazModeli {
     if (numuneler.isEmpty) return sonuc();
 
     // Aynı bileşimdekiler birlikte dışarıda bırakılır.
-    final gruplar = <String, List<int>>{};
+    final gruplar = <int, List<int>>{};
     for (final (i, n) in numuneler.indexed) {
       (gruplar[n.grup] ??= []).add(i);
     }
     final kumeler = gruplar.values.toList();
     final sinanabilir = List<bool>.filled(numuneler.length, false);
-    for (final kume in kumeler) {
-      final gerekli = numuneler[kume.first].km.pigmentler;
-      final tamam = kumeler.length > 1 &&
-          gerekli.every((g) => kumeler.any((k) =>
-              !identical(k, kume) &&
-              numuneler[k.first].km.pigmentler.contains(g)));
-      for (final i in kume) {
-        sinanabilir[i] = tamam;
+    // Pigmentin geçtiği gruplar: en az bir başka grupta da olmalı.
+    final gecen = List.generate(p, (_) => <int>{});
+    for (final n in numuneler) {
+      for (final g in n.km.pigmentler) {
+        gecen[g].add(n.grup);
       }
+    }
+    for (final (i, n) in numuneler.indexed) {
+      sinanabilir[i] = kumeler.length > 1 &&
+          n.km.pigmentler.every((g) => gecen[g].length > 1);
     }
 
     final kmler = [for (final n in numuneler) n.km];
@@ -350,7 +367,7 @@ final class BazModeli {
         final m = KmModeli.ogren(kmler,
             duzen: duzen, pigmentSayisi: p, yuzey: yuzey, lambda: lambda);
         await nefes.al();
-        final hatalar = <double>[];
+        final hatalar = <(int, double)>[];
         for (var f = 0; f < parcaSayisi && parcaSayisi > 1; f++) {
           final disari = [
             for (var g = f; g < kumeler.length; g += parcaSayisi) ...kumeler[g],
@@ -358,12 +375,12 @@ final class BazModeli {
           final x = m.dislayarak(disari);
           for (final i in disari) {
             if (!sinanabilir[i]) continue;
-            hatalar.add(deltaE2000(numuneler[i].lab,
-                renk(m.tahmin(kmler[i].pigmentler, kmler[i].phr, x))));
+            final lab = renk(m.tahmin(kmler[i].pigmentler, kmler[i].phr, x));
+            hatalar.add((numuneler[i].grup, deltaE2000(numuneler[i].lab, lab)));
           }
           await nefes.al();
         }
-        final puan = DogrulamaOzeti.hesapla(hatalar)?.puan ?? 1e9;
+        final puan = _grupOzeti(hatalar)?.puan ?? 1e9;
         if (enIyi == null || puan < enIyiPuan) {
           enIyi = m;
           enIyiPuan = puan;
@@ -376,11 +393,12 @@ final class BazModeli {
     final sapmalar = List.generate(
         numuneler.length, (_) => Float64List(duzen.kanalSayisi));
     final ksler = List<Float64List?>.filled(numuneler.length, null);
-    final eskiHatalar = <double>[];
+    final eskiHatalar = <(int, double)>[];
     for (final kume in kumeler) {
-      if (!sinanabilir[kume.first]) continue;
+      final sinanan = kume.where((i) => sinanabilir[i]);
+      if (sinanan.isEmpty) continue;
       final x = km.dislayarak(kume);
-      for (final i in kume) {
+      for (final i in sinanan) {
         final ks = km.ksTahmin(kmler[i].pigmentler, kmler[i].phr, x);
         ksler[i] = ks;
         final olculen = km.olculenKs(i);
@@ -389,39 +407,94 @@ final class BazModeli {
               math.log(olculen[k] / math.max(ks[k], 1e-9)).clamp(-2.0, 2.0);
         }
         final eski = _eskiYontemHatasi(numuneler, i, kume, km, x, renk);
-        if (eski != null) eskiHatalar.add(eski);
+        if (eski != null) eskiHatalar.add((numuneler[i].grup, eski));
       }
       await nefes.al();
     }
-    final duz = <double>[], duzeltilmis = <double>[];
+    final duz = <(int, double)>[], duzeltilmis = <(int, double)>[];
     for (var i = 0; i < numuneler.length; i++) {
       final ks = ksler[i];
       if (ks == null) continue;
       final lab = renk(km.ksdenKanala(ks));
-      duz.add(deltaE2000(numuneler[i].lab, lab));
+      final grup = numuneler[i].grup;
+      duz.add((grup, deltaE2000(numuneler[i].lab, lab)));
       final d = _duzeltme(numuneler, sapmalar, olcekler, lab,
           kmler[i].pigmentler, kmler[i].phr,
-          haricGrup: numuneler[i].grup);
-      duzeltilmis
-          .add(deltaE2000(numuneler[i].lab, renk(km.ksdenKanala(ks, d))));
+          haricGrup: grup);
+      duzeltilmis.add(
+          (grup, deltaE2000(numuneler[i].lab, renk(km.ksdenKanala(ks, d)))));
       await nefes.al();
     }
-    final duzOzet = DogrulamaOzeti.hesapla(duz);
-    final duzeltilmisOzet = DogrulamaOzeti.hesapla(duzeltilmis);
+    final duzOzet = _grupOzeti(duz);
+    final duzeltilmisOzet = _grupOzeti(duzeltilmis);
     final ac = duzOzet != null && duzeltilmisOzet!.puan < duzOzet.puan * 0.98;
     final hatalar = ac ? duzeltilmis : duz;
     var h = 0;
     for (var i = 0; i < numuneler.length; i++) {
-      if (ksler[i] != null) numuneler[i].hata = hatalar[h++];
+      if (ksler[i] != null) numuneler[i].hata = hatalar[h++].$2;
     }
     return sonuc(
       km: km,
       dogrulama: ac ? duzeltilmisOzet : duzOzet,
-      eski: DogrulamaOzeti.hesapla(eskiHatalar),
+      eski: _grupOzeti(eskiHatalar),
       duzeltme: ac,
       sapmalar: sapmalar,
     );
   }
+}
+
+/// Bileşimi bu orandan az ayrılan reçeteler ikiz sayılır.
+const double _ikizOrani = 1.1;
+
+/// Bağlı reçeteleri tek grup yapar: aynı hedefin denemeleri; aynı
+/// pigmentlerin ~%10 yakın miktarları.
+void _grupla(List<ModelNumunesi> numuneler) {
+  final ust = List<int>.generate(numuneler.length, (i) => i);
+  int kok(int i) {
+    while (ust[i] != i) {
+      i = ust[i] = ust[ust[i]];
+    }
+    return i;
+  }
+
+  void birlestir(int i, int j) {
+    final a = kok(i), b = kok(j);
+    ust[math.max(a, b)] = math.min(a, b);
+  }
+
+  bool ikiz(KmNumune x, KmNumune y) {
+    for (var k = 0; k < x.phr.length; k++) {
+      final oran = x.phr[k] / y.phr[k];
+      if (oran > _ikizOrani || oran < 1 / _ikizOrani) return false;
+    }
+    return true;
+  }
+
+  final hedefler = <String, int>{};
+  final kumeler = <String, List<int>>{};
+  for (final (i, n) in numuneler.indexed) {
+    if (n.detay.hedef?.id case final h?) {
+      birlestir(i, hedefler.putIfAbsent(h, () => i));
+    }
+    final ayni = kumeler[n.km.pigmentler.join(',')] ??= [];
+    for (final j in ayni) {
+      if (ikiz(n.km, numuneler[j].km)) birlestir(i, j);
+    }
+    ayni.add(i);
+  }
+  for (final (i, n) in numuneler.indexed) {
+    n._grup = kok(i);
+  }
+}
+
+/// (grup, hata) listesinin özeti: her grup, ortanca hatasıyla bir kez.
+DogrulamaOzeti? _grupOzeti(List<(int, double)> hatalar) {
+  final gruplar = <int, List<double>>{};
+  for (final (g, h) in hatalar) {
+    (gruplar[g] ??= []).add(h);
+  }
+  return DogrulamaOzeti.hesapla(
+      [for (final g in gruplar.values) _dilim(g..sort(), 0.5)]);
 }
 
 ({double enAz, double enCok, int sayi}) _kullanim(
@@ -462,7 +535,7 @@ Float64List _duzeltme(
   Lab lab,
   List<int> pigment,
   List<double> phr, {
-  String? haricGrup,
+  int? haricGrup,
 }) {
   final sonuc = Float64List(sapmalar.isEmpty ? 0 : sapmalar.first.length);
   // Az ve uzak komşuda düzeltme sıfıra çekilir.

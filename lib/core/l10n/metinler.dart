@@ -1505,6 +1505,9 @@ abstract final class Metinler {
   static const String buReceteden = 'Bu reçeteden kopyala';
   static String kopyalanmayan(List<String> kodlar) =>
       '${kodlar.join(', ')} arşivde olduğu için kopyalanmadı.';
+  static String eklenmeyen(List<String> kodlar) =>
+      '${kodlar.join(', ')} arşivde olduğu için eklenmedi; tahmini fark artık '
+      'geçerli değil.';
   static String kopyaBilgi(String kod) =>
       '$kod reçetesinden kopyalandı. Yeni kodu yazın; ölçüm ve fotoğraf '
       'kopyalanmaz.';
@@ -1603,8 +1606,11 @@ abstract final class Metinler {
   static const String renkFormuleEt = 'Renk formüle et';
   static const String renkFormuleEtAciklama =
       'Cihaz ölçümünden, stoktaki pigmentlerle gram gram reçete.';
-  static const String sarjMiktari = 'Şarj miktarı (baz malzeme)';
+  static const String sarjMiktari = 'Şarj miktarı';
   static const String sarjGirin = 'Şarj miktarını kg olarak yazın.';
+  static const String sarjCokKucuk = 'Şarj en az 0,01 kg olabilir.';
+  static const String sarjBinlik =
+      'Binlik ayırmak için nokta koymayın. Örneğin 1000 ya da 1,5 yazın.';
   static const String istenenRenk = 'İstenen renk';
   static const String istenenRenkYardim =
       'Numuneyi cihazla ölçüp L*, a*, b* değerlerini yazın.';
@@ -1623,6 +1629,8 @@ abstract final class Metinler {
   static String secenekNo(int n) => '$n. seçenek';
   static const String istenen = 'İstenen';
   static String tahminiFarkKisa(String d) => 'Tahmini fark ΔE $d';
+  static String tahminiFarkEtiketi(String d) =>
+      'Tahmini fark ${deltaEEtiketi(d)}';
   static String beklenenHata(String ortanca, String enCok) =>
       'Basınca beklenen fark: çoğunlukla ΔE $ortanca civarı, 10 baskının '
       '9’unda en çok $enCok.';
@@ -1659,6 +1667,9 @@ abstract final class Metinler {
   static const String kosulUyusmuyor =
       'İstenen renk, reçetelerinizden farklı koşulda ölçülmüş (ör. SCI yerine '
       'SCE). Aynı koşulda yeniden ölçün.';
+  static const String uzakRenkVerisiYok =
+      'Bu renge benzeyen, cihazla ölçülmüş yeterli reçeteniz yok; hesap '
+      'güvenilir olmaz. Yakın renkleri ölçüp girdikçe öneri açılır.';
   static const String pigmentYokAciklama =
       'Bu bazda modelin tanıdığı ve stokta olan pigment yok.';
   static String formulNotu({
@@ -1693,7 +1704,11 @@ abstract final class Metinler {
   static String sinanamayanRecete(int n) =>
       '$n reçete sınanamadı: içindeki bir pigment başka reçetede yok.';
   static String farkliKosulRecete(int n) =>
-      '$n reçete farklı koşulda ölçüldüğü için kullanılmadı.';
+      '$n reçete kullanılmadı: ölçüm koşulu farklı ya da dalga boyu verisi '
+      'yok.';
+  static const String etkinBazYok = 'Baz malzeme yok';
+  static const String etkinBazYokAciklama =
+      'Önce Ayarlar’dan bir baz malzeme ekleyin.';
   static const String modelVerisiYok = 'Bu bazda cihaz ölçümü olan reçete yok.';
   static String numuneOnerisi(int n) =>
       'Şu $n pigmentten birer numune basarsanız doğruluk artar';

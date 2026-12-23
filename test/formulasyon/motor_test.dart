@@ -308,4 +308,87 @@ void main() {
       expect(l[0].deltaE, lessThanOrEqualTo(l[1].deltaE));
     });
   });
+
+  group('dürüst beklenti', () {
+    test('neredeyse aynı bileşimler ve aynı hedefin denemeleri bir sayılır',
+        () async {
+      final d = UydurmaDunya();
+      final tek = await BazModeli.kur(
+          receteler: d.receteler(6), kosullar: d.kosullar);
+      final ikizli = await BazModeli.kur(
+        receteler: [
+          ...d.receteler(6),
+          for (var i = 0; i < 16; i++)
+            d.recete('ikiz$i', {0: 2.0, 2: 0.4 * (1 + i / 1000)}),
+        ],
+        kosullar: d.kosullar,
+      );
+      expect(ikizli.dogrulama!.sayi, lessThanOrEqualTo(7));
+      expect(tek.eksik, ModelEksigi.azRecete);
+      expect(ikizli.eksik, ModelEksigi.azRecete);
+      final gruplar = {
+        for (final n in ikizli.numuneler)
+          if (n.detay.recete.id.startsWith('ikiz')) n.grup,
+      };
+      expect(gruplar, hasLength(1));
+    });
+
+    test('başka ışıkta istenen renk: karşılaştırma aynı koşulda', () async {
+      final d = UydurmaDunya();
+      for (final egri in [true, false]) {
+        final m = await BazModeli.kur(
+            receteler: d.receteler(80, egri: egri), kosullar: d.kosullar);
+        final r = d.bas({0: 2, 4: 0.2});
+        final s = (await receteAra(
+          model: m,
+          hedef: FormulasyonHedefi(
+            lab: r.lab(isik: Isik.a),
+            reflektans: r,
+            kosullar: const OlcumKosullari(isik: Isik.a),
+          ),
+          sarjKg: 25,
+        ))
+            .first;
+        expect(s.istenenLab, r.lab(isik: egri ? Isik.a : Isik.d65));
+        expect(s.tahminiDeltaE,
+            closeTo(deltaE2000(s.istenenLab, s.tahminiLab), 1e-9));
+      }
+    });
+
+    // Bilinen dünyada öneriyi "basıp" yazılan beklentiyle karşılaştırır.
+    for (final (egri, sayi, enAz) in [(true, 60, 0.85), (false, 150, 0.75)]) {
+      test('beklenen fark tutuyor (${egri ? 'dalga boyu' : 'L*a*b*'})',
+          () async {
+        final d = UydurmaDunya();
+        final m = await BazModeli.kur(
+          receteler:
+              d.receteler(sayi, tartim: 0.02, olcum: 0.008, egri: egri),
+          kosullar: d.kosullar,
+        );
+        var icinde = 0, toplam = 0;
+        for (final r in UydurmaDunya(tohum: 1007).receteler(60)) {
+          final egrisi = r.gecerliOlcum!.reflektans!;
+          final s = await receteAra(
+            model: m,
+            hedef: FormulasyonHedefi(
+                lab: egrisi.lab(), reflektans: egri ? egrisi : null),
+            sarjKg: 25,
+          );
+          if (s.isEmpty) continue;
+          final gercek = d.bas({
+            for (final k in s.first.kalemler)
+              int.parse(k.pigment.id.substring(1)): k.phr,
+          }).lab();
+          toplam++;
+          if (deltaE2000(egrisi.lab(), gercek) <= s.first.beklenen.yuzde90) {
+            icinde++;
+          }
+        }
+        // ignore: avoid_print
+        print('beklenen fark ${egri ? 'egri' : 'lab'}: $icinde / $toplam');
+        expect(toplam, greaterThan(20));
+        expect(icinde / toplam, greaterThan(enAz));
+      });
+    }
+  });
 }

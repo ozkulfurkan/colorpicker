@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:renk_recetesi/core/bulut/bulut_ayarlari.dart';
+import 'package:renk_recetesi/core/bulut/supabase_istemcisi.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/yonlendirici.dart';
 import 'package:renk_recetesi/core/theme/uygulama_temasi.dart';
 import 'package:renk_recetesi/core/widgets/asagi_cek_yenile.dart';
+import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
 import 'package:renk_recetesi/features/oturum/oturum_kapisi.dart';
 import 'package:renk_recetesi/features/oturum/yapilandirma_eksik_ekrani.dart';
 
@@ -29,6 +31,10 @@ class RenkRecetesiUygulamasi extends ConsumerWidget {
         home: const YapilandirmaEksikEkrani(),
       );
     }
+    // Çıkışta bellekteki hedef ve deneme taslağı hemen silinir.
+    ref.listen(oturumKullanicisiProvider, (_, __) => ref
+      ..invalidate(formulIstegiProvider)
+      ..invalidate(denemeFormuProvider));
     final yonlendirici = ref.watch(yonlendiriciProvider);
     return MaterialApp.router(
       title: Metinler.uygulamaAdi,

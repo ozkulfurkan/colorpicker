@@ -48,16 +48,24 @@ final class FormulKalemi {
 final class FormulSecenegi {
   const FormulSecenegi({
     required this.kalemler,
+    required this.istenenLab,
     required this.tahminiLab,
     required this.tahminiDeltaE,
     required this.beklenen,
     required this.isiklar,
     required this.maliyet,
     required this.dayanaklar,
+    required this.destek,
   });
 
   /// Gramı çok olandan aza.
   final List<FormulKalemi> kalemler;
+
+  /// Ölçülmüş en yakın reçeteye benzerlik (0–1).
+  final double destek;
+
+  /// Hedef, [tahminiLab] ile aynı ışıkta.
+  final Lab istenenLab;
   final Lab tahminiLab;
 
   /// Yuvarlanmış gramlarla modelin hedefe uzaklığı.
@@ -117,6 +125,17 @@ abstract final class _Ayar {
   /// Bu kadar yakın seçenekler eşit sayılır; ucuzu öne geçer.
   static const double esitlik = 0.1;
 
+  /// Ölçülmüş reçetelere benzemeyen bileşimde model daha çok yanılır.
+  /// Sıralamadaki ceza: bu sayı × doğrulama ortancası × (1 − benzerlik).
+  static const double uzaklikCezasi = 5;
+
+  /// Beklenen hatanın aynı nedenle büyütülmesi: 1 + sayı·(1 − benzerlik)².
+  /// Sayılar, bilinen (uydurma) dünyada önerinin gerçek rengiyle
+  /// karşılaştırılarak seçildi (kalibrasyon testi).
+  static const double uzaklikEgri = 1.2;
+  static const double tabanLab = 1.3;
+  static const double uzaklikLab = 8;
+
   /// En iyiden bu kadar kötü seçenek gösterilmez.
   static const double secenekFarki = 2;
 
@@ -135,8 +154,9 @@ abstract final class _Ayar {
 }
 
 /// [model]e göre [hedef] için en çok üç reçete; [sarjKg] baz malzeme
-/// miktarıdır. Model yetersizse ([BazModeli.eksik]) ya da hedef modelin
-/// koşullarına çevrilemiyorsa boş döner.
+/// miktarıdır. Model yetersizse ([BazModeli.eksik]), hedef modelin
+/// koşullarına çevrilemiyorsa ya da bulunan bileşimler ölçülmüş reçetelere
+/// çok uzaksa boş döner.
 Future<List<FormulSecenegi>> receteAra({
   required BazModeli model,
   required FormulasyonHedefi hedef,
@@ -202,7 +222,13 @@ class _Arama {
       ? RenkAgirliklari.al(isik, gozlemci, KanalDuzeni.nmBas,
           KanalDuzeni.nmAdim, KanalDuzeni.nmSayisi)
       : null;
-  late final Lab hedefLab = egriVar ? _lab(hedefKanal) : hedef.lab;
+  late final Lab hedefLab =
+      egriVar || !km.duzen.spektral ? _lab(hedefKanal) : hedef.lab;
+
+  /// Hedef, reçetelerin karşılaştırıldığı koşulda: komşular, sapma
+  /// düzeltmesi ve beklenen hata bununla bulunur.
+  late final Lab modelLab = km.duzen.lab(hedefKanal,
+      isik: model.kosullar.isik, gozlemci: model.kosullar.gozlemci);
 
   /// ΔE2000'in hedef çevresindeki ölçüsü: ΔE² ≈ |U·ΔLab|².
   late final List<double> _u = _yerelOlcu(hedefLab);
@@ -268,7 +294,7 @@ class _Arama {
       for (final c in ilk) {
         var son = c;
         for (var tur = 0; tur < 3; tur++) {
-          _duzeltme = model.duzeltme(hedefLab, son.pigmentler, son.phr);
+          _duzeltme = model.duzeltme(modelLab, son.pigmentler, son.phr);
           son = _incelt(son) ?? son;
           await nefes.al();
         }
@@ -284,7 +310,7 @@ class _Arama {
       while (son.pigmentler.length > 1) {
         _Cozum? kucuk;
         for (var j = 0; j < son.pigmentler.length; j++) {
-          _duzeltme = model.duzeltme(hedefLab, son.pigmentler, son.phr);
+          _duzeltme = model.duzeltme(modelLab, son.pigmentler, son.phr);
           final d = _incelt(_Cozum(
             [...son.pigmentler]..removeAt(j),
             [...son.phr]..removeAt(j),
@@ -319,21 +345,27 @@ class _Arama {
         .toList();
   }
 
-  static double _puan(double deltaE, int pigment, int aralikDisi) =>
+  double _puan(double deltaE, int pigment, int aralikDisi, double destek) =>
       deltaE +
       _Ayar.pigmentKazanci * pigment +
-      _Ayar.aralikCezasi * aralikDisi;
+      _Ayar.aralikCezasi * aralikDisi +
+      _Ayar.uzaklikCezasi * model.dogrulama!.ortanca * (1 - destek);
 
-  double _cozumPuani(_Cozum c) => _puan(c.deger, c.pigmentler.length, [
-        for (var i = 0; i < c.phr.length; i++)
-          if (_aralikTasmasi(c.pigmentler[i], c.phr[i]).abs() > 0.05) i,
-      ].length);
+  double _cozumPuani(_Cozum c) => _puan(
+        c.deger,
+        c.pigmentler.length,
+        [
+          for (var i = 0; i < c.phr.length; i++)
+            if (_aralikTasmasi(c.pigmentler[i], c.phr[i]).abs() > 0.05) i,
+        ].length,
+        model.destek(c.pigmentler, c.phr),
+      );
 
-  static int _karsilastir(FormulSecenegi x, FormulSecenegi y) {
+  int _karsilastir(FormulSecenegi x, FormulSecenegi y) {
     // Basamaklama: eşitlik geçişli olsun (sıralama belirlenimci kalsın).
     int basamak(FormulSecenegi s) =>
         (_puan(s.tahminiDeltaE, s.kalemler.length,
-                    s.kalemler.where((k) => k.aralikDisi).length) /
+                    s.kalemler.where((k) => k.aralikDisi).length, s.destek) /
                 _Ayar.esitlik)
             .round();
     final b = basamak(x).compareTo(basamak(y));
@@ -617,7 +649,7 @@ class _Arama {
       phr.add(g * 100 / sarjGram);
     }
     if (p.isEmpty) return null;
-    _duzeltme = model.duzeltme(hedefLab, p, phr);
+    _duzeltme = model.duzeltme(modelLab, p, phr);
     final kanal = _turevli(p, phr).$1;
     final de = _deltaE(p, phr);
     _duzeltme = null;
@@ -634,13 +666,21 @@ class _Arama {
     final dayanaklar = [
       for (final n in model.numuneler)
         if (n.km.pigmentler.any(p.contains))
-          (detay: n.detay, deltaE: deltaE2000(hedefLab, n.lab)),
+          (detay: n.detay, deltaE: deltaE2000(modelLab, n.lab)),
     ]..sort((x, y) {
         final d = x.deltaE.compareTo(y.deltaE);
         return d != 0 ? d : x.detay.recete.id.compareTo(y.detay.recete.id);
       });
-    final hata = model.beklenenHata(hedefLab)!;
-    double birlikte(double h) => math.sqrt(h * h + de * de);
+    final hata = model.beklenenHata(modelLab)!;
+    final destek = model.destek(p, phr);
+    final uzaklik = 1 - destek;
+    final carpan = km.duzen.spektral
+        ? 1 + _Ayar.uzaklikEgri * uzaklik * uzaklik
+        : _Ayar.tabanLab + _Ayar.uzaklikLab * uzaklik * uzaklik;
+    // Modelin bilmediği bölge: yanıltmaktansa öneri verilmez.
+    if (hata.ortanca * carpan > FormulasyonAyarlari.ortancaEnCok) return null;
+    double birlikte(double h) =>
+        math.sqrt(h * h * carpan * carpan + de * de);
     final sira = List<int>.generate(p.length, (i) => i)
       ..sort((x, y) {
         final d = gram[y].compareTo(gram[x]);
@@ -662,6 +702,8 @@ class _Arama {
             azVeri: model.zayif(model.pigmentler[p[i]]),
           ),
       ],
+      destek: destek,
+      istenenLab: hedefLab,
       tahminiLab: lab,
       tahminiDeltaE: de,
       beklenen: (

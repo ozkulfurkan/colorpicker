@@ -57,6 +57,9 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  if tg_op = 'UPDATE' and old.foto_bayt is not null and new.foto_bayt is distinct from old.foto_bayt then
+    raise exception using errcode = 'RR422', message = 'Hedefin fotoğrafı değiştirilemez.';
+  end if;
   if new.foto_bayt is not null and not exists (
     select 1 from storage.objects o
     where o.bucket_id = 'fotograflar' and o.name = new.id::text || '/' || new.id::text || '.jpg'
@@ -84,6 +87,13 @@ alter table public.recete
 
 alter table public.cihaz_olcum
   add column modele_dahil boolean not null default true;
+
+-- Baz başına model kaydı (`model:<baz_id>`): hangi ölçümlerin modele
+-- alındığı ve doğrulamayı kötüleştirdiği için bekletildiği (K11).
+alter table public.ayar drop constraint ayar_anahtar_gecerli;
+alter table public.ayar add constraint ayar_anahtar_gecerli check (
+  anahtar = 'olcum_kosullari'
+  or anahtar ~ '^model:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 
 -- ---------------------------------------------------------------------------
 -- 3. Yetki
@@ -115,6 +125,13 @@ create policy fotograflar_hedef_yukleme on storage.objects for insert to authent
       select 1 from public.hedef h where name = h.id::text || '/' || h.id::text || '.jpg'
     )
   );
+
+-- Hedef de geçmişe yazılır.
+alter table public.gecmis drop constraint gecmis_tablo_gecerli;
+alter table public.gecmis add constraint gecmis_tablo_gecerli
+  check (tablo in ('recete', 'recete_kalem', 'pigment', 'cihaz_olcum', 'hedef'));
+create trigger hedef_gecmis after insert or update or delete on public.hedef
+  for each row execute function ozel.gecmise_yaz();
 
 -- ---------------------------------------------------------------------------
 -- 4. Reçete ekleme: hedefiyle tek işlemde

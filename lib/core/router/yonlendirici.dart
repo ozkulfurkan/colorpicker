@@ -160,6 +160,7 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                   // Girdi yalnız bellekte; yoksa giriş ekranına (TASARIM 18).
                   GoRoute(
                     path: 'formul',
+                    onExit: _formdanCikis,
                     builder: (context, state) => const FormulGirisEkrani(),
                     routes: [
                       GoRoute(

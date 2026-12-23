@@ -648,7 +648,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     final pigmentler = {for (final p in widget.pigmentler) p.id: p};
     for (final (id, gram) in deneme.gramlar) {
       final pigment = pigmentler[id];
-      if (pigment == null || pigment.arsivlendi) continue;
+      if (pigment == null) continue;
+      if (pigment.arsivlendi) {
+        _kopyalanmayan.add(pigment.kod);
+        continue;
+      }
       _kalemler.add(_yeniKalem(pigment, '',
           miktar: alanMetni(gram, GirdiSinirlari.miktarOndalikEnCok)));
     }
@@ -1116,10 +1120,13 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       final fotograf = widget.deneme?.hedefFotografi;
       var fotografYuklenemedi = false;
       if (duzenlenen == null && fotograf != null) {
+        final hedefler = ref.read(hedefDeposuProvider);
+        final hedefId = widget.deneme!.hedef.id;
         try {
-          await ref
-              .read(hedefDeposuProvider)
-              .fotografYukle(widget.deneme!.hedef.id, fotograf);
+          // Yükleme yinelenebilir: kısa kopmada bir kez daha denenir.
+          await hedefler
+              .fotografYukle(hedefId, fotograf)
+              .onError((_, __) => hedefler.fotografYukle(hedefId, fotograf));
         } catch (_) {
           fotografYuklenemedi = true;
         }
@@ -1295,8 +1302,12 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
                           const SizedBox(height: Bosluk.b4),
                         ],
                         if (widget.deneme != null) ...[
-                          const ArsivBilgiKutusu(
-                            Metinler.denemeFormBilgi,
+                          ArsivBilgiKutusu(
+                            [
+                              Metinler.denemeFormBilgi,
+                              if (_kopyalanmayan.isNotEmpty)
+                                Metinler.eklenmeyen(_kopyalanmayan),
+                            ].join(' '),
                             ikon: Icons.science_outlined,
                           ),
                           const SizedBox(height: Bosluk.b4),
