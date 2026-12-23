@@ -70,16 +70,11 @@ Future<void> butunAkis(WidgetTester t) async {
   await _bas(t, Metinler.hedefFotografi);
   await _bas(t, Metinler.kameraIleCek);
   // Tarayıcıda ve telefonda dosya gerçekten eşzamansız okunur.
-  for (var i = 0;
-      i < 50 && find.text(Metinler.fotografiKaldir).evaluate().isEmpty;
-      i++) {
-    await t.runAsync(() => Future<void>.delayed(
-        const Duration(milliseconds: 100)));
-    await t.pumpAndSettle();
-  }
+  await _bekle(t, find.text(Metinler.fotografiKaldir));
   expect(find.text(Metinler.fotografiKaldir), findsOneWidget);
   await _dalgaBoyuYaz(t, dunya.bas(istenen));
   await _bas(t, Metinler.receteHesapla);
+  await _bekle(t, find.text(Metinler.denemeOlarakKaydet));
   expect(find.byType(FormulSonucEkrani), findsOneWidget);
 
   // 1. deneme.
@@ -110,6 +105,7 @@ Future<void> butunAkis(WidgetTester t) async {
 
   // Düzelt, 2. deneme, ölç, onayla.
   await _bas(t, Metinler.denemeyiDuzelt);
+  await _bekle(t, find.text(Metinler.yeniSarj));
   await _bas(t, Metinler.yeniSarj);
   await _bas(t, Metinler.sonrakiDenemeKaydet(2));
   await _bas(t, Metinler.kaydet);
@@ -153,6 +149,17 @@ Future<void> _yaz(WidgetTester t, Finder alan, String metin) async {
   await t.enterText(alan, metin);
   FocusManager.instance.primaryFocus?.unfocus();
   await t.pumpAndSettle();
+}
+
+/// Gerçek telefonda model hesabı ve dosya okuma kare çizmeden sürer;
+/// `pumpAndSettle` onları beklemez.
+Future<void> _bekle(WidgetTester t, Finder f) async {
+  for (var i = 0; i < 200 && f.evaluate().isEmpty; i++) {
+    await t
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await t.pumpAndSettle();
+  }
+  expect(f, findsWidgets);
 }
 
 Future<void> _bas(WidgetTester t, String metin) =>
