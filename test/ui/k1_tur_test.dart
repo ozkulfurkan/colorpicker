@@ -541,6 +541,7 @@ void main() {
         [for (final oge in acilir.items!) oge.value],
         const [
           BazMalzemeTipi.tpr,
+          BazMalzemeTipi.tr_light,
           BazMalzemeTipi.pvc_mikrolayt,
           BazMalzemeTipi.pvc_airblow,
           BazMalzemeTipi.tpu,

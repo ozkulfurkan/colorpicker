@@ -700,6 +700,7 @@ void main() {
       ]);
       expect(BazMalzemeTipi.values.map((e) => e.name), [
         'tpr',
+        'tr_light',
         'pvc_mikrolayt',
         'pvc_airblow',
         'tpu',
@@ -753,7 +754,9 @@ void main() {
 
     test('Her baz malzeme tipi veritabanına gidip aynen döner', () async {
       var i = 0;
-      for (final tip in BazMalzemeTipi.values) {
+      // Eski yerel veritabanında TR Light yoktur (K9).
+      for (final tip in BazMalzemeTipi.values
+          .where((t) => t != BazMalzemeTipi.tr_light)) {
         final b = await bazlar.ekle(
           BazMalzemeGirdisi(kod: 'B${i++}', ad: 'Baz', tip: tip),
         );

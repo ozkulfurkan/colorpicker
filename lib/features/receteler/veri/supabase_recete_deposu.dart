@@ -7,6 +7,7 @@ import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/supabase_baz_malzeme_deposu.dart';
+import 'package:renk_recetesi/features/olcumler/veri/supabase_olcum_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/supabase_pigment_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
@@ -19,7 +20,7 @@ import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
 /// yazılır (`recete_ekle`, `recete_guncelle`; kalem eşitleme Drift
 /// `_kalemleriYaz` ile aynı). Depo arşiv/tekrar kurallarını önceden
 /// denetler (Türkçe, alan bazlı hata); veritabanı aynılarını yeniden
-/// uygular. `cihaz_*` okunmaz, yazılmaz (B2).
+/// uygular. Reçeteyle birlikte yalnız geçerli cihaz ölçümü okunur.
 final class SupabaseReceteDeposu implements ReceteDeposu {
   SupabaseReceteDeposu(this._istemci, this._yenileyici);
 
@@ -35,12 +36,16 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
   static const String _secim = '$receteSutunlari, '
       'baz_malzeme(${SupabaseBazMalzemeDeposu.sutunlar}), '
       'recete_kalem(id, pigment_id, oran_phr, sira, giris_miktari, '
-      'giris_birimi, pigment(${SupabasePigmentDeposu.sutunlar}))';
+      'giris_birimi, pigment(${SupabasePigmentDeposu.sutunlar})), '
+      'cihaz_olcum(${SupabaseOlcumDeposu.sutunlar})';
 
   Future<List<ReceteDetayi>> _oku({bool? arsivli, String? id}) =>
       bulutla(() async {
         final satirlar = await sayfaliOku(() {
-          var sorgu = _istemci.from('recete').select(_secim);
+          var sorgu = _istemci
+              .from('recete')
+              .select(_secim)
+              .eq('cihaz_olcum.gecerli', true);
           if (arsivli != null) sorgu = sorgu.eq('arsivlendi', arsivli);
           if (id != null) sorgu = sorgu.eq('id', id);
           return sorgu.order('kod');
@@ -83,6 +88,7 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
           await _istemci.rpc<Object?>('recete_ekle', params: {
             'p_recete': {'id': kimlik, ..._degerler(g)},
             'p_kalemler': _kalemler(g),
+            'p_olcum': _olcum(g),
           });
         } catch (hata) {
           // Yanıt gelmeden kopan ilk deneme yazılmış olabilir.
@@ -126,6 +132,7 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
           'p_beklenen': zamanYaz(beklenen ?? eski.recete.guncellemeZamani),
           'p_recete': _degerler(g),
           'p_kalemler': _kalemler(g),
+          'p_olcum': _olcum(g),
         }),
         kod: g.kod,
       );
@@ -187,8 +194,8 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
       final sonuc = <String, Pigment>{};
       // URL uzunluğu için 100'lük parçalar.
       for (var i = 0; i < idler.length; i += 100) {
-        final parca = idler.sublist(
-            i, i + 100 < idler.length ? i + 100 : idler.length);
+        final parca =
+            idler.sublist(i, i + 100 < idler.length ? i + 100 : idler.length);
         final satirlar = await _istemci
             .from('pigment')
             .select(SupabasePigmentDeposu.sutunlar)
@@ -225,6 +232,9 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
           },
       ];
 
+  static Map<String, Object?>? _olcum(ReceteGirdisi g) =>
+      g.olcum == null ? null : olcumJson(g.olcum!);
+
   static ReceteDetayi _detay(Satir s) {
     final kalemler = [
       for (final k in (s['recete_kalem'] as List).cast<Satir>())
@@ -239,11 +249,14 @@ final class SupabaseReceteDeposu implements ReceteDeposu {
               : MiktarBirimi.values.byName(k['giris_birimi'] as String),
         ),
     ]..sort((a, b) => a.sira.compareTo(b.sira));
+    final olcumler = (s['cihaz_olcum'] as List).cast<Satir>();
     return ReceteDetayi(
       recete: receteSatirdan(s),
-      bazMalzeme:
-          SupabaseBazMalzemeDeposu.satirdan(s['baz_malzeme'] as Satir),
+      bazMalzeme: SupabaseBazMalzemeDeposu.satirdan(s['baz_malzeme'] as Satir),
       kalemler: kalemler,
+      gecerliOlcum: olcumler.isEmpty
+          ? null
+          : SupabaseOlcumDeposu.satirdan(olcumler.first),
     );
   }
 

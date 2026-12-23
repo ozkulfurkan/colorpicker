@@ -176,7 +176,9 @@ void main() {
 
   group('baz_malzeme', () {
     test('Her tip ve sınırdaki değerler kabul edilir', () async {
-      for (final tip in BazMalzemeTipi.values) {
+      // Eski yerel veritabanında TR Light yoktur (K9).
+      for (final tip in BazMalzemeTipi.values
+          .where((t) => t != BazMalzemeTipi.tr_light)) {
         await baz({'tip': tip.name});
       }
       await baz({

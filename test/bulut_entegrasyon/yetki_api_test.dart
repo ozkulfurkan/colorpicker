@@ -26,6 +26,8 @@ const _tablolar = [
   'recete_kalem',
   'fotograf',
   'gecmis',
+  'cihaz_olcum',
+  'ayar',
 ];
 
 const _rpcler = {
@@ -38,6 +40,13 @@ const _rpcler = {
   },
   'fotograf_ekle': {'p_fotograf': <String, Object>{}, 'p_ana_yap': false},
   'toplu_ekle': {'p': <String, Object>{}},
+  'olcum_kaydet': {
+    'p_recete_id': '30000000-0000-4000-8000-000000000001',
+    'p_olcum': <String, Object>{'l': 1, 'a': 1, 'b': 1},
+  },
+  'olcum_gecerli_yap': {'p_id': '30000000-0000-4000-8000-000000000001'},
+  'olcum_arsivle': {'p_id': '30000000-0000-4000-8000-000000000001'},
+  'olcum_toplu_ekle': {'p': <Object>[]},
 };
 
 final Matcher _yetkiYok = throwsA(

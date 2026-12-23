@@ -23,6 +23,7 @@ import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograflar_bolumu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
+import 'package:renk_recetesi/features/olcumler/olcum_bolumu.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
@@ -177,6 +178,10 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           ),
           const SizedBox(height: Bosluk.b4),
           _YapilabilirlikKarti(detay: detay),
+          if (yonetici && !recete.arsivlendi) ...[
+            const SizedBox(height: Bosluk.b3),
+            _HizliGiris(receteId: recete.id),
+          ],
           const SizedBox(height: Bosluk.b6),
           _baslik(Metinler.pigmentlerBaslik),
           const SizedBox(height: Bosluk.b2),
@@ -188,6 +193,15 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
               fotograflar: fotograflar,
               yuklenemedi: fotoHatasi,
               konum: widget.konum,
+            ),
+            const SizedBox(height: Bosluk.b6),
+          ],
+          if (yonetici || detay.gecerliOlcum != null) ...[
+            OlcumBolumu(
+              receteId: recete.id,
+              gecerli: detay.gecerliOlcum,
+              konum: widget.konum,
+              yonetici: yonetici,
             ),
             const SizedBox(height: Bosluk.b6),
           ],
@@ -561,6 +575,38 @@ class _DuzenleButonu extends StatelessWidget {
       ),
       icon: const Icon(Icons.edit_outlined),
       label: const Text(Metinler.duzenleButonu),
+    );
+  }
+}
+
+/// Hızlı giriş (TASARIM 17.5): sıradaki reçeteye bu sayfadan geçilir.
+class _HizliGiris extends StatelessWidget {
+  const _HizliGiris({required this.receteId});
+
+  final String receteId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: Bosluk.b2,
+      children: [
+        TextButton.icon(
+          onPressed: () => TekGezinme.push<Object?>(
+            context,
+            Yollar.receteYeniAyniBazla(receteId),
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text(Metinler.ayniBazlaYeni),
+        ),
+        TextButton.icon(
+          onPressed: () => TekGezinme.push<Object?>(
+            context,
+            Yollar.receteYeniKopya(receteId),
+          ),
+          icon: const Icon(Icons.copy_outlined),
+          label: const Text(Metinler.buReceteden),
+        ),
+      ],
     );
   }
 }

@@ -73,7 +73,7 @@ select test_yardim.oturum('postgres');
 -- Yetki tablosu (ikinci kat).
 select ok(not has_schema_privilege('anon', 'ozel', 'usage'), 'ozel şeması anon''a kapalı');
 select ok(has_schema_privilege('authenticated', 'ozel', 'usage'), 'ozel şeması oturuma açık (RLS yardımcıları)');
-select ok(not has_function_privilege('anon', 'public.recete_guncelle(uuid, timestamptz, jsonb, jsonb)', 'execute'),
+select ok(not has_function_privilege('anon', 'public.recete_guncelle(uuid, timestamptz, jsonb, jsonb, jsonb)', 'execute'),
   'anon recete_guncelle yetkisi yok');
 select ok(not has_function_privilege('anon', 'public.fotograf_ekle(jsonb, boolean)', 'execute'),
   'anon fotograf_ekle yetkisi yok');

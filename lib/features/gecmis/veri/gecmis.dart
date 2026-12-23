@@ -74,6 +74,10 @@ List<String> _grupSatirlari(List<GecmisKaydi> grup) {
       if (k.tablo == 'recete') ..._receteSatirlari(k),
     for (final k in sirali)
       if (k.tablo == 'recete_kalem') ..._kalemSatirlari(k),
+    ..._olcumSatirlari([
+      for (final k in sirali)
+        if (k.tablo == 'cihaz_olcum') k,
+    ]),
   ];
 }
 
@@ -99,6 +103,35 @@ List<String> _receteSatirlari(GecmisKaydi k) {
     );
   }
   return sonuc;
+}
+
+/// Cihaz ölçümü değişiklikleri. İlk ölçüm eklenince geçerli de olur; o
+/// zaman yalnız "eklendi" yazılır.
+List<String> _olcumSatirlari(List<GecmisKaydi> kayitlar) {
+  final eklendi = kayitlar.any((k) => k.islem == GecmisIslemi.ekleme);
+  final sonuc = <String>{};
+  for (final k in kayitlar) {
+    if (k.islem == GecmisIslemi.ekleme) {
+      final lab = [
+        for (final alan in const ['l', 'a', 'b'])
+          ondalikYaz(((k.yeni[alan] as num?) ?? 0).toDouble(), 1)
+              .replaceFirst('-', '−'),
+      ];
+      sonuc.add(Metinler.gecmisOlcumEklendi(
+        Metinler.fotoLabDeger(lab[0], lab[1], lab[2]),
+      ));
+      continue;
+    }
+    if (k.yeni['arsivlendi'] == true) {
+      sonuc.add(Metinler.gecmisOlcumArsivlendi);
+    } else if (k.yeni.keys.any((a) => a != 'gecerli')) {
+      sonuc.add(Metinler.gecmisOlcumDegisti);
+    }
+    if (k.yeni['gecerli'] == true && !eklendi) {
+      sonuc.add(Metinler.gecmisGecerliOlcum);
+    }
+  }
+  return sonuc.toList();
 }
 
 /// Ekranda gösterilen reçete alanları (sütun → ad), form sırasıyla.

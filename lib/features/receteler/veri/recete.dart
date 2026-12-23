@@ -4,6 +4,7 @@ import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
@@ -11,8 +12,8 @@ import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 /// Arşivdeki bir reçetenin başlık bilgileri (depo katmanının modeli).
 ///
 /// `foto_*` alanı yoktur (B2); fotoğraf değeri K3'te [anaFotografId] ile
-/// seçilen fotoğraftan okunur. `cihaz_*` alanları Faz 1'e kadar modele
-/// alınmaz; hiçbir kod yazmaz.
+/// seçilen fotoğraftan okunur. Cihaz ölçümleri ayrı tablodadır
+/// ([ReceteDetayi.gecerliOlcum]); eski `cihaz_*` sütunları kullanılmaz.
 class Recete {
   Recete({
     required this.id,
@@ -94,6 +95,7 @@ class ReceteDetayi {
     required this.recete,
     required this.bazMalzeme,
     required this.kalemler,
+    this.gecerliOlcum,
   });
 
   final Recete recete;
@@ -101,6 +103,9 @@ class ReceteDetayi {
 
   /// `sira`'ya göre sıralı.
   final List<ReceteKalemi> kalemler;
+
+  /// Reçetenin rengi sayılan cihaz ölçümü (yoksa `null`).
+  final CihazOlcum? gecerliOlcum;
 
   double get toplamPhr => toplamPhrHesapla(kalemler);
 
@@ -158,6 +163,7 @@ class ReceteGirdisi {
     this.notlar,
     this.kalemler = const [],
     this.partiMiktariKg,
+    this.olcum,
   });
 
   final String kod;
@@ -173,6 +179,10 @@ class ReceteGirdisi {
 
   /// Parti miktarı (kg; K6). Doluysa her kalem miktarla girilmiştir.
   final double? partiMiktariKg;
+
+  /// Reçeteyle birlikte yazılacak ve geçerli olacak ölçüm; `null` ise
+  /// ölçümlere dokunulmaz.
+  final OlcumGirdisi? olcum;
 
   /// Doğrular ve normalleştirir: kod (B4, B-201), metinler görünmez
   /// karakterlerden temizlenip (G-301) trim, boş isteğe bağlı metinler
@@ -218,6 +228,7 @@ class ReceteGirdisi {
       notlar: yeniNotlar,
       kalemler: List.unmodifiable(kalemler),
       partiMiktariKg: partiMiktariKg,
+      olcum: olcum?.normallestir(),
     );
   }
 }

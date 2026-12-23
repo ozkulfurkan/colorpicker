@@ -14,6 +14,7 @@ import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/olcumler/veri/eksikler.dart';
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_satiri.dart';
@@ -193,6 +194,20 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
       ),
       const SizedBox(height: Bosluk.b2),
     ];
+
+    final hazir = hazirReceteSayisi(etkinler);
+    if (yonetici && suzgec.bosMu && hazir < etkinler.length) {
+      ogeler.add(
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
+          minTileHeight: 56,
+          leading: const Icon(Icons.checklist),
+          title: Text(Metinler.hazirSayaci(etkinler.length, hazir)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _ac(Yollar.receteEksikler),
+        ),
+      );
+    }
 
     if (sonuclar.isEmpty) {
       ogeler.add(

@@ -11,7 +11,8 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/features/oturum/hesap_bolumu.dart';
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 
-/// Ayarlar (docs/TASARIM.md 8.2, 13.1): "Baz malzemeler", "İçe aktar",
+/// Ayarlar (docs/TASARIM.md 8.2, 13.1): "Baz malzemeler", "Ölçüm
+/// koşulları", "İçe aktar",
 /// "Dışa aktar" (yalnız yönetici) ve en altta Hesap bölümü (15.2).
 /// İzleyicide yalnız Hesap bölümü vardır (15.3). Kök gezgindedir; alt menü
 /// görünmez.
@@ -37,6 +38,13 @@ class AyarlarEkrani extends ConsumerWidget {
                 baslik: Metinler.bazMalzemeler,
                 aciklama: Metinler.bazMalzemelerAciklama,
                 yol: Yollar.bazMalzemeler,
+              ),
+              Divider(indent: Bosluk.b4),
+              _AyarSatiri(
+                ikon: Icons.straighten,
+                baslik: Metinler.olcumKosullari,
+                aciklama: Metinler.olcumKosullariAciklama,
+                yol: Yollar.olcumKosullari,
               ),
               Divider(indent: Bosluk.b4),
               _AyarSatiri(

@@ -78,6 +78,39 @@ final _kayitlar = [
 ];
 
 void main() {
+  test('cihaz ölçümü sade Türkçe anlatılır', () {
+    List<String> satirlar(List<GecmisKaydi> k) =>
+        [for (final o in gecmisOlaylari(k)) ...o.satirlar];
+    expect(
+      satirlar([
+        _kayit(2, 1, 'cihaz_olcum', GecmisIslemi.degisiklik,
+            eski: {'gecerli': false}, yeni: {'gecerli': true}),
+        _kayit(1, 1, 'cihaz_olcum', GecmisIslemi.ekleme,
+            yeni: {'l': 42.51, 'a': -3.2, 'b': 8, 'gecerli': false}),
+      ]),
+      ['Cihaz ölçümü eklendi: L* 42,5 · a* −3,2 · b* 8'],
+    );
+    expect(
+      satirlar([
+        _kayit(4, 2, 'cihaz_olcum', GecmisIslemi.degisiklik,
+            eski: {'gecerli': false}, yeni: {'gecerli': true}),
+        _kayit(3, 2, 'cihaz_olcum', GecmisIslemi.degisiklik,
+            eski: {'gecerli': true}, yeni: {'gecerli': false}),
+      ]),
+      [Metinler.gecmisGecerliOlcum],
+    );
+    expect(
+      satirlar([
+        _kayit(5, 3, 'cihaz_olcum', GecmisIslemi.degisiklik,
+            eski: {'l': 1}, yeni: {'l': 2}),
+        _kayit(6, 4, 'cihaz_olcum', GecmisIslemi.degisiklik,
+            eski: {'arsivlendi': false, 'gecerli': true},
+            yeni: {'arsivlendi': true, 'gecerli': false}),
+      ]),
+      [Metinler.gecmisOlcumDegisti, Metinler.gecmisOlcumArsivlendi],
+    );
+  });
+
   test('kaydetme başına tek olay, sade Türkçe satırlar', () {
     final olaylar = gecmisOlaylari(_kayitlar);
     expect(olaylar, hasLength(3));

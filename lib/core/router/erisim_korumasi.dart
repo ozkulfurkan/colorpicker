@@ -54,10 +54,14 @@ String? guvenliSonra(String? sonra) {
 String? izleyiciYonlendirmesi(String yol) {
   if (yol.startsWith('${Yollar.ayarlar}/')) return Yollar.ayarlar;
   if (yol.startsWith('${Yollar.pigmentler}/')) return Yollar.pigmentler;
-  if (yol == Yollar.receteYeni || yol == Yollar.receteArsiv) {
+  if (yol == Yollar.receteYeni ||
+      yol == Yollar.receteArsiv ||
+      yol == Yollar.receteEksikler) {
     return Yollar.receteler;
   }
   if (yol == Yollar.renkBulOneriKaydet) return Yollar.renkBulOneri;
+  final olcum = RegExp(r'^(.+)/olcum(/[^/]+)?$').firstMatch(yol);
+  if (olcum != null) return olcum[1];
   for (final son in const ['/duzenle', '/fotograf-ekle']) {
     if (yol.endsWith(son)) return yol.substring(0, yol.length - son.length);
   }

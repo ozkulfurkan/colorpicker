@@ -6,10 +6,10 @@ select plan(41);
 
 -- Okuma: profili olan her oturum; profilsiz hiçbir şey görmez.
 select test_yardim.oturum('yonetici');
-select is((select count(*)::int from public.baz_malzeme), 6, 'yönetici bazları görür (5 tohum + 1)');
+select is((select count(*)::int from public.baz_malzeme), 7, 'yönetici bazları görür (6 tohum + 1)');
 select is((select count(*)::int from public.recete_kalem), 1, 'yönetici kalemleri görür');
 select test_yardim.oturum('izleyici');
-select is((select count(*)::int from public.baz_malzeme), 6, 'izleyici bazları görür');
+select is((select count(*)::int from public.baz_malzeme), 7, 'izleyici bazları görür');
 select is((select count(*)::int from public.pigment), 2, 'izleyici pigmentleri görür');
 select is((select count(*)::int from public.recete), 1, 'izleyici reçeteleri görür');
 select is((select count(*)::int from public.recete_kalem), 1, 'izleyici kalemleri görür');

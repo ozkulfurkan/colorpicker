@@ -104,6 +104,9 @@ class DriftReceteDeposu implements ReceteDeposu {
 
   @override
   Future<ReceteDetayi> ekle(ReceteGirdisi girdi, {String? id}) async {
+    if (girdi.olcum != null) {
+      throw UnsupportedError('Yerel veritabanında cihaz ölçümü yok.');
+    }
     final g = girdi.normallestir();
     final kimlik = id ?? yeniKimlik();
     final mevcut = await getir(kimlik);
@@ -146,10 +149,13 @@ class DriftReceteDeposu implements ReceteDeposu {
     // Sözleşme: önce kayıt aranır, sonra girdi doğrulanır (B-301). Silme
     // olmadığı için işlem dışındaki bu arama yeterlidir; işlem içindeki
     // arama eski baz ve kalemleri okumak içindir.
-    final kayit = await (_db.select(_r)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final kayit =
+        await (_db.select(_r)..where((t) => t.id.equals(id))).getSingleOrNull();
     if (kayit == null) throw KayitBulunamadiHatasi();
     beklenenZamaniDenetle(kayit.guncellemeZamani.toUtc(), beklenen);
+    if (girdi.olcum != null) {
+      throw UnsupportedError('Yerel veritabanında cihaz ölçümü yok.');
+    }
     final g = girdi.normallestir();
     final simdi = _simdi();
     await _benzersiz(g.kod, () {

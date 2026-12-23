@@ -14,6 +14,8 @@ import 'package:renk_recetesi/features/oturum/veri/oturum_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_secici.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
+import 'package:renk_recetesi/features/olcumler/olcum_saglayicilari.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu_provider.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
@@ -24,6 +26,7 @@ import 'package:renk_recetesi/features/tasima/veri/tasima_deposu.dart';
 import 'bellek_aktarim_deposu.dart';
 import 'bellek_baz_malzeme_deposu.dart';
 import 'bellek_fotograf_deposu.dart';
+import 'bellek_olcum_deposu.dart';
 import 'bellek_pigment_deposu.dart';
 import 'bellek_recete_deposu.dart';
 import 'sahte_bulut.dart';
@@ -52,6 +55,7 @@ Widget testUygulamasi({
   TasimaKaynagi? tasimaKaynagi,
   TasimaHedefi? tasimaHedefi,
   GecmisDeposu? gecmisDeposu,
+  OlcumDeposu? olcumDeposu,
 }) {
   final pigmentler = pigmentDeposu ?? BellekPigmentDeposu();
   final bazlar = bazMalzemeDeposu ?? BellekBazMalzemeDeposu();
@@ -59,6 +63,12 @@ Widget testUygulamasi({
       BellekReceteDeposu(pigmentler: pigmentler, bazlar: bazlar);
   final fotograflar =
       fotografDeposu ?? BellekFotografDeposu(receteler: receteler);
+  final olcumler = olcumDeposu ??
+      BellekOlcumDeposu(
+        receteler is BellekReceteDeposu
+            ? receteler
+            : BellekReceteDeposu(pigmentler: pigmentler, bazlar: bazlar),
+      );
   return ProviderScope(
     retry: yenidenDenemeYok,
     overrides: [
@@ -77,6 +87,7 @@ Widget testUygulamasi({
       bazMalzemeDeposuProvider.overrideWithValue(bazlar),
       receteDeposuProvider.overrideWithValue(receteler),
       fotografDeposuProvider.overrideWithValue(fotograflar),
+      olcumDeposuProvider.overrideWithValue(olcumler),
       fotografSeciciProvider.overrideWithValue(
         fotografSecici ?? SahteFotografSecici(),
       ),

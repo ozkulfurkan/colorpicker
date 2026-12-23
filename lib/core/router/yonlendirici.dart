@@ -18,6 +18,8 @@ import 'package:renk_recetesi/features/baz_malzemeler/baz_malzemeler_ekrani.dart
 import 'package:renk_recetesi/features/fotograflar/fotograf_detay_ekrani.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_ekle_ekrani.dart';
 import 'package:renk_recetesi/features/gecmis/gecmis_ekrani.dart';
+import 'package:renk_recetesi/features/olcumler/eksikler_ekrani.dart';
+import 'package:renk_recetesi/features/olcumler/olcum_ekrani.dart';
 import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/oturum/giris_ekrani.dart';
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
@@ -91,7 +93,14 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
                     path: 'yeni',
                     parentNavigatorKey: kokAnahtar,
                     onExit: _formdanCikis,
-                    builder: (context, state) => const ReceteFormuEkrani(),
+                    builder: (context, state) => ReceteFormuEkrani(
+                      ayniId: state.uri.queryParameters['ayni'],
+                      kopyaId: state.uri.queryParameters['kopya'],
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'eksikler',
+                    builder: (context, state) => const EksiklerEkrani(),
                   ),
                   _receteDetayYolu(ReceteKonumu.receteler, kokAnahtar),
                 ],
@@ -213,6 +222,10 @@ final yonlendiriciProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const DisaAktarEkrani(),
           ),
           GoRoute(
+            path: 'olcum-kosullari',
+            builder: (context, state) => const OlcumKosullariEkrani(),
+          ),
+          GoRoute(
             path: 'buluta-tasi',
             builder: (context, state) => const BulutaTasiEkrani(),
           ),
@@ -279,6 +292,25 @@ GoRoute _receteDetayYolu(
         onExit: _formdanCikis,
         builder: (context, state) => FotografEkleEkrani(
           receteId: state.pathParameters['id']!,
+          konum: konum,
+        ),
+      ),
+      GoRoute(
+        path: 'olcum',
+        parentNavigatorKey: kokAnahtar,
+        onExit: _formdanCikis,
+        builder: (context, state) => OlcumEkrani(
+          receteId: state.pathParameters['id']!,
+          konum: konum,
+        ),
+      ),
+      GoRoute(
+        path: 'olcum/:olcumId',
+        parentNavigatorKey: kokAnahtar,
+        onExit: _formdanCikis,
+        builder: (context, state) => OlcumEkrani(
+          receteId: state.pathParameters['id']!,
+          olcumId: state.pathParameters['olcumId'],
           konum: konum,
         ),
       ),

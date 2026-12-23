@@ -5,6 +5,8 @@ import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
@@ -32,6 +34,10 @@ class BellekReceteDeposu implements ReceteDeposu {
   final Map<String, Recete> _receteler = {};
   final Map<String, List<_Kalem>> _kalemler = {};
   final StreamController<void> _degisti = StreamController<void>.broadcast();
+
+  /// Reçete kimliği → arşivlenmemiş ölçümler ([BellekOlcumDeposu] ile
+  /// ortak).
+  final Map<String, List<CihazOlcum>> olcumler = {};
 
   /// `true` ise `izle` / `arsivIzle` hata ile biter.
   bool izleHatasi = false;
@@ -144,7 +150,12 @@ class BellekReceteDeposu implements ReceteDeposu {
         ),
       );
     }
-    return ReceteDetayi(recete: r, bazMalzeme: baz!, kalemler: kalemler);
+    return ReceteDetayi(
+      recete: r,
+      bazMalzeme: baz!,
+      kalemler: kalemler,
+      gecerliOlcum: olcumler[r.id]?.where((o) => o.gecerli).firstOrNull,
+    );
   }
 
   Future<Map<String, Pigment>> _pigmentler(
@@ -181,6 +192,7 @@ class BellekReceteDeposu implements ReceteDeposu {
         _Kalem(yeniKimlik(), k.pigmentId, k.oranPhr, sira, k.girisMiktari,
             k.girisBirimi),
     ];
+    if (g.olcum != null) olcumYaz(kimlik, g.olcum!, gecerli: true);
     _degisti.add(null);
     return (await getir(kimlik))!;
   }
@@ -229,9 +241,86 @@ class BellekReceteDeposu implements ReceteDeposu {
           k.girisBirimi,
         ),
     ];
+    if (g.olcum != null) olcumYaz(id, g.olcum!, gecerli: true);
     _degisti.add(null);
     return (await getir(id))!;
   }
+
+  /// Göç 0003 `ozel.olcum_yaz` ile aynı kural.
+  void olcumYaz(String receteId, OlcumGirdisi girdi, {bool gecerli = false}) {
+    if (!_receteler.containsKey(receteId)) throw KayitBulunamadiHatasi();
+    final g = girdi.normallestir();
+    final liste = olcumler[receteId] ??= [];
+    final eski = liste.where((o) => o.id == g.id).firstOrNull;
+    liste.remove(eski);
+    final simdi = _simdi();
+    final yeni = CihazOlcum(
+      id: g.id ?? yeniKimlik(),
+      receteId: receteId,
+      lab: g.kullanilanLab!,
+      cihazinLab: g.reflektans == null ? null : g.lab,
+      reflektans: g.reflektans,
+      kosullar: g.kosullar,
+      aciklikMm: g.aciklikMm,
+      cihazAdi: g.cihazAdi,
+      kalinlikMm: g.kalinlikMm,
+      yogunluk: g.yogunluk,
+      zemin: g.zemin,
+      tarih: g.tarih,
+      gecerli: eski?.gecerli ?? false,
+      olusturmaZamani: eski?.olusturmaZamani ?? simdi,
+      guncellemeZamani: simdi,
+    );
+    liste.add(yeni);
+    if (gecerli || !liste.any((o) => o.gecerli)) olcumGecerliYap(yeni.id);
+    _degisti.add(null);
+  }
+
+  void olcumGecerliYap(String id) {
+    final liste = olcumler.values.firstWhere(
+      (l) => l.any((o) => o.id == id),
+      orElse: () => throw KayitBulunamadiHatasi(),
+    );
+    for (var i = 0; i < liste.length; i++) {
+      final o = liste[i];
+      liste[i] = CihazOlcum(
+        id: o.id,
+        receteId: o.receteId,
+        lab: o.lab,
+        cihazinLab: o.cihazinLab,
+        reflektans: o.reflektans,
+        kosullar: o.kosullar,
+        aciklikMm: o.aciklikMm,
+        cihazAdi: o.cihazAdi,
+        kalinlikMm: o.kalinlikMm,
+        yogunluk: o.yogunluk,
+        zemin: o.zemin,
+        tarih: o.tarih,
+        gecerli: o.id == id,
+        olusturmaZamani: o.olusturmaZamani,
+        guncellemeZamani: o.guncellemeZamani,
+      );
+    }
+    _degisti.add(null);
+  }
+
+  void olcumArsivle(String id) {
+    for (final liste in olcumler.values) {
+      final eski = liste.where((o) => o.id == id).firstOrNull;
+      if (eski == null) continue;
+      liste.remove(eski);
+      if (eski.gecerli && liste.isNotEmpty) {
+        olcumGecerliYap(([...liste]..sort(olcumSirasi)).first.id);
+      }
+      _degisti.add(null);
+      return;
+    }
+    throw KayitBulunamadiHatasi();
+  }
+
+  Stream<List<CihazOlcum>> olcumleriIzle(String receteId) => _izle(
+        () async => [...?olcumler[receteId]]..sort(olcumSirasi),
+      );
 
   @override
   Future<void> arsivle(String id) async => _arsivDegistir(id, true);

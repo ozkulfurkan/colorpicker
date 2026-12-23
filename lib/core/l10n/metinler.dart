@@ -1,6 +1,8 @@
 import 'package:renk_recetesi/core/foto/numune_bolgesi.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/features/olcumler/veri/eksikler.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 
 /// Uygulamadaki bütün arayüz metinleri (Türkçe, "siz" dili).
 ///
@@ -1144,6 +1146,7 @@ abstract final class Metinler {
 
   static String bazMalzemeTipiAdi(BazMalzemeTipi tip) => switch (tip) {
         BazMalzemeTipi.tpr => 'TPR',
+        BazMalzemeTipi.tr_light => 'TR Light',
         BazMalzemeTipi.pvc_mikrolayt => 'PVC Mikrolayt',
         BazMalzemeTipi.pvc_airblow => 'PVC Airblow',
         BazMalzemeTipi.tpu => 'TPU',
@@ -1198,8 +1201,7 @@ abstract final class Metinler {
   static const String ikinciAdimKurAciklama =
       'Reçeteleri yalnız siz değiştirebilin diye parolanın yanında '
       'telefonunuzdaki kod da istenir. Bir kez kurmanız yeterli.';
-  static const String ikinciAdimKurAdim1 =
-      '1. Doğrulama uygulamasına ekleyin';
+  static const String ikinciAdimKurAdim1 = '1. Doğrulama uygulamasına ekleyin';
   static const String ikinciAdimKurTara =
       'Google Authenticator gibi bir uygulamayla karekodu tarayın. '
       'Tarayamıyorsanız anahtarı elle yazın.';
@@ -1292,8 +1294,7 @@ abstract final class Metinler {
   static const String degisikliklerSilinirAciklama =
       'Formdaki yazdıklarınız kaybolur, kaydın güncel hâli açılır.';
   // K8 fotoğraf yükleme (TASARIM 15.5)
-  static String fotografYukleniyor(int yuzde) =>
-      'Fotoğraf yükleniyor… %$yuzde';
+  static String fotografYukleniyor(int yuzde) => 'Fotoğraf yükleniyor… %$yuzde';
   static const String fotografYuklenemedi =
       'Fotoğraf yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
   static const String yuklemeDurdurulsunMu = 'Yükleme durdurulsun mu?';
@@ -1342,6 +1343,168 @@ abstract final class Metinler {
       '$n fotoğraf taşınamadı (dosyası okunamadı ya da reçetesi '
       'taşınmadı).';
   static const String yerelSilinmedi = 'Bu cihazdaki kayıtlar silinmedi.';
+
+  // Cihaz ölçümü (K9, TASARIM 17).
+  static const String cihazOlcumu = 'Cihaz ölçümü';
+  static const String cihazOlcumuYardim =
+      'Spektrofotometrenin verdiği değerler. İsteğe bağlı; sonradan da '
+      'eklenebilir.';
+  static const String cihazLabBaslik = 'Cihaz L*a*b*';
+  static const String cihazAdi = 'Cihaz adı';
+  static const String olcumDegeriYok =
+      'L*, a* ve b* değerlerini ya da dalga boyu verisini girin.';
+  static const String labSinirDisi =
+      'L* 0 ile 100, a* ve b* −128 ile 127 arasında olmalı.';
+  static const String reflektansGecersiz = 'Dalga boyu verisi geçersiz.';
+  static const String tekrarGecersiz =
+      'Tekrar sayısı 1 ile 100 arasında olmalı.';
+  static const String aciklikGecersiz = 'Açıklık 0 ile 100 mm arasında olmalı.';
+  static const String yogunlukGecersiz =
+      'Yoğunluk 0,05 ile 5 g/cm³ arasında olmalı.';
+  static const String dalgaBoyuEkle = 'Dalga boyu verisi ekle';
+  static const String dalgaBoyuKaldir = 'Dalga boyu verisini kaldır';
+  static const String dalgaBoyuVerisi = 'Dalga boyu verisi';
+  static const String dalgaBoyuYardim =
+      'Cihaz programından ya da Excel\'den kopyaladığınız değerleri buraya '
+      'yapıştırın.';
+  static const String dalgaBoyuSayiYok =
+      'Yapıştırılan metinde sayı bulunamadı.';
+  static String dalgaBoyuSayiDegil(String parca) =>
+      '"$parca" sayı olarak okunamadı.';
+  static const String dalgaBoyuVirgulBelirsiz =
+      'Virgül hem ondalık hem ayırıcı görünüyor. Değerleri alt alta ya da '
+      'noktalı virgülle ayırarak yapıştırın.';
+  static String dalgaBoyuAz(int n) =>
+      'Yalnız $n değer okundu. En az 7 değer gerekir.';
+  static String dalgaBoyuAralikSor(int n) =>
+      '$n değer okundu ama dalga boyları anlaşılamadı. İlk dalga boyunu ve '
+      'adımı yazın.';
+  static const String dalgaBoyuSinirDisi =
+      'Değerler ya da dalga boyları olması gereken aralığın dışında.';
+  static const String dalgaBoyuBaslangic = 'İlk dalga boyu';
+  static const String dalgaBoyuAdim = 'Adım';
+  static const String nm = 'nm';
+  static String dalgaBoyuOkundu(int n, int bas, int bitis, int adim,
+          {required bool yuzde}) =>
+      '$n değer okundu: $bas–$bitis nm, $adim nm adım, '
+      '${yuzde ? 'yüzde' : '0–1 arası oran'} olarak.';
+  static String hesaplananLab(String lab) => 'Hesaplanan: $lab';
+  static String hesapFarkiUyari(String de) =>
+      'Yazdığınız L*a*b* ile dalga boyundan hesaplanan arasında ΔE $de fark '
+      'var. Yanlış numune yapıştırılmış ya da ölçüm koşulları farklı olabilir. '
+      'Hesaplanan değer kullanılır.';
+  static String dalgaBoyuGrafigi(int bas, int bitis) =>
+      'Dalga boyu eğrisi, $bas ile $bitis nanometre arası';
+  static const String yogunluk = 'Yoğunluk';
+  static const String yogunlukBirimi = 'g/cm³';
+  static const String yogunlukOnemliYardim =
+      'Bu baz köpürür; yoğunluk rengi değiştirir. Numunenin yoğunluğunu yazın.';
+  static const String aciklik = 'Ölçüm açıklığı';
+  static const String zemin = 'Numunenin arkasındaki zemin';
+  static String zeminAdi(OlcumZemini z) => switch (z) {
+        OlcumZemini.beyaz => 'Beyaz',
+        OlcumZemini.gri => 'Gri',
+        OlcumZemini.siyah => 'Siyah',
+        OlcumZemini.diger => 'Diğer',
+      };
+  static const String belirtilmedi = 'Belirtilmedi';
+  static const String olcumKosullari = 'Ölçüm koşulları';
+  static const String olcumKosullariAciklama =
+      'Yeni ölçümlerde dolu gelen ışık, gözlemci ve cihaz bilgisi';
+  static const String olcumKosullariGiris =
+      'Cihazınızın ayarlarıyla aynı seçin. Yeni ölçümler bu değerlerle dolu '
+      'gelir; eski ölçümler değişmez.';
+  static const String olcumKosullariKaydedildi = 'Ölçüm koşulları kaydedildi.';
+  static const String isik = 'Işık';
+  static const String gozlemci = 'Gözlemci';
+  static String derece(int d) => '$d°';
+  static const String olcumModu = 'Parlama';
+  static String olcumModuAdi(OlcumModu m) => switch (m) {
+        OlcumModu.sci => 'SCI (dahil)',
+        OlcumModu.sce => 'SCE (hariç)',
+      };
+  static const String tekrarSayisi = 'Tekrar sayısı';
+  static const String tekrarYardim = 'Ortalaması alınan ölçüm sayısı';
+  static String kosulOzeti(OlcumKosullari k) =>
+      '${k.isik.ad} · ${k.gozlemci}° · ${k.mod.name.toUpperCase()} · '
+      '${k.tekrar} tekrar';
+  static const String kosulFarkliUyari =
+      'Bu ölçümün koşulları varsayılandan farklı. Farklı koşullarda ölçülen '
+      'renkler birbiriyle karşılaştırılmaz.';
+  static const String olcumTarihi = 'Ölçüm tarihi';
+  static const String olcumEkle = 'Ölçüm ekle';
+  static const String olcumuDuzenle = 'Ölçümü düzenle';
+  static const String gecerliOlcum = 'Geçerli ölçüm';
+  static const String digerOlcumler = 'Diğer ölçümler';
+  static const String gecerliYap = 'Geçerli yap';
+  static const String gecerliOlcumYap = 'Geçerli ölçüm yap';
+  static const String gecerliOlcumYapYardim =
+      'Reçetenin rengi olarak bu ölçüm kullanılır.';
+  static const String gecerliOlcumDegisti = 'Geçerli ölçüm değişti.';
+  static const String olcumArsivle = 'Ölçümü arşivle';
+  static const String olcumArsivleAciklama =
+      'Ölçüm reçeteden kalkar ama silinmez; değişiklik geçmişinde kalır.';
+  static const String olcumArsivlendi = 'Ölçüm arşivlendi.';
+  static const String olcumKaydedildi = 'Ölçüm kaydedildi.';
+  static const String olcumBulunamadi = 'Ölçüm bulunamadı.';
+  static const String olcumlerYuklenemedi = 'Ölçümler yüklenemedi.';
+  static const String islemYapilamadi = 'İşlem yapılamadı. Tekrar deneyin.';
+  static const String olcumMenusu = 'Ölçüm seçenekleri';
+  static const String olcumSilinemez =
+      'Kayıtlı ölçüm burada boşaltılamaz. Kaldırmak için reçete sayfasında '
+      'ölçümü arşivleyin.';
+  static String gecerliyeGoreFark(String de) => 'Geçerli ölçüme göre ΔE $de';
+  static const String farkliKosulKarsilastirilmadi =
+      'Farklı koşulda ölçüldü; geçerli ölçümle karşılaştırılmadı.';
+  static String gecmisOlcumEklendi(String lab) => 'Cihaz ölçümü eklendi: $lab';
+  static const String gecmisGecerliOlcum = 'Geçerli ölçüm değişti';
+  static const String gecmisOlcumDegisti = 'Cihaz ölçümü değiştirildi';
+  static const String gecmisOlcumArsivlendi = 'Cihaz ölçümü arşivlendi';
+  static const String dalgaBoyuVar = 'dalga boyu verisi var';
+
+  // Hızlı giriş ve eksikler (K9).
+  static const String ayniBazlaYeni = 'Yeni reçete (aynı baz ve parti)';
+  static const String buReceteden = 'Bu reçeteden kopyala';
+  static String kopyaBilgi(String kod) =>
+      '$kod reçetesinden kopyalandı. Yeni kodu yazın; ölçüm ve fotoğraf '
+      'kopyalanmaz.';
+  static const String eksikler = 'Eksikler';
+  static String hazirSayaci(int toplam, int hazir) =>
+      '$toplam reçetenin $hazir\'${_iyelikEki(hazir)} hazır';
+  static const String eksiklerAciklama =
+      'Fotoğrafı, cihaz ölçümü ve pigmenti olan reçete hazır sayılır.';
+  static String eksikAdi(Eksik e) => switch (e) {
+        Eksik.fotograf => 'Fotoğraf yok',
+        Eksik.olcum => 'Ölçüm yok',
+        Eksik.pigment => 'Pigment yok',
+      };
+  static const String topluFotograf = 'Toplu fotoğraf ekle';
+  static const String eksikYok = 'Eksik yok';
+  static const String eksikYokAciklama =
+      'Bütün reçetelerin fotoğrafı, ölçümü ve pigmentleri var.';
+
+  /// Sayının Türkçe üçüncü tekil iyelik eki: 1'i, 2'si, 3'ü, 40'ı, 100'ü.
+  static String _iyelikEki(int n) {
+    if (n == 0) return 'ı';
+    if (n % 1000000 == 0) return 'u';
+    if (n % 1000 == 0) return 'i';
+    if (n % 100 == 0) return 'ü';
+    if (n % 10 == 0) {
+      return switch (n % 100) {
+        10 || 30 => 'u',
+        20 || 50 => 'si',
+        40 || 60 || 90 => 'ı',
+        _ => 'i',
+      };
+    }
+    return switch (n % 10) {
+      1 || 5 || 8 => 'i',
+      2 || 7 => 'si',
+      3 || 4 => 'ü',
+      6 => 'sı',
+      _ => 'u',
+    };
+  }
 
   /// Kaydetme başarısız olunca SnackBar metni (TASARIM 15.4): bağlantı ve
   /// sunucu hatasında "yazdıklarınız duruyor"; diğer veri hatalarında
