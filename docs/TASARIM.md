@@ -3677,8 +3677,8 @@ telefonda "Doğrulama uygulamasını aç" düğmesi; ikisinde de seçilebilir **
 ### 16.3 Geçmiş
 
 Reçete detayında Bilgiler'in altında satır: `history` "Geçmiş" / "Kim, ne zaman, neyi değiştirdi" `chevron_right` (≥ 56). Ekran: kaydetme başına bir
-olay, yeni → eski; `bodySmall` "07.12.2026 14:05 · e-posta", altında `bodyLarge` satırlar: "P001: 350 g → 400 g", "P002 eklendi: 1,2 kg",
-"Renk adı: Eski → Yeni". Yalnız okunur; izleyici de görür. Boş: "Geçmiş yok".
+olay, yeni → eski; `bodySmall` "07.12.2026 14:05 · e-posta", altında `bodyLarge` satırlar: "P001: 400 g (önceki: 350 g)", "P002 eklendi: 1,2 kg",
+"Renk adı: Yeni (önceki: Eski)". Yalnız okunur; izleyici de görür. Boş: "Geçmiş yok".
 
 ## Yapılacak (grafiker)
 

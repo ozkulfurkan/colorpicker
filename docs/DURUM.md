@@ -23,7 +23,9 @@
 - [ ] **Depoyu özel yapın** (yukarıdaki uyarı).
 - [ ] **Fotoğraf yedeği için yedek hesabı:** Supabase → Authentication → Users → Add user: ayrı bir e-posta (ör. kendi adresinize `+yedek` ekleyin), uzun parola, "Auto Confirm User" işaretli (izleyici olur). GitHub → Settings → Environments → `supabase` → gizli ekleyin: `YEDEK_HESABI_EPOSTA`, `YEDEK_HESABI_PAROLA`. Eklenene kadar yalnız veritabanı yedeklenir.
 - [ ] **Yedeğin ikinci kopyası:** ayda bir Actions → Yedek → son çalıştırma → Artifacts dosyasını indirip bilgisayarınıza ve Google Drive'ınıza koyun (dosya şifreli). Otomatik isterseniz Cloudflare R2 açılması gerekir (ödeme yöntemi ister); söylerseniz eklenir.
-- [ ] **`YEDEK_PAROLASI`'nı GitHub dışında da saklayın** (kaybolursa yedekler açılamaz); GitHub ve Supabase hesaplarında iki adımlı doğrulamayı açın.
+- [ ] **`YEDEK_PAROLASI` en az 20 karakter olmalı** (kısaysa yedek alınmaz) ve GitHub dışında da saklanmalı (kaybolursa yedekler açılamaz); GitHub ve Supabase hesaplarında iki adımlı doğrulamayı açın.
+- [ ] **Parola uzunluğu:** Supabase → Authentication → Sign In / Providers → Email → "Minimum password length" **12**; kendi uygulama parolanız kısaysa yenileyin. **Dependabot uyarıları:** GitHub → Settings → Code security → Dependabot alerts → Enable.
+- [ ] **İki adımlı doğrulama:** yeni sürüm yayınlanır yayınlanmaz uygulamaya girip kurulumu bitirin (kurana kadar yalnız parola yeter).
 - [x] **Web yayını – Cloudflare Pages (tamam, 2026-12-07; adres renk-recetesi.pages.dev):** Furkan Cloudflare hesabı açacak, bir API token (yalnız "Cloudflare Pages: Edit" izni) oluşturacak ve GitHub → Settings → Secrets and variables → Actions altına `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` olarak ekleyecek. Değerler sohbete/depoya yazılmaz.
   Hazırlık bitti: CI'daki `web-yayin` işi anahtarlar eklenince kendiliğinden çalışır; anahtar yokken sessizce atlanır. Furkan için adımlar:
   1. **Hesap:** https://dash.cloudflare.com/sign-up adresinden ücretsiz Cloudflare hesabı açın (e-posta + parola, kart gerekmez).

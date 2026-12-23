@@ -41,6 +41,7 @@ final class SupabaseOturumDeposu implements OturumDeposu {
     required String eposta,
     required String parola,
   }) async {
+    _kurulanFaktor = null; // sunucunun kapattığı oturumdan kalmış olabilir
     final AuthResponse yanit;
     try {
       yanit = await _auth.signInWithPassword(email: eposta, password: parola);
@@ -108,7 +109,8 @@ final class SupabaseOturumDeposu implements OturumDeposu {
   Future<IkinciAdimKurulumu> ikinciAdimKur() async {
     try {
       // Yarım kalan kurulumlar silinir (aynı adla yenisi açılamaz).
-      for (final f in await _faktorler(FactorStatus.unverified)) {
+      final yarimKalan = await _faktorler(FactorStatus.unverified);
+      for (final f in yarimKalan) {
         await _auth.mfa.unenroll(f.id);
       }
       final yanit = await _auth.mfa.enroll(
@@ -117,7 +119,11 @@ final class SupabaseOturumDeposu implements OturumDeposu {
       );
       final totp = yanit.totp!;
       _kurulanFaktor = yanit.id;
-      return IkinciAdimKurulumu(anahtar: totp.secret, adres: totp.uri);
+      return IkinciAdimKurulumu(
+        anahtar: totp.secret,
+        adres: totp.uri,
+        yenilendi: yarimKalan.isNotEmpty,
+      );
     } catch (hata) {
       throw IkinciAdimHatasi(ikinciAdimHatasiTuru(hata));
     }

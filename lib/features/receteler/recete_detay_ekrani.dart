@@ -96,6 +96,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
       );
     } else if (durum.hasError) {
       govde = HataDurumu(
+        hata: durum.error,
         yeniliyor: durum.isLoading,
         tekrarDene: () => ref.invalidate(receteIzleProvider(widget.id)),
       );

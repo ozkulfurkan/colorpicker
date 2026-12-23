@@ -24,10 +24,11 @@ GecmisKaydi _kayit(
   Map<String, Object?> eski = const {},
   Map<String, Object?> yeni = const {},
   String? kim = 'yonetici@ornek.test',
+  int? dakika,
 }) =>
     GecmisKaydi(
       id: id,
-      zaman: DateTime.utc(2026, 12, 7, 10, id),
+      zaman: DateTime.utc(2026, 12, 7, 10, dakika ?? islemNo),
       islemNo: islemNo,
       kim: kim,
       tablo: tablo,
@@ -83,13 +84,13 @@ void main() {
     expect(olaylar[0].satirlar, ['Arşivlendi']);
     expect(olaylar[0].kim, isNull);
     expect(olaylar[1].satirlar, [
-      'Renk adı: Kırmızı → Koyu kırmızı',
-      'Baz malzeme: TPR → TPU',
-      'Parti miktarı: 350 kg → 400,5 kg',
-      'Durum: Deneme → Onaylı',
-      'Müşteri: boş → Örnek AŞ',
-      'Tarih: 01.12.2026 → 07.12.2026',
-      'P1: 350 g → 1,2 kg',
+      'Renk adı: Koyu kırmızı (önceki: Kırmızı)',
+      'Baz malzeme: TPU (önceki: TPR)',
+      'Parti miktarı: 400,5 kg (önceki: 350 kg)',
+      'Durum: Onaylı (önceki: Deneme)',
+      'Müşteri: Örnek AŞ (önceki: boş)',
+      'Tarih: 07.12.2026 (önceki: 01.12.2026)',
+      'P1: 1,2 kg (önceki: 350 g)',
       'P2 çıkarıldı (önceki: 1,5 phr)',
     ]);
     expect(olaylar[2].satirlar, ['Reçete eklendi']);
@@ -103,6 +104,17 @@ void main() {
       ]),
       isEmpty,
     );
+  });
+
+  // B-803: işlem numarası (txid) geri yüklenen yeni projede baştan
+  // başlar; eski bir kayıtla aynı numara gelebilir.
+  test('aynı işlem numaralı ama farklı zamanlı kaydetmeler ayrı olaydır', () {
+    final olaylar = gecmisOlaylari([
+      _kayit(9, 1, 'recete', GecmisIslemi.degisiklik,
+          eski: {'arsivlendi': false}, yeni: {'arsivlendi': true}, kim: 'b', dakika: 9),
+      _kayit(1, 1, 'recete', GecmisIslemi.ekleme, kim: 'a'),
+    ]);
+    expect([for (final o in olaylar) o.kim], ['b', 'a']);
   });
 
   Future<void> ac(WidgetTester tester, SahteGecmisDeposu gecmis,
@@ -143,7 +155,7 @@ void main() {
   testWidgets('reçete detayından açılır, kim ve ne görünür; izleyici de görür',
       (tester) async {
     await ac(tester, SahteGecmisDeposu(kayitlar: _kayitlar), izleyici: true);
-    expect(find.text('P1: 350 g → 1,2 kg'), findsOneWidget);
+    expect(find.text('P1: 1,2 kg (önceki: 350 g)'), findsOneWidget);
     expect(find.textContaining('yonetici@ornek.test'), findsNWidgets(2));
     expect(find.textContaining(Metinler.gecmisSistem), findsOneWidget);
     await tester.tap(find.byType(BackButton).hitTestable().evaluate().isEmpty

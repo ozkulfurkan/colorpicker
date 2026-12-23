@@ -75,13 +75,21 @@ enum IkinciAdim {
 /// Yeni başlatılan TOTP kurulumu. Anahtar gizlidir: yalnız ekranda
 /// gösterilir, saklanmaz, günlüğe yazılmaz.
 final class IkinciAdimKurulumu {
-  const IkinciAdimKurulumu({required this.anahtar, required this.adres});
+  const IkinciAdimKurulumu({
+    required this.anahtar,
+    required this.adres,
+    this.yenilendi = false,
+  });
 
   /// Doğrulama uygulamasına elle yazılabilen anahtar.
   final String anahtar;
 
   /// Karekodun içeriği (`otpauth://…`).
   final String adres;
+
+  /// Yarım kalmış bir kurulumun yerine geçti (ör. sayfa yenilendi): eski
+  /// anahtarla uygulamaya eklenen kayıt artık çalışmaz.
+  final bool yenilendi;
 
   @override
   String toString() => 'IkinciAdimKurulumu(gizli)';

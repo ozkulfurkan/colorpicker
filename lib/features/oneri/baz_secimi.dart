@@ -53,6 +53,7 @@ class BazSecimiSayfasi extends ConsumerWidget {
       govde = _liste(context, bazListesi, sayiHaritasi);
     } else if (bazlar.hasError || sayilar.hasError) {
       govde = HataDurumu(
+        hata: bazlar.error ?? sayilar.error,
         tekrarDene: () => ref
           ..invalidate(tumBazMalzemelerProvider)
           ..invalidate(etkinRecetelerProvider)

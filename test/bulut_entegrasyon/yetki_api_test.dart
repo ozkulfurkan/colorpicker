@@ -272,7 +272,7 @@ void main() {
       final olaylar =
           gecmisOlaylari(await SupabaseGecmisDeposu(istemci).receteGecmisi(id));
       expect(olaylar.map((o) => o.satirlar), [
-        ['Renk adı: Eski → Yeni'],
+        ['Renk adı: Yeni (önceki: Eski)'],
         ['Reçete eklendi'],
       ]);
       expect(olaylar.first.kim, istemci.auth.currentUser!.email);

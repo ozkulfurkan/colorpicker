@@ -24,6 +24,26 @@ $$;
 revoke all on function ozel.ikinci_adim_tamam() from public;
 grant execute on function ozel.ikinci_adim_tamam() to authenticated;
 
+-- Erişim belirteci sunucudan silinmiş bir oturuma ait olmasın: çıkıştan,
+-- parola değişiminden ya da oturum silmeden sonra eski belirteç süresi dolana
+-- kadar (en çok 1 saat) geçerli kalırdı (G-903).
+create function ozel.oturum_acik()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from auth.sessions s
+    where s.id = nullif(auth.jwt() ->> 'session_id', '')::uuid
+      and s.user_id = auth.uid()
+  );
+$$;
+
+revoke all on function ozel.oturum_acik() from public;
+grant execute on function ozel.oturum_acik() to authenticated;
+
 -- Okuma: profili olan oturum. Kullanıcı ikinci adım kurduysa okumak için de
 -- kod gerekir: parolası çalınan yöneticinin reçeteleri yalnız parolayla okunamaz.
 create or replace function ozel.uye_mi()
@@ -35,7 +55,7 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.profil p where p.kullanici_id = auth.uid()
-  ) and (
+  ) and ozel.oturum_acik() and (
     ozel.ikinci_adim_tamam()
     or not exists (
       select 1 from auth.mfa_factors f
@@ -52,7 +72,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select ozel.ikinci_adim_tamam() and exists (
+  select ozel.ikinci_adim_tamam() and ozel.oturum_acik() and exists (
     select 1 from public.profil p
     where p.kullanici_id = auth.uid() and p.rol = 'yonetici'
   );
@@ -206,3 +226,89 @@ grant select on table public.gecmis to authenticated, service_role;
 
 create policy gecmis_okuma on public.gecmis for select to authenticated
   using ((select ozel.uye_mi()));
+
+-- ---------------------------------------------------------------------------
+-- 3. Taşıma: arşivli pigment ve bazlı eski reçeteler (B-801)
+-- ---------------------------------------------------------------------------
+
+-- Cihazdaki eski reçete, bulutta (ya da cihazda) arşivlenmiş bir pigmenti
+-- kullanıyor olabilir; bu geçerli bir kayıttır, taşıma durmamalı. Kural
+-- yalnız tasima_ekle'nin işlemi içinde gevşer.
+create or replace function ozel.kalem_pigment_denetle()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_kod text;
+begin
+  if coalesce(current_setting('renk.tasima', true), '') = 'evet' then
+    return new;  -- yalnız tasima_ekle içinde
+  end if;
+  if tg_op = 'UPDATE' and new.pigment_id = old.pigment_id then
+    return new;
+  end if;
+  if tg_op = 'INSERT' and exists (
+    select 1 from public.recete_kalem k
+    where k.recete_id = new.recete_id and k.pigment_id = new.pigment_id
+  ) then
+    return new;
+  end if;
+  select p.kod into v_kod from public.pigment p
+  where p.id = new.pigment_id and p.arsivlendi;
+  if found then
+    raise exception using
+      errcode = 'RR422',
+      message = format('Arşivlenmiş pigment reçeteye eklenemez: %s', v_kod),
+      detail = 'arsivli_pigment',
+      hint = v_kod;
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function ozel.recete_baz_denetle()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_kod text;
+begin
+  if coalesce(current_setting('renk.tasima', true), '') = 'evet' then
+    return new;  -- yalnız tasima_ekle içinde
+  end if;
+  if tg_op = 'UPDATE' and new.baz_malzeme_id = old.baz_malzeme_id then
+    return new;
+  end if;
+  select b.kod into v_kod from public.baz_malzeme b
+  where b.id = new.baz_malzeme_id and b.arsivlendi;
+  if found then
+    raise exception using
+      errcode = 'RR422',
+      message = format('Arşivlenmiş baz malzeme seçilemez: %s', v_kod),
+      detail = 'arsivli_baz',
+      hint = v_kod;
+  end if;
+  return new;
+end;
+$$;
+
+create function public.tasima_ekle(p jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_sonuc jsonb;
+begin
+  perform set_config('renk.tasima', 'evet', true);
+  v_sonuc := public.toplu_ekle(p);
+  perform set_config('renk.tasima', '', true);
+  return v_sonuc;
+end;
+$$;
+
+revoke all on function public.tasima_ekle(jsonb) from public, anon;
+grant execute on function public.tasima_ekle(jsonb) to authenticated;

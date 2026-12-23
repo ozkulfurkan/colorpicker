@@ -113,6 +113,7 @@ class _ReceteOnerisiEkraniState extends ConsumerState<ReceteOnerisiEkrani> {
         }
       } else if (veri.hasError) {
         govde = HataDurumu(
+          hata: veri.error,
           aciklama: Metinler.oneriHesaplanamadi,
           tekrarDene: _tekrarDene,
         );

@@ -75,6 +75,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
     } else if (durum.hasError) {
       govde = IcerikAlani(
         child: HataDurumu(
+          hata: durum.error,
           yeniliyor: durum.isLoading,
           tekrarDene: () =>
               ref.invalidate(fotografIzleProvider(widget.fotografId)),

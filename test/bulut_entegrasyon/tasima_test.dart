@@ -96,5 +96,30 @@ void main() {
       expect(ikinci.tasinacakVar, isFalse);
       expect(ikinci.bulutta, sonuc.bulutta);
     });
+
+    // B-801
+    test('bulutta arşivli aynı kodlu pigment taşımayı durdurmaz', () async {
+      final db = Veritabani(NativeDatabase.memory());
+      addTearDown(db.close);
+      final ek = '-A$calismaEki';
+      final o = await yerelOrnekKur(db, ek: ek);
+      await yonetici.from('pigment').insert({
+        'kod': 'P1$ek',
+        'ad': 'Buluttaki',
+        'renk_ailesi': 'mavi',
+        'tip': 'toz',
+        'arsivlendi': true,
+      });
+      final sonuc = await Tasiyici(
+        DriftTasimaKaynagi(db),
+        SupabaseTasimaHedefi(yonetici, Yenileyici()),
+      ).tasi();
+      expect(sonuc.tasinacakVar, isFalse);
+      final kalemler = await yonetimIstemcisi
+          .from('recete_kalem')
+          .select('id')
+          .eq('recete_id', o.recete3);
+      expect(kalemler, hasLength(1));
+    });
   });
 }

@@ -9,7 +9,7 @@ export SUPABASE_TELEMETRY_DISABLED=1
 HARIC=realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 export DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-export YEDEK_PAROLASI=deneme-parolasi-1
+export YEDEK_PAROLASI=yalniz-yerel-deneme-parolasi-1
 export YEDEK_HESABI_EPOSTA=yedek@ornek.test YEDEK_HESABI_PAROLA=yerel-test-parolasi-1
 
 yigin() {
@@ -69,6 +69,8 @@ echo "3. Yığın silinir, boş kurulur, geri yüklenir"
 yigin
 [ "$(sql -c 'select count(*) from public.recete')" = 0 ]
 tool/geri_yukle.sh "$T/yedek.tar.gpg"
+[ "$(sql -c 'select count(*) from auth.sessions')" = 0 ] && echo "Yedekte açık oturum yok."
+YALNIZ_FOTOGRAF=1 tool/geri_yukle.sh "$T/yedek.tar.gpg" > /dev/null && echo "Yalnız fotoğraf tekrarı çalışıyor."
 
 echo "4. Karşılaştırma"
 for t in recete recete_kalem pigment fotograf gecmis baz_malzeme profil; do echo "$t $(icerik $t)"; done > "$T/sonra.txt"

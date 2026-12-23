@@ -9,10 +9,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/aktarim/aktarim_bilesenleri.dart'
+    show UyariKarti;
 import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum.dart';
 import 'package:renk_recetesi/features/oturum/veri/oturum_deposu_provider.dart';
@@ -23,6 +26,9 @@ String _hataMetni(IkinciAdimHatasiTuru tur) => switch (tur) {
       IkinciAdimHatasiTuru.cokFazlaDeneme => Metinler.girisCokFazlaDeneme,
       IkinciAdimHatasiTuru.diger => Metinler.ikinciAdimDiger,
     };
+
+/// Yazısı sütunun sol kenarında başlayan metin düğmesi.
+final ButtonStyle _hizali = TextButton.styleFrom(padding: EdgeInsets.zero);
 
 /// Girişin ikinci adımı (TASARIM 16.1): doğrulama uygulamasındaki kod.
 class IkinciAdimKodEkrani extends StatelessWidget {
@@ -61,7 +67,7 @@ class IkinciAdimKurulumEkrani extends ConsumerStatefulWidget {
 class _IkinciAdimKurulumEkraniState
     extends ConsumerState<IkinciAdimKurulumEkrani> {
   IkinciAdimKurulumu? _kurulum;
-  bool _hata = false;
+  Object? _hata;
   bool _yukleniyor = false;
 
   @override
@@ -73,16 +79,16 @@ class _IkinciAdimKurulumEkraniState
   Future<void> _baslat() async {
     if (_yukleniyor) return;
     _yukleniyor = true;
-    if (_hata) setState(() {});
+    if (_hata != null) setState(() {});
     try {
       final kurulum = await ref.read(oturumDeposuProvider).ikinciAdimKur();
       if (!mounted) return;
       setState(() {
         _kurulum = kurulum;
-        _hata = false;
+        _hata = null;
       });
-    } catch (_) {
-      if (mounted) setState(() => _hata = true);
+    } catch (hata) {
+      if (mounted) setState(() => _hata = hata);
     } finally {
       _yukleniyor = false;
       if (mounted) setState(() {});
@@ -113,8 +119,13 @@ class _IkinciAdimKurulumEkraniState
     final kurulum = _kurulum;
     if (kurulum == null) {
       return Scaffold(
-        body: _hata
+        body: _hata != null
             ? HataDurumu(
+                hata: switch (_hata) {
+                  IkinciAdimHatasi(tur: IkinciAdimHatasiTuru.baglantiYok) =>
+                    BaglantiYokHatasi(),
+                  final hata => hata,
+                },
                 aciklama: Metinler.sunucuyaUlasilamadi,
                 yeniliyor: _yukleniyor,
                 tekrarDene: _baslat,
@@ -124,12 +135,18 @@ class _IkinciAdimKurulumEkraniState
     }
     final tema = Theme.of(context);
     final govde = tema.textTheme.bodyLarge;
-    // Telefonda kendi ekranı taranamaz: uygulama düğmeyle açılır.
-    final telefonda = !kIsWeb;
+    // Telefonda (tarayıcıda da) kendi ekranı taranamaz: uygulama düğmeyle
+    // açılır.
+    final telefonda = defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.android;
     return _Iskelet(
       baslik: Metinler.ikinciAdimKurBaslik,
       cocuklar: [
         Text(Metinler.ikinciAdimKurAciklama, style: govde),
+        if (kurulum.yenilendi) ...[
+          const SizedBox(height: Bosluk.b4),
+          const UyariKarti(govde: Metinler.ikinciAdimYenilendi),
+        ],
         const SizedBox(height: Bosluk.b6),
         const _AdimBasligi(Metinler.ikinciAdimKurAdim1),
         const SizedBox(height: Bosluk.b2),
@@ -155,10 +172,17 @@ class _IkinciAdimKurulumEkraniState
             color: tema.colorScheme.onSurfaceVariant,
           ),
         ),
-        SelectableText(_dortluBol(kurulum.anahtar), style: govde),
+        // Web'de seçilebilir metin adsız bir alan olarak okunurdu (UI-K8-05).
+        Semantics(
+          label: '${Metinler.ikinciAdimAnahtar}: '
+              '${_dortluBol(kurulum.anahtar)}',
+          excludeSemantics: true,
+          child: SelectableText(_dortluBol(kurulum.anahtar), style: govde),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
+            style: _hizali,
             onPressed: () => _kopyala(kurulum.anahtar),
             icon: const Icon(Icons.copy_outlined),
             label: const Text(Metinler.kopyala),
@@ -221,6 +245,7 @@ class _Iskelet extends ConsumerWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(
+                        style: _hizali,
                         onPressed: () =>
                             ref.read(oturumProvider.notifier).cikisYap(),
                         child: const Text(Metinler.cikisYap),
@@ -337,6 +362,8 @@ class _KodFormuState extends ConsumerState<_KodFormu> {
             errorMaxLines: 3,
           ),
           onChanged: _degisti,
+          // Boş: Enter odağı bırakmaz, eksik kodda yazmaya devam edilir.
+          onEditingComplete: () {},
           onSubmitted: (_) => _dogrula(),
         ),
         const SizedBox(height: Bosluk.b4),

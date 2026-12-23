@@ -43,6 +43,7 @@ class GecmisEkrani extends ConsumerWidget {
             );
     } else if (durum.hasError) {
       govde = HataDurumu(
+        hata: durum.error,
         yeniliyor: durum.isLoading,
         tekrarDene: () => ref.invalidate(receteGecmisiProvider(receteId)),
       );

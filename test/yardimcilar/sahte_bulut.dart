@@ -110,6 +110,9 @@ class SahteOturumDeposu implements OturumDeposu {
   static const String dogruKod = '123456';
   int kurulumSayisi = 0;
 
+  /// Sunucuda yarım kalmış bir kurulum var mı?
+  bool yarimKurulum = false;
+
   /// Verilirse kurulum ve doğrulama bu hatayı atar.
   IkinciAdimHatasi? ikinciAdimHatasi;
 
@@ -122,9 +125,10 @@ class SahteOturumDeposu implements OturumDeposu {
     kurulumSayisi++;
     final hata = ikinciAdimHatasi;
     if (hata != null) throw hata;
-    return const IkinciAdimKurulumu(
+    return IkinciAdimKurulumu(
       anahtar: 'ABCDEFGHABCDEFGH',
       adres: 'otpauth://totp/ornek?secret=ABCDEFGHABCDEFGH',
+      yenilendi: yarimKurulum,
     );
   }
 

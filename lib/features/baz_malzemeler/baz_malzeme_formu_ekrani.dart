@@ -61,6 +61,7 @@ class BazMalzemeFormuEkrani extends ConsumerWidget {
       loading: () => const _DurumSayfasi(govde: Yukleniyor()),
       error: (hata, iz) => _DurumSayfasi(
         govde: HataDurumu(
+          hata: hata,
           yeniliyor: durum.isLoading,
           tekrarDene: () => ref.invalidate(bazMalzemeProvider(id)),
         ),

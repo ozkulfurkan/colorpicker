@@ -50,9 +50,10 @@ final class GecmisOlayi {
 /// Kayıtları (yeni → eski) kaydetme başına bir olayda toplar. Ekranda
 /// anlatılacak değişikliği olmayan kaydetme atlanır.
 List<GecmisOlayi> gecmisOlaylari(List<GecmisKaydi> kayitlar) {
-  final gruplar = <int, List<GecmisKaydi>>{};
+  // İşlem numarası geri yüklenen projede baştan başlar; zamanla birlikte tektir.
+  final gruplar = <(int, DateTime), List<GecmisKaydi>>{};
   for (final k in kayitlar) {
-    (gruplar[k.islemNo] ??= []).add(k);
+    (gruplar[(k.islemNo, k.zaman)] ??= []).add(k);
   }
   return [
     for (final grup in gruplar.values)
@@ -87,6 +88,8 @@ List<String> _receteSatirlari(GecmisKaydi k) {
       _deger(alan, k.yeni[alan]),
     ));
   }
+  // Notlar uzun olabilir; eski ve yeni hâli yazılmaz.
+  if (k.yeni.containsKey('notlar')) sonuc.add(Metinler.gecmisNotlar);
   if (k.yeni.containsKey('ana_fotograf_id')) {
     sonuc.add(Metinler.gecmisAnaFotograf);
   }
@@ -109,7 +112,6 @@ const Map<String, String> _alanlar = {
   'musteri': Metinler.musteri,
   'tarih': Metinler.tarih,
   'numune_kalinligi_mm': Metinler.numuneKalinligi,
-  'notlar': Metinler.notlar,
 };
 
 String _deger(String alan, Object? deger) {

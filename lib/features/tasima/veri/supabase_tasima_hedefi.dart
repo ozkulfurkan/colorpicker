@@ -8,7 +8,7 @@ import 'package:renk_recetesi/features/fotograflar/veri/supabase_fotograf_deposu
 import 'package:renk_recetesi/features/tasima/veri/tasima_deposu.dart';
 
 /// [TasimaHedefi]'nin Supabase uygulaması: kimlikler sayfalı okunur,
-/// dosyalar Storage'a, kayıtlar RPC `toplu_ekle` ile (docs/BULUT.md 4, 7).
+/// dosyalar Storage'a, kayıtlar RPC `tasima_ekle` ile (docs/BULUT.md 4, 7).
 final class SupabaseTasimaHedefi implements TasimaHedefi {
   SupabaseTasimaHedefi(this._istemci, this._yenileyici)
       : _fotograflar = SupabaseFotografDeposu(_istemci, _yenileyici);
@@ -53,7 +53,7 @@ final class SupabaseTasimaHedefi implements TasimaHedefi {
 
   @override
   Future<void> topluEkle(Map<String, Object?> parca) => bulutla(
-        () => _istemci.rpc<Object?>('toplu_ekle', params: {'p': parca}),
+        () => _istemci.rpc<Object?>('tasima_ekle', params: {'p': parca}),
         zamanAsimi: const Duration(seconds: 60),
       );
 

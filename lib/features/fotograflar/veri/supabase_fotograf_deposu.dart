@@ -192,6 +192,8 @@ final class SupabaseFotografDeposu implements FotografDeposu {
 
   void _onbellegeKoy(String id, Uint8List bayt) {
     if (bayt.length > onbellekBaytEnCok) return;
+    // Aynı fotoğraf aynı anda iki kez istenmiş olabilir.
+    _onbellekBayt -= _onbellek.remove(id)?.length ?? 0;
     _onbellek[id] = bayt;
     _onbellekBayt += bayt.length;
     while (_onbellekBayt > onbellekBaytEnCok && _onbellek.isNotEmpty) {

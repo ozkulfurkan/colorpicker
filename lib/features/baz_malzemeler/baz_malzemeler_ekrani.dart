@@ -78,6 +78,7 @@ class _BazMalzemelerEkraniState extends ConsumerState<BazMalzemelerEkrani> {
     final Widget govde;
     if (durum.hasError) {
       govde = HataDurumu(
+        hata: durum.error,
         tekrarDene: _yenidenDene,
         yeniliyor: durum.isLoading,
       );

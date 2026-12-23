@@ -77,7 +77,8 @@ abstract interface class TasimaHedefi {
   /// başarılı sayılır. Reçete bulutta olmalıdır.
   Future<void> fotografYukle(String receteId, String fotografId, Uint8List bayt);
 
-  /// RPC `toplu_ekle` (tek işlem; var olan kimlik atlanır).
+  /// RPC `tasima_ekle` (tek işlem; var olan kimlik atlanır; arşivli pigment ya
+  /// da bazı kullanan reçete de eklenir).
   Future<void> topluEkle(Map<String, Object?> parca);
 
   /// Taşıma bitince (başarılı ya da değil) açık listeler yeniden çekilir.

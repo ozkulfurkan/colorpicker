@@ -73,6 +73,7 @@ void main() {
     expect(find.byType(IkinciAdimKurulumEkrani), findsOneWidget);
     expect(depo.kurulumSayisi, 1);
     expect(find.text('ABCD EFGH ABCD EFGH'), findsOneWidget);
+    expect(find.text(Metinler.ikinciAdimYenilendi), findsNothing);
     await tester.ensureVisible(find.text(Metinler.kopyala));
     await tester.tap(find.text(Metinler.kopyala));
     await tester.pumpAndSettle();
@@ -89,11 +90,16 @@ void main() {
       IkinciAdim.kurulumGerekli,
       hata: const IkinciAdimHatasi(IkinciAdimHatasiTuru.baglantiYok),
     );
-    expect(find.text(Metinler.sunucuyaUlasilamadi), findsOneWidget);
-    depo.ikinciAdimHatasi = null;
+    expect(find.text(Metinler.internetYokBaslik), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_off), findsOneWidget);
+    depo
+      ..ikinciAdimHatasi = null
+      ..yarimKurulum = true;
     await tester.tap(find.text(Metinler.tekrarDene));
     await tester.pumpAndSettle();
     expect(find.text(Metinler.ikinciAdimKurBaslik), findsOneWidget);
+    // Yarım kalan kurulumun anahtarı geçersiz kaldı: söylenir.
+    expect(find.text(Metinler.ikinciAdimYenilendi), findsOneWidget);
   });
 
   testWidgets('kod ekranından çıkış yapılabilir', (tester) async {

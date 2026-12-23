@@ -118,6 +118,7 @@ her çağrı tek işlem. İzleyici çağırırsa `42501`.
 | `recete_ekle(p_recete, p_kalemler)` | reçete + kalemler |
 | `recete_guncelle(p_id, p_beklenen, p_recete, p_kalemler)` | B-211 denetimi + kalemleri eşitler (Drift `_kalemleriYaz` ile aynı: çıkan silinir, kalan kimliğini korur, yeni eklenir) |
 | `fotograf_ekle(p_fotograf, p_ana_yap)` | dosya yüklendikten sonra satır; ana yoksa ya da istenirse ana yapar |
+| `tasima_ekle(p)` | Yalnız "Buluta taşı": `toplu_ekle` ile aynı, ama arşivli pigment ya da bazı kullanan eski reçete de eklenir (göç 0002) |
 | `toplu_ekle(p)` | CSV/ZIP içe aktarma ve buluta taşıma: baz, pigment, reçete, kalem, fotoğraf, ana fotoğraf, en son arşiv bayrakları. Aynı **kimlik** varsa satır atlanır (yeniden çalıştırılabilir), aynı **kod** başka kimlikle varsa 23505 (istemci aynı kodu önceden "Atlandı" sayar, K5) |
 
 Tek tablolu işler (pigment/baz ekle-güncelle, arşivle, stok, ana yap, fotoğraf arşivle)
@@ -216,7 +217,8 @@ yönlenir (`toplu_ekle`), yani yedekten geri yükleme de çalışır.
   ayrıca elle "Run workflow"):** yalnız `main` dalında, ortam `supabase`. `tool/yedek_al.sh`:
   veritabanı dökümü (`roller.sql`, `sema.sql`, `veri.sql`) + fotoğraf dosyaları + kayıt sayıları
   (`ozet.txt`) tek `tar` içinde `gpg` AES256 ile şifrelenir (parola stdin'den). Düz metin yalnız
-  geçici dizinde durur, her durumda silinir. Artifact `yedek-YYYY-AA-GG`, **14 gün** saklanır
+  geçici dizinde durur, her durumda silinir. Açık oturumlar ve tek kullanımlık kodlar yedeğe girmez.
+  `YEDEK_PAROLASI` 20 karakterden kısaysa ya da depo herkese açıksa yedek alınmaz (iş kırmızı olur). Artifact `yedek-YYYY-AA-GG`, **14 gün** saklanır
   (özel depoda ücretsiz artifact alanı 500 MB; fotoğraflarla 30 gün sığmaz).
 - **Fotoğraflar** salt okunur bir **yedek hesabıyla** (sıradan izleyici) indirilir: servis rolü anahtarı
   GitHub'a girmez, hesap sızsa bile hiçbir şey silinemez/değiştirilemez. Hesap yoksa yalnız veritabanı
@@ -240,6 +242,7 @@ yönlenir (`toplu_ekle`), yani yedekten geri yükleme de çalışır.
 2. **Boş** bir Supabase projesi açın (bölüm 9, 1-3. adımlar). Dolu projeye geri yükleme reddedilir.
 3. Bilgisayarda `gpg`, `psql`, `python3` ve Supabase CLI 2.122.1 kurulu olmalı. Depo klasöründe:
    `DB_URL=… YEDEK_PAROLASI=… SUPABASE_URL=… SUPABASE_SERVIS_ANAHTARI=… tool/geri_yukle.sh yedek-TARIH.tar.gpg`
+   Bağlantı satırı komut çalışırken bilgisayarın süreç listesinde görünür; yalnız kendi bilgisayarınızda çalıştırın.
    Betik şemayı göçlerden kurar, veriyi ve fotoğrafları yükler, kayıt sayılarını karşılaştırır.
 4. GitHub'daki `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` gizlilerini yeni projeyle değiştirin.
    Kullanıcılar, parolaları ve iki adımlı doğrulama kurulumu da yedekten gelir.
@@ -248,16 +251,18 @@ yönlenir (`toplu_ekle`), yani yedekten geri yükleme de çalışır.
 bazı iç tablolarına yazma yetkisi yoktur. Önceki tarif (`sema.sql` + `veri.sql`) denemede hata verdi; bu yüzden değişti.
 
 **Deneme:** `tool/geri_yukleme_denemesi.sh` yerel Supabase'de uydurma veriyle baştan sona dener (yerel veriyi siler); CI'da `main`'de
-de çalışır. Son sonuç: `docs/test-raporlari/k8-2026-12-22.md`.
+de çalışır. Son sonuç: `docs/test-raporlari/backend-k8-2026-12-23.md`.
 
 ### Telefon kaybolursa (iki adımlı doğrulama)
 
 1. **Anahtarı parola yöneticinize kaydettiyseniz** (kurulum ekranındaki "Anahtar"): yeni telefonda doğrulama uygulamasına
    elle ekleyin, normal girin.
 2. **Kaydetmediyseniz:** bilgisayardan supabase.com'a girin → proje → **SQL Editor → New query**, e-postayı kendinizinkiyle değiştirip
-   **Run**: `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'E-POSTANIZ');`
+   **Run** (ikinci satır kayıp telefondaki açık oturumu kapatır):
+   `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'E-POSTANIZ');`
+   `delete from auth.sessions where user_id = (select id from auth.users where email = 'E-POSTANIZ');`
    Sonra uygulamadan çıkıp yeniden girin; kurulum ekranı gelir.
-3. Telefon çalındıysa ayrıca uygulama parolanızı değiştirin (Authentication → Users).
+3. İki durumda da uygulama parolanızı değiştirin (Authentication → Users). 1. yolu kullandıysanız 2. adımdaki `auth.sessions` satırını da çalıştırın.
 
 Bu yol Supabase hesabınıza bağlıdır; Supabase hesabının kendi iki adımlı doğrulamasının kurtarma kodlarını da kâğıtta saklayın.
 
@@ -268,12 +273,12 @@ Bu yol Supabase hesabınıza bağlıdır; Supabase hesabının kendi iki adıml�
 1. supabase.com → ücretsiz hesap → **New project**: ad `renk-recetesi`, bölge **Central EU
    (Frankfurt)**, güçlü veritabanı parolası (parola yöneticisine kaydedin).
 2. **Authentication → Sign In / Providers:** "Allow new users to sign up" **kapalı**, Email
-   açık.
+   açık; Email içinde "Minimum password length" **12**.
 3. **Connect** düğmesi → "Session pooler" bağlantı dizesini kopyalayın, `[YOUR-PASSWORD]`
    yerine 1. adımdaki parolayı yazın.
 4. GitHub → depo → **Settings → Environments → New environment** `supabase`; "Deployment
    branches" → yalnız `main`. Bu ortama gizli: `SUPABASE_DB_URL` (3. adım), `YEDEK_PAROLASI`
-   (kendi belirlediğiniz uzun bir parola; yedeği açmak için gerekir, kaybetmeyin).
+   (en az 20 karakter; yedeği açmak için gerekir, kaybetmeyin).
 5. **Project Settings → API Keys:** proje adresi (Project URL) ve "publishable" (ya da
    "anon") anahtar. GitHub → **Settings → Secrets and variables → Actions → New repository
    secret**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
@@ -314,6 +319,8 @@ Bu yol Supabase hesabınıza bağlıdır; Supabase hesabının kendi iki adıml�
 ## 10. Riskler
 
 - **Yedek / duraklama:** bölüm 8 ile azaltıldı; ikinci kopya elle alınana kadar yedekler yalnız GitHub'da.
+- **İmzalı fotoğraf adresi (G-904):** üye, görebildiği fotoğraf için uzun süreli adres üretebilir ve bu adres hesabı
+  silindikten sonra da açılır. Ayrılan bir çalışanda şüphe varsa Supabase'den Storage imza (JWT) anahtarı yenilenir.
 - **Tek yönetici:** Furkan hesabına erişemezse kimse düzenleyemez; Supabase hesabı sahibi
   olduğu için panelden kendi parolasını sıfırlayabilir.
 - **Büyük içe aktarma:** `authenticated` rolünün sorgu zaman aşımı Supabase'de 8 sn. 20 000

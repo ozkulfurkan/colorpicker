@@ -37,6 +37,8 @@ begin
   elsif v_sub is not null then
     perform set_config('request.jwt.claims',
       json_build_object('sub', v_sub, 'role', 'authenticated',
+        -- Oturum kimliği aşağıda her kullanıcı için açılan satırdır.
+        'session_id', replace(v_sub, '00000000-0000-4000', '90000000-0000-4000'),
         'aal', case p_kim when 'yonetici' then 'aal2' else 'aal1' end)::text, true);
     perform set_config('role', 'authenticated', true);
   else
@@ -69,6 +71,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'yonetici@ornek.test'),
   ('00000000-0000-4000-8000-00000000000b', 'izleyici@ornek.test'),
   ('00000000-0000-4000-8000-00000000000c', 'profilsiz@ornek.test');
+insert into auth.sessions (id, user_id)
+  select replace(id::text, '00000000-0000-4000', '90000000-0000-4000')::uuid, id
+  from auth.users where email like '%@ornek.test';
 update public.profil set rol = 'yonetici'
   where kullanici_id = '00000000-0000-4000-8000-00000000000a';
 delete from public.profil

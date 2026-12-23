@@ -92,10 +92,10 @@ const int _fotografBaytEnCok = 5242880;
 ///   kod varsa o kayıt kullanılır, yenisi eklenmez); diğerleri ve bütün
 ///   reçeteler, kalemler, fotoğraflar **kendi kimlikleri ve zamanlarıyla**
 ///   eklenir,
-/// - kayıtlar `toplu_ekle` ile en çok [parcaSatirEnCok] satırlık parçalarla
-///   (bir reçete ve kalemleri hep aynı parçada; reçete arşivi kendi
-///   parçasında), sonra fotoğraflar önce dosya yüklenip [fotografParcaEnCok]
-///   fotoğraflık parçalarla, en son baz/pigment arşiv bayrakları gönderilir,
+/// - kayıtlar `tasima_ekle` ile en çok [parcaSatirEnCok] satırlık parçalarla
+///   (bir reçete ve kalemleri hep aynı parçada), sonra fotoğraflar önce dosya yüklenip [fotografParcaEnCok]
+///   fotoğraflık parçalarla gönderilir; arşiv bayrağı kaydın kendi
+///   parçasındadır (yarıda kesilince arşivli kayıt etkin kalmaz),
 /// - kimlik korunduğu için yarıda kesilirse yeniden çalıştırılabilir:
 ///   bulutta olanlar atlanır, kalanlar eklenir,
 /// - kodu bulutta başka bir reçetede olan reçete taşınmaz, sonuçta listelenir,
@@ -135,8 +135,7 @@ final class Tasiyici {
     try {
       final toplam = plan.kayitParcalari.length +
           plan.fotograflar.length +
-          (plan.fotograflar.length / fotografParcaEnCok).ceil() +
-          (plan.arsivBaz.isEmpty && plan.arsivPigment.isEmpty ? 0 : 1);
+          (plan.fotograflar.length / fotografParcaEnCok).ceil();
       var tamam = 0;
       void bildir(TasimaAsamasi asama) =>
           ilerleme?.call(TasimaIlerlemesi(asama, tamam, toplam));
@@ -188,14 +187,6 @@ final class Tasiyici {
         tamam++;
         bildir(TasimaAsamasi.fotograflar);
       }
-
-      if (plan.arsivBaz.isNotEmpty || plan.arsivPigment.isNotEmpty) {
-        await _hedef.topluEkle({
-          'arsiv': {'baz': plan.arsivBaz, 'pigment': plan.arsivPigment},
-        });
-        tamam++;
-        bildir(TasimaAsamasi.fotograflar);
-      }
     } finally {
       await _hedef.bitti();
     }
@@ -231,29 +222,24 @@ final class Tasiyici {
       Map<String, String> bulutKod,
       Map<String, String> hedef,
       List<BulutSatiri> yeniler,
-      List<String> arsiv,
     ) {
       for (final s in satirlar) {
         final id = s['id'] as String;
-        final arsivli = s['arsivlendi'] == true;
         if (bulutKimlik.contains(id)) {
           hedef[id] = id;
-          if (arsivli) arsiv.add(id);
         } else if (bulutKod[s['kod']] case final bulutId?) {
           // Bulutta aynı kodlu kayıt: ona bağlanır, durumuna dokunulmaz.
           hedef[id] = bulutId;
         } else {
           hedef[id] = id;
-          yeniler.add({...s}..remove('arsivlendi'));
-          if (arsivli) arsiv.add(id);
+          yeniler.add(s);
         }
       }
     }
 
-    esle(v.bazlar, bulutBaz, b.bazKodlari, bazHedef, yeniBazlar,
-        plan.arsivBaz);
+    esle(v.bazlar, bulutBaz, b.bazKodlari, bazHedef, yeniBazlar);
     esle(v.pigmentler, bulutPigment, b.pigmentKodlari, pigmentHedef,
-        yeniPigmentler, plan.arsivPigment);
+        yeniPigmentler);
     eksikBaz = yeniBazlar.length;
     eksikPigment = yeniPigmentler.length;
 
@@ -268,10 +254,12 @@ final class Tasiyici {
     }
 
     for (final s in yeniBazlar) {
-      yer(1).bazlar.add(s);
+      final parca = yer(1);
+      _kayitEkle(s, parca.bazlar, parca.arsivBaz);
     }
     for (final s in yeniPigmentler) {
-      yer(1).pigmentler.add(s);
+      final parca = yer(1);
+      _kayitEkle(s, parca.pigmentler, parca.arsivPigment);
     }
 
     final kalemler = <String, List<BulutSatiri>>{};
@@ -336,6 +324,16 @@ final class Tasiyici {
     return plan;
   }
 
+  /// Satırı ve arşivliyse bayrağını aynı parçaya ekler.
+  static void _kayitEkle(
+    BulutSatiri satir,
+    List<BulutSatiri> satirlar,
+    List<String> arsiv,
+  ) {
+    satirlar.add({...satir}..remove('arsivlendi'));
+    if (satir['arsivlendi'] == true) arsiv.add(satir['id'] as String);
+  }
+
   static String _hedefKimlik(Map<String, String> hedef, Object? yerelId) {
     final id = hedef[yerelId];
     if (id == null) throw StateError('Kimlik eşlenemedi: $yerelId');
@@ -355,8 +353,6 @@ final class _Plan {
   final List<String> kodCakisanReceteler = [];
   final List<_Parca> kayitParcalari = [];
   final List<BulutSatiri> fotograflar = [];
-  final List<String> arsivBaz = [];
-  final List<String> arsivPigment = [];
 
   TasimaDurumu get durum => TasimaDurumu(
         yerel: yerel,
@@ -366,13 +362,15 @@ final class _Plan {
       );
 }
 
-/// Bir `toplu_ekle` çağrısının kayıtları.
+/// Bir `tasima_ekle` çağrısının kayıtları.
 final class _Parca {
   int satir = 0;
   final List<BulutSatiri> bazlar = [];
   final List<BulutSatiri> pigmentler = [];
   final List<BulutSatiri> receteler = [];
   final List<BulutSatiri> kalemler = [];
+  final List<String> arsivBaz = [];
+  final List<String> arsivPigment = [];
   final List<String> arsivRecete = [];
 
   Map<String, Object?> json() => {
@@ -380,6 +378,10 @@ final class _Parca {
         'pigmentler': pigmentler,
         'receteler': receteler,
         'kalemler': kalemler,
-        'arsiv': {'recete': arsivRecete},
+        'arsiv': {
+          'baz': arsivBaz,
+          'pigment': arsivPigment,
+          'recete': arsivRecete,
+        },
       };
 }

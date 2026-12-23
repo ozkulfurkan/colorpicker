@@ -110,6 +110,7 @@ class ReceteFormuEkrani extends ConsumerWidget {
         ustYol: ustYol,
         baslik: baslik,
         govde: HataDurumu(
+          hata: bazlar.error ?? pigmentler.error ?? recete?.error,
           yeniliyor: bazlar.isLoading ||
               pigmentler.isLoading ||
               (recete?.isLoading ?? false),

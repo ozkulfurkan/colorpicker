@@ -80,6 +80,7 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
     final Widget govde;
     if (etkin.hasError || arsiv.hasError) {
       govde = HataDurumu(
+        hata: etkin.error ?? arsiv.error,
         tekrarDene: _yenidenDene,
         yeniliyor: etkin.isLoading || arsiv.isLoading,
       );

@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 
 /// Veri yüklenemediğinde gösterilen ortak bileşen (docs/TASARIM.md 4.5).
@@ -18,10 +20,15 @@ import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 class HataDurumu extends StatefulWidget {
   const HataDurumu({
     super.key,
+    this.hata,
     this.aciklama = Metinler.hataAciklama,
     this.tekrarDene,
     this.yeniliyor = false,
   });
+
+  /// Yakalanan hata; internet yoksa ikon ve metin buna göre değişir
+  /// (TASARIM 15.4).
+  final Object? hata;
 
   /// Kullanıcının anlayacağı tek cümle; teknik ayrıntı içermez.
   final String aciklama;
@@ -49,6 +56,12 @@ class _HataDurumuState extends State<HataDurumu> {
   bool _odagiGeriVer = false;
 
   bool get _bekliyor => _zamanlayici != null || widget.yeniliyor;
+
+  static bool _internetYok(Object? hata) => switch (hata) {
+        BaglantiYokHatasi() => true,
+        ProviderException(:final exception) => _internetYok(exception),
+        _ => false,
+      };
 
   void _dene() {
     final yeniden = widget.tekrarDene;
@@ -82,11 +95,12 @@ class _HataDurumuState extends State<HataDurumu> {
     final renkler = Theme.of(context).colorScheme;
     final bekliyor = _bekliyor;
     _odagiDondur();
+    final internetYok = _internetYok(widget.hata);
     return BosDurum(
-      ikon: Icons.error_outline,
+      ikon: internetYok ? Icons.wifi_off : Icons.error_outline,
       ikonRengi: renkler.error,
-      baslik: Metinler.hataBaslik,
-      aciklama: widget.aciklama,
+      baslik: internetYok ? Metinler.internetYokBaslik : Metinler.hataBaslik,
+      aciklama: internetYok ? Metinler.internetYokAciklama : widget.aciklama,
       buton: widget.tekrarDene == null
           ? null
           : OutlinedButton(

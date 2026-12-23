@@ -1216,6 +1216,9 @@ abstract final class Metinler {
   static const String ikinciAdimAnahtarSakla =
       'Anahtarı parola yöneticinize de kaydedin: telefonunuz kaybolursa '
       'başka telefona bununla kurarsınız.';
+  static const String ikinciAdimYenilendi =
+      'Bu anahtar yeni. Uygulamaya daha önce eklediğiniz "Renk Reçetesi" '
+      'kaydı varsa silin, bunu ekleyin.';
   static const String ikinciAdimKurAdim2 = '2. Uygulamadaki kodu yazın';
   static const String ikinciAdimKodEksik = '6 haneyi de yazın.';
   static const String ikinciAdimYanlisKod =
@@ -1232,6 +1235,7 @@ abstract final class Metinler {
   static const String gecmisSistem = 'Sistem';
   static const String gecmisEklendi = 'Reçete eklendi';
   static const String gecmisBos = 'boş';
+  static const String gecmisNotlar = 'Notlar değişti';
   static const String gecmisAnaFotograf = 'Ana fotoğraf değişti';
   static const String gecmisArsivlendi = 'Arşivlendi';
   static const String gecmisArsivdenCikti = 'Arşivden çıkarıldı';
@@ -1240,7 +1244,7 @@ abstract final class Metinler {
   static String gecmisKalemCikarildi(String kod, String miktar) =>
       '$kod çıkarıldı (önceki: $miktar)';
   static String gecmisDegisti(String ad, String eski, String yeni) =>
-      '$ad: $eski → $yeni';
+      '$ad: $yeni (önceki: $eski)';
 
   // K8 hesap (TASARIM 15.2)
   static const String hesap = 'Hesap';

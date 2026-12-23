@@ -35,6 +35,7 @@ class OturumKapisi extends ConsumerWidget {
     if (rol.hasError && !rol.isLoading) {
       return Scaffold(
         body: HataDurumu(
+          hata: rol.error,
           aciklama: Metinler.sunucuyaUlasilamadi,
           tekrarDene: () => ref.invalidate(rolProvider),
         ),
@@ -69,6 +70,7 @@ class _IkinciAdimKapisi extends ConsumerWidget {
     if (durum.hasError && !durum.isLoading) {
       return Scaffold(
         body: HataDurumu(
+          hata: durum.error,
           aciklama: Metinler.sunucuyaUlasilamadi,
           tekrarDene: () => ref.invalidate(ikinciAdimProvider),
         ),

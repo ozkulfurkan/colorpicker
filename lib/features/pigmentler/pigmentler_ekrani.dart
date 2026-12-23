@@ -118,6 +118,7 @@ class _PigmentlerEkraniState extends ConsumerState<PigmentlerEkrani> {
     final Widget govde;
     if (durum.hasError) {
       govde = HataDurumu(
+        hata: durum.error,
         tekrarDene: _yenidenDene,
         yeniliyor: durum.isLoading,
       );

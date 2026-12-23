@@ -88,8 +88,7 @@ void main() {
     final ikinci = await tasiyici.tasi();
     expect(ikinci.tasinacakVar, isFalse);
     expect(hedef.yuklemeSayisi, yukleme);
-    // Yalnız arşiv bayrakları yeniden gönderilir (etkisiz).
-    expect(hedef.cagriSayisi, cagri + 1);
+    expect(hedef.cagriSayisi, cagri);
 
     // Yerel veri silinmedi.
     expect(await db.select(db.receteTablosu).get(), hasLength(3));
@@ -139,5 +138,19 @@ void main() {
       hedef.kalemler.values.where((k) => k['recete_id'] == o.recete3).single,
       containsPair('pigment_id', '11111111-1111-4111-8111-111111111111'),
     );
+  });
+
+  // B-802: arşiv bayrakları ayrı bir son adımda gitseydi, o adım kesilince
+  // arşivli kayıt bulutta etkin kalır ve kart yeniden çıkmazdı.
+  test('taşıma nerede kesilirse kesilsin arşivli kayıt etkin görünmez',
+      () async {
+    final o = await yerelOrnekKur(db);
+    // Varsayılan parçalarla: 1 kayıtlar, 2 fotoğraflar.
+    final hedef = _bulut(hataCagrisi: 2);
+    final tasiyici = Tasiyici(DriftTasimaKaynagi(db), hedef);
+    await expectLater(tasiyici.tasi(), throwsA(isA<BaglantiYokHatasi>()));
+    expect(hedef.pigmentler[o.pigment2]!['arsivlendi'], isTrue);
+    expect(hedef.bazlar[o.ozelBazId]!['arsivlendi'], isTrue);
+    expect((await tasiyici.durum()).tasinacakVar, isTrue);
   });
 }

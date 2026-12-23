@@ -12,6 +12,7 @@ Değerler yalnız ortamdan okunur; hata mesajlarına adres ayrıntısı, anahtar
 da dosya yolu yazılmaz. Çıkış kodu: 0 tamam, 3 bazı dosyalar eksik, 1 hata.
 """
 
+import http.client
 import json
 import os
 import re
@@ -25,6 +26,8 @@ from pathlib import Path
 KOVA = "fotograflar"
 SAYFA = 1000
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+# URLError ve TimeoutError de OSError'dur; HTTPException yarım kalan yanıttır.
+AG_HATASI = (OSError, http.client.HTTPException)
 YOL = re.compile(rf"{UUID}/{UUID}\.jpg")
 
 
@@ -47,7 +50,7 @@ def istek(yontem, adres, basliklar, govde=None):
         except urllib.error.HTTPError as hata:
             if deneme == 2 or (hata.code != 429 and hata.code < 500):
                 raise
-        except (urllib.error.URLError, TimeoutError):
+        except AG_HATASI:
             if deneme == 2:
                 raise
         time.sleep(2**deneme)
@@ -99,7 +102,7 @@ def indir(klasor):
                 f"{url}/storage/v1/object/authenticated/{KOVA}/{yol}",
                 basliklar,
             )
-        except (urllib.error.URLError, TimeoutError):
+        except AG_HATASI:
             return False
         hedef = klasor / yol
         hedef.parent.mkdir(parents=True, exist_ok=True)
@@ -135,7 +138,7 @@ def yukle(klasor):
                 dosya.read_bytes(),
             )
             return True
-        except (urllib.error.URLError, TimeoutError):
+        except AG_HATASI:
             return False
 
     with ThreadPoolExecutor(8) as havuz:

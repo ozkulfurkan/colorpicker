@@ -4,6 +4,9 @@
 #   DB_URL=… YEDEK_PAROLASI=… SUPABASE_URL=… SUPABASE_SERVIS_ANAHTARI=… \
 #     tool/geri_yukle.sh <yedek.tar.gpg>
 #
+# Bazı fotoğraflar yüklenemezse aynı komut başına YALNIZ_FOTOGRAF=1 eklenerek
+# yeniden çalıştırılır: kayıtlara dokunmaz, fotoğrafları yeniden yükler.
+#
 # Şema dökümden değil depodaki göçlerden kurulur: `supabase db dump`,
 # auth.users tetikleyicisini ve Storage politikalarını içermez; dökümden kurulan
 # projede yeni hesap rol almaz, fotoğraflar okunamaz. Hedefte reçete ya da
@@ -13,7 +16,7 @@ set -euo pipefail
 umask 077
 
 YEDEK="$(realpath "${1:?yedek dosyası verilmedi}")"
-: "${DB_URL:?}" "${YEDEK_PAROLASI:?}"
+: "${DB_URL:?}" "${YEDEK_PAROLASI:?}" "${SUPABASE_URL:?}" "${SUPABASE_SERVIS_ANAHTARI:?}"
 ARAC="$(cd "$(dirname "$0")" && pwd)"
 D="$(mktemp -d)"
 trap 'rm -rf "$D"' EXIT
@@ -22,9 +25,12 @@ printf '%s' "$YEDEK_PAROLASI" | gpg --batch --quiet --no-symkey-cache \
   --pinentry-mode loopback --passphrase-fd 0 -d "$YEDEK" > "$D/yedek.tar"
 mkdir "$D/dokum" && tar -C "$D/dokum" -xf "$D/yedek.tar"
 
+sql() { psql "$DB_URL" -XAtq -v ON_ERROR_STOP=1 "$@"; }
+
+# --- Kayıtlar (YALNIZ_FOTOGRAF=1 ise atlanır) ---
+if [ -z "${YALNIZ_FOTOGRAF:-}" ]; then
 (cd "$ARAC/.." && supabase db push --db-url "$DB_URL" --yes)
 
-sql() { psql "$DB_URL" -XAtq -v ON_ERROR_STOP=1 "$@"; }
 dolu="$(sql -c 'select (select count(*) from public.recete) + (select count(*) from public.pigment)')"
 if [ "$dolu" != 0 ]; then
   echo "Hedef proje boş değil ($dolu kayıt); geri yükleme yapılmadı." >&2
@@ -53,9 +59,11 @@ sql --single-transaction \
         delete from storage.buckets where id = 'fotograflar';
       end \$\$" \
   -f "$D/yuklenecek.sql" > /dev/null
+fi
 
+foto=0
 if [ -d "$D/dokum/fotograflar" ]; then
-  python3 "$ARAC/yedek_fotograf.py" yukle "$D/dokum/fotograflar"
+  python3 "$ARAC/yedek_fotograf.py" yukle "$D/dokum/fotograflar" || foto=$?
 else
   echo "Bu yedekte fotoğraf dosyası yok."
 fi
@@ -63,6 +71,10 @@ fi
 sql -f "$ARAC/yedek_sayim.sql" > "$D/yeni.txt"
 echo "Kayıt sayıları (yedek → geri yüklenen):"
 paste -d' ' "$D/dokum/ozet.txt" "$D/yeni.txt"
+if [ "$foto" != 0 ]; then
+  echo "Kayıtlar yüklendi ama bazı fotoğraflar yüklenemedi. Aynı komutu başına YALNIZ_FOTOGRAF=1 ekleyip yeniden çalıştırın." >&2
+  exit 3
+fi
 # Yedekten sonra eklenen boş tablolar fark sayılmaz.
 if ! grep -vxFf "$D/yeni.txt" "$D/dokum/ozet.txt"; then
   echo "Geri yükleme tamam: bütün sayılar aynı."
