@@ -133,6 +133,8 @@ Future<void> _darEkranDenetimi(
   await tester.pumpAndSettle();
   await git(tester, Yollar.renkBul);
   expect(tester.takeException(), isNull);
+  await tester.scrollUntilVisible(find.text(Metinler.labGir), 100,
+      scrollable: find.byType(Scrollable).last);
   await metneDokun(tester, Metinler.labGir);
   expect(tester.takeException(), isNull);
   await _labGir(tester, '42,1', '3,2', '-28');
@@ -208,31 +210,34 @@ void main() {
       await _renkBulAc(tester, d);
       expect(find.text(Metinler.fotografliReceteYokBaslik), findsOneWidget);
       expect(find.text(Metinler.fotografliReceteYokAciklama), findsOneWidget);
-      // Sonuç çıkmayacak arama başlatılmasın: kart yok.
-      expect(find.byType(SecenekKarti), findsNothing);
+      // Sonuç çıkmayacak arama başlatılmasın: arama kartları yok.
+      expect(find.text(Metinler.fotograftan), findsNothing);
+      expect(find.text(Metinler.labGir), findsNothing);
+      expect(find.text(Metinler.renkFormuleEt), findsOneWidget);
 
       // Arşivlenmiş reçetenin fotoğrafı da sayılmaz.
       await d.fotograf(id);
       await d.receteler.arsivle(id);
       await tester.pumpAndSettle();
-      expect(find.byType(SecenekKarti), findsNothing);
+      expect(find.text(Metinler.fotograftan), findsNothing);
 
       await metneDokun(tester, Metinler.recetelereGit);
       expect(find.byType(RecetelerEkrani), findsOneWidget);
     });
 
-    testWidgets('iki seçenek kartı ve karşılaştırma sayısı; son arama yok',
+    testWidgets('seçenek kartları ve karşılaştırma sayısı; son arama yok',
         (tester) async {
       final anlam = tester.ensureSemantics();
       final d = await _arsiv();
       await _renkBulAc(tester, d);
       expect(find.text(Metinler.renkBulSoru), findsOneWidget);
-      expect(find.byType(SecenekKarti), findsNWidgets(2));
+      expect(find.byType(SecenekKarti), findsNWidgets(3));
       expect(find.text(Metinler.renkBulKarsilastirmaSayisi(3)), findsOneWidget);
       expect(find.text(Metinler.sonArama), findsNothing);
       expect(find.byType(FilledButton), findsNothing);
       expect(
-        tester.getSemantics(find.byType(SecenekKarti).first),
+        tester.getSemantics(
+            find.widgetWithText(SecenekKarti, Metinler.fotograftan)),
         isSemantics(
           label: '${Metinler.fotograftan}. ${Metinler.fotograftanAciklama}',
           isButton: true,

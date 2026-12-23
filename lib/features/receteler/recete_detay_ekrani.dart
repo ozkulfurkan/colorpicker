@@ -20,11 +20,14 @@ import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/onay_diyalogu.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/denemeler/deneme_bolumu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograflar_bolumu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
+import 'package:renk_recetesi/features/olcumler/olcum_bolumu.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_deposu.dart';
@@ -95,6 +98,7 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
       );
     } else if (durum.hasError) {
       govde = HataDurumu(
+        hata: durum.error,
         yeniliyor: durum.isLoading,
         tekrarDene: () => ref.invalidate(receteIzleProvider(widget.id)),
       );
@@ -112,7 +116,8 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
           right: IcerikAlani.kenarBoslugu(ekranGenisligi) + Bosluk.b2,
         ),
         actions: [
-          if (detay != null)
+          // İzleyicide değiştiren düğmeler gizli (TASARIM 15.3).
+          if (detay != null && ref.watch(yoneticiMiProvider))
             _DuzenleButonu(yol: widget.konum.duzenle(widget.id)),
         ],
       ),
@@ -135,6 +140,10 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
     final fotoHatasi = !fotoYukleniyor && fotoDurumu.hasError;
     final fotograflar = fotoYukleniyor || fotoHatasi ? null : fotoDurumu.value;
     final anaFoto = fotograflar?.where((f) => f.ana).firstOrNull;
+    final yonetici = ref.watch(yoneticiMiProvider);
+    // İzleyicide fotoğrafı olmayan reçetede şerit hiç gösterilmez (15.3).
+    final fotoBolumu =
+        yonetici || fotograflar == null || fotograflar.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -169,24 +178,47 @@ class _ReceteDetayEkraniState extends ConsumerState<ReceteDetayEkrani> {
             ),
           ),
           const SizedBox(height: Bosluk.b4),
+          if (detay.hedef != null) ...[
+            DenemeBolumu(detay: detay, konum: widget.konum),
+            const SizedBox(height: Bosluk.b6),
+          ],
           _YapilabilirlikKarti(detay: detay),
+          if (yonetici && !recete.arsivlendi) ...[
+            const SizedBox(height: Bosluk.b3),
+            _HizliGiris(receteId: recete.id),
+          ],
           const SizedBox(height: Bosluk.b6),
           _baslik(Metinler.pigmentlerBaslik),
           const SizedBox(height: Bosluk.b2),
           ..._pigmentler(detay),
           const SizedBox(height: Bosluk.b6),
-          FotograflarBolumu(
-            receteId: recete.id,
-            fotograflar: fotograflar,
-            yuklenemedi: fotoHatasi,
-            konum: widget.konum,
-          ),
-          const SizedBox(height: Bosluk.b6),
+          if (fotoBolumu) ...[
+            FotograflarBolumu(
+              receteId: recete.id,
+              fotograflar: fotograflar,
+              yuklenemedi: fotoHatasi,
+              konum: widget.konum,
+            ),
+            const SizedBox(height: Bosluk.b6),
+          ],
+          if (yonetici || detay.gecerliOlcum != null) ...[
+            OlcumBolumu(
+              receteId: recete.id,
+              gecerli: detay.gecerliOlcum,
+              konum: widget.konum,
+              yonetici: yonetici,
+            ),
+            const SizedBox(height: Bosluk.b6),
+          ],
           ..._bilgiler(recete),
-          const SizedBox(height: Bosluk.b6),
-          const Divider(),
-          const SizedBox(height: Bosluk.b6),
-          ..._arsivBolumu(detay),
+          const SizedBox(height: Bosluk.b4),
+          _GecmisSatiri(yol: widget.konum.gecmis(recete.id)),
+          if (yonetici) ...[
+            const SizedBox(height: Bosluk.b6),
+            const Divider(),
+            const SizedBox(height: Bosluk.b6),
+            ..._arsivBolumu(detay),
+          ],
         ],
       ),
     );
@@ -548,6 +580,73 @@ class _DuzenleButonu extends StatelessWidget {
       ),
       icon: const Icon(Icons.edit_outlined),
       label: const Text(Metinler.duzenleButonu),
+    );
+  }
+}
+
+/// Hızlı giriş (TASARIM 17.5): sıradaki reçeteye bu sayfadan geçilir.
+class _HizliGiris extends StatelessWidget {
+  const _HizliGiris({required this.receteId});
+
+  final String receteId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: Bosluk.b2,
+      children: [
+        TextButton.icon(
+          onPressed: () => TekGezinme.push<Object?>(
+            context,
+            Yollar.receteYeniAyniBazla(receteId),
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text(Metinler.ayniBazlaYeni),
+        ),
+        TextButton.icon(
+          onPressed: () => TekGezinme.push<Object?>(
+            context,
+            Yollar.receteYeniKopya(receteId),
+          ),
+          icon: const Icon(Icons.copy_outlined),
+          label: const Text(Metinler.buReceteden),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Geçmiş" satırı (TASARIM 16.3): değişiklik geçmişini açar.
+class _GecmisSatiri extends StatelessWidget {
+  const _GecmisSatiri({required this.yol});
+
+  final String yol;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final renkler = tema.colorScheme;
+    return ListTile(
+      minTileHeight: 56,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        Icons.history,
+        size: Olculer.ikon,
+        color: renkler.onSurfaceVariant,
+      ),
+      title: Text(Metinler.gecmis, style: tema.textTheme.bodyLarge),
+      subtitle: Text(
+        Metinler.gecmisAltYazi,
+        style: tema.textTheme.bodySmall?.copyWith(
+          color: renkler.onSurfaceVariant,
+        ),
+      ),
+      trailing: Icon(
+        Icons.chevron_right,
+        size: Olculer.ikon,
+        color: renkler.onSurfaceVariant,
+      ),
+      onTap: () => TekGezinme.push<Object?>(context, yol),
     );
   }
 }

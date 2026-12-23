@@ -31,6 +31,9 @@ enum PigmentTipi {
 /// Baz malzeme türü (B8).
 enum BazMalzemeTipi {
   tpr,
+
+  /// Hafif (köpüklü) TPR; K9'da eklendi, yalnız Supabase'de vardır.
+  tr_light,
   pvc_mikrolayt,
   pvc_airblow,
   tpu,

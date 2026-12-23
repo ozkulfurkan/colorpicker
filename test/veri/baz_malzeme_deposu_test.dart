@@ -6,11 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
-import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment_deposu_provider.dart';
+import '../yardimcilar/drift_depolari.dart';
 
 void main() {
   late Veritabani db;
@@ -101,7 +101,7 @@ void main() {
 
   test('Sağlayıcılar bellek içi veritabanıyla çalışır', () async {
     final kapsayici = ProviderContainer(
-      overrides: [veritabaniProvider.overrideWithValue(db)],
+      overrides: driftDepoOverrides(db),
     );
     addTearDown(kapsayici.dispose);
 

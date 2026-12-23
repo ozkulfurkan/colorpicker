@@ -5,7 +5,9 @@
 --   yönetici   00000000-0000-4000-8000-00000000000a
 --   izleyici   00000000-0000-4000-8000-00000000000b
 --   profilsiz  00000000-0000-4000-8000-00000000000c (profil satırı silinmiş)
--- test_yardim.oturum('yonetici' | 'izleyici' | 'profilsiz' | 'anon' | 'postgres')
+-- test_yardim.oturum('yonetici' | 'yonetici_aal1' | 'izleyici' | 'profilsiz' |
+-- 'anon' | 'postgres'): 'yonetici' ikinci adımı geçmiş (aal2), 'yonetici_aal1'
+-- yalnız parolayla girmiş yöneticidir.
 -- PostgREST'in yaptığı gibi rolü ve JWT iddialarını işlem içinde ayarlar.
 -- test_yardim.hata(sql) çalıştırır, 'SQLSTATE|detail|hint' döndürür
 -- (hata yoksa 'hata yok'); istemcinin eşlediği detail/hint sözleşmesini sınar.
@@ -22,6 +24,7 @@ declare
 begin
   v_sub := case p_kim
     when 'yonetici' then '00000000-0000-4000-8000-00000000000a'
+    when 'yonetici_aal1' then '00000000-0000-4000-8000-00000000000a'
     when 'izleyici' then '00000000-0000-4000-8000-00000000000b'
     when 'profilsiz' then '00000000-0000-4000-8000-00000000000c'
   end;
@@ -33,7 +36,10 @@ begin
     perform set_config('role', 'anon', true);
   elsif v_sub is not null then
     perform set_config('request.jwt.claims',
-      json_build_object('sub', v_sub, 'role', 'authenticated')::text, true);
+      json_build_object('sub', v_sub, 'role', 'authenticated',
+        -- Oturum kimliği aşağıda her kullanıcı için açılan satırdır.
+        'session_id', replace(v_sub, '00000000-0000-4000', '90000000-0000-4000'),
+        'aal', case p_kim when 'yonetici' then 'aal2' else 'aal1' end)::text, true);
     perform set_config('role', 'authenticated', true);
   else
     raise exception 'bilinmeyen oturum: %', p_kim;
@@ -65,6 +71,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'yonetici@ornek.test'),
   ('00000000-0000-4000-8000-00000000000b', 'izleyici@ornek.test'),
   ('00000000-0000-4000-8000-00000000000c', 'profilsiz@ornek.test');
+insert into auth.sessions (id, user_id)
+  select replace(id::text, '00000000-0000-4000', '90000000-0000-4000')::uuid, id
+  from auth.users where email like '%@ornek.test';
 update public.profil set rol = 'yonetici'
   where kullanici_id = '00000000-0000-4000-8000-00000000000a';
 delete from public.profil

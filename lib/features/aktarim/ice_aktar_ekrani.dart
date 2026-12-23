@@ -270,6 +270,7 @@ class _BaslangicGovdesi extends StatelessWidget {
           Metinler.dosyaPigmentler,
           Metinler.dosyaReceteler,
           Metinler.dosyaRecetePigmentleri,
+          Metinler.dosyaOlcumler,
         ]),
         const SizedBox(height: Bosluk.b1),
         Text(
@@ -662,6 +663,7 @@ class _SonucGovdesi extends StatelessWidget {
             baz: sonuc.baz,
             recete: sonuc.recete,
             kalem: sonuc.kalem,
+            olcum: sonuc.olcum,
           ),
           textAlign: TextAlign.center,
           style: ikincil,

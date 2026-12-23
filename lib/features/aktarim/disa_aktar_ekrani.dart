@@ -91,9 +91,11 @@ class _DisaAktarEkraniState extends ConsumerState<DisaAktarEkrani> {
                     _SayiSatiri(Metinler.turBazMalzemeler, value.baz),
                     _SayiSatiri(Metinler.turReceteler, value.recete),
                     _SayiSatiri(Metinler.turRecetePigmentleri, value.kalem),
+                    _SayiSatiri(Metinler.turOlcumler, value.olcum),
                   ],
                 ),
-              AsyncError() => HataDurumu(
+              AsyncError(:final error) => HataDurumu(
+                hata: error,
                   tekrarDene: () => ref.invalidate(yedekSayilariProvider),
                 ),
               _ => const SizedBox(height: 192, child: Yukleniyor()),

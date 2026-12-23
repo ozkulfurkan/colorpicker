@@ -8,7 +8,7 @@ Bu dosya, ekibin ihtiyaç duyduğu kısmın özetidir ve depodaki tek bağlayıc
 Uzun vadede: ölçülen bir hedef renk için stoktaki pigmentlerle gram bazında reçete vermek ve rengi
 ilk denemede ΔE2000 ≤ 2 ile yakalamak; her denemeden öğrenmek.
 
-**Şu anki faz (Faz 0): fotoğraflı reçete arşivi.** Hesaplama motoru, cihaz bağlantısı ve yapay zekâ asistanı bu fazda **yok**.
+**Şu anki faz (Faz 0): fotoğraflı reçete arşivi.** Hesaplama motoru ve cihaz ölçümü Faz 1'de (K9–K11) eklendi; yapay zekâ asistanı **yok**.
 
 ## Faz 0 kapsamı
 
@@ -35,6 +35,11 @@ ilk denemede ΔE2000 ≤ 2 ile yakalamak; her denemeden öğrenmek.
 | `recete_kalem` | id, recete_id, pigment_id, oran_phr |
 | `fotograf` | id, recete_id, dosya, cekim_tarihi, numune_bolgesi (x, y, w, h), duzeltme_bilgisi, foto_l/a/b |
 
+Faz 1 eki (K9): `cihaz_olcum` (recete_id, L\*a\*b\*, reflektans dizisi, ışık, gözlemci, SCI/SCE, tekrar, açıklık, cihaz, kalınlık, yoğunluk, zemin, tarih, geçerli)
+ve `ayar` (varsayılan ölçüm koşulları). `recete.cihaz_*` boş kalır.
+Faz 1 eki (K10): `hedef` (istenen renk: L\*a\*b\*, reflektans, koşul, fotoğraf) ve `recete.hedef_id`, `recete.deneme_no`, `cihaz_olcum.modele_dahil`.
+Hesabın yöntemi ve sınırları: `docs/FORMULASYON.md`.
+
 Kurallar: silme yok, arşivleme var. `foto_*` ile `cihaz_*` alanları asla birbirine kopyalanmaz.
 phr = 100 birim baz malzemeye eklenen pigment miktarı. Gram = phr × parti_gram / 100.
 
@@ -50,5 +55,5 @@ phr = 100 birim baz malzemeye eklenen pigment miktarı. Gram = phr × parti_gram
 
 ## Teknik
 
-Flutter (iOS + Web), Riverpod, go_router, Drift (yerel SQLite / web wasm). Repository arayüzü ile
+Flutter (iOS, Android, Web), Riverpod, go_router, Drift (yerel SQLite / web wasm). Repository arayüzü ile
 ileride Supabase senkronizasyonu eklenebilir. ΔE2000 ve sRGB → L\*a\*b\* (D65) dönüşümü `lib/core/renk/` altında, birim testli.

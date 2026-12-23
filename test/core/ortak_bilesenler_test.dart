@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/theme/uygulama_temasi.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
@@ -79,6 +80,17 @@ void main() {
       expect(find.text(Metinler.hataAciklama), findsOneWidget);
       expect(find.text(Metinler.tekrarDene), findsNothing,
           reason: 'Geri çağrı verilmezse buton yok');
+    });
+
+    testWidgets('internet yoksa kendi ikonu ve metni (15.4)', (tester) async {
+      await _goster(
+        tester,
+        HataDurumu(hata: BaglantiYokHatasi(), aciklama: 'başka'),
+      );
+      expect(find.byIcon(Icons.wifi_off), findsOneWidget);
+      expect(find.text(Metinler.internetYokBaslik), findsOneWidget);
+      expect(find.text(Metinler.internetYokAciklama), findsOneWidget);
+      expect(find.text('başka'), findsNothing);
     });
 
     testWidgets('"Tekrar dene" butonuna dokununca geri çağrı çalışır',

@@ -1,5 +1,9 @@
 import 'package:renk_recetesi/core/foto/numune_bolgesi.dart';
+import 'package:renk_recetesi/core/renk/renk.dart' show Isik;
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
+import 'package:renk_recetesi/features/olcumler/veri/eksikler.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 
 /// Uygulamadaki bütün arayüz metinleri (Türkçe, "siz" dili).
 ///
@@ -600,7 +604,6 @@ abstract final class Metinler {
       "Galeriden seçmek için Ayarlar'dan Renk Reçetesi'ne fotoğraflara erişim "
       'izni verin.';
   static const String ayarlariAc = 'Ayarları aç';
-  static const String fotografGosterilemiyor = 'Fotoğraf gösterilemiyor.';
   static const String fotografBulunamadiBaslik = 'Fotoğraf bulunamadı';
   static const String fotografBulunamadiAciklama =
       'Bu adreste bir fotoğraf yok.';
@@ -862,6 +865,8 @@ abstract final class Metinler {
   static const String dosyaReceteler = 'receteler.csv — Reçeteler';
   static const String dosyaRecetePigmentleri =
       'recete_pigmentleri.csv — Reçetelerdeki pigmentler ve oranları (phr)';
+  static const String dosyaOlcumler =
+      'olcumler.csv — Spektrofotometre ölçümleri';
   static const String dosyaSecimAciklama =
       'Birini, ikisini ya da üçünü birlikte seçebilirsiniz. '
       'Yedek ZIP dosyası da seçilebilir.';
@@ -872,7 +877,8 @@ abstract final class Metinler {
   static const String iceAktarKuralKod =
       'Aynı kodlu kayıt uygulamada varsa değiştirilmez, atlanır.';
   static const String iceAktarKuralFoto =
-      'Fotoğraflar dosyayla gelmez; reçete detayından eklenir.';
+      'Fotoğraflar bu dosyalarla gelmez; Ayarlar > Toplu fotoğraf ekle ile '
+      'yükleyin.';
   static const String iceAktarKuralBaz =
       'Baz malzemeler uygulamada olmalı (Ayarlar > Baz malzemeler).';
   static const String dosyaSec = 'Dosya seç';
@@ -890,6 +896,7 @@ abstract final class Metinler {
   static const String turBazMalzemeler = 'Baz malzemeler';
   static const String turReceteler = 'Reçeteler';
   static const String turRecetePigmentleri = 'Reçete pigmentleri';
+  static const String turOlcumler = 'Cihaz ölçümleri';
   static const String ozet = 'Özet';
   static String eklenecek(int n) => '$n eklenecek';
   static String zatenVar(int n) => '$n zaten var';
@@ -898,7 +905,8 @@ abstract final class Metinler {
   static const String satirYok = 'Satır yok';
   static const String eklenecekKayitYok = 'Eklenecek yeni kayıt yok.';
   static String cihazSutunlariOkunmadi(String adlar) =>
-      "$adlar sütunları okunmadı. Cihaz ölçümleri Faz 0'da yok.";
+      '$adlar sütunları okunmadı. Cihaz ölçümlerini olcumler.csv dosyasıyla '
+      'ekleyin.';
   static String fotoSutunlariOkunmadi(String adlar) =>
       '$adlar sütunları okunmadı. Foto L*a*b* yalnız fotoğraftan hesaplanır.';
   static String taninmayanSutunlar(String adlar) =>
@@ -942,12 +950,14 @@ abstract final class Metinler {
     int baz = 0,
     int recete = 0,
     int kalem = 0,
+    int olcum = 0,
   }) {
     final parcalar = [
       if (pigment > 0) '$pigment pigment',
       if (baz > 0) '$baz baz malzeme',
       if (recete > 0) '$recete reçete',
       if (kalem > 0) '$kalem reçete pigmenti',
+      if (olcum > 0) '$olcum cihaz ölçümü',
     ];
     if (parcalar.isEmpty) return 'Hiçbir kayıt eklenmedi.';
     if (parcalar.length == 1) return '${parcalar.single} eklendi.';
@@ -958,7 +968,7 @@ abstract final class Metinler {
   static String eklenmeyenSatir(int n) =>
       '$n satır eklenmedi (hatalı ya da zaten var).';
   static const String fotograflariDetaydanEkleyin =
-      'Fotoğrafları reçete detayından ekleyebilirsiniz.';
+      'Fotoğrafları Ayarlar > Toplu fotoğraf ekle ile yükleyebilirsiniz.';
   static String dosyalarOkunduDuyuru(int n, int m) =>
       'Dosyalar okundu. $n kayıt eklenecek, $m satır hatalı.';
   static const String disaAktarGiris =
@@ -1037,6 +1047,12 @@ abstract final class Metinler {
       'Bu pigment hatalı olduğu için eklenmez (pigmentler.csv satır $n).';
   static String csvReceteYok(String kod) =>
       '“$kod” kodlu reçete bu içe aktarmada yok.';
+  static String csvOlcumReceteYok(String kod) =>
+      '“$kod” kodlu reçete ne uygulamada ne de bu dosyalarda var.';
+  static const String csvOlcumZatenVar =
+      'Aynı ölçüm zaten kayıtlı ya da arşivde; yeniden eklenmedi.';
+  static const String csvDalgaBoyuEksik =
+      'Dalga boyu değeri eksik. Satırdaki değerler eşit aralıklı olmalı.';
   static String csvReceteHatali(int n) =>
       'Reçete hatalı olduğu için eklenmez (receteler.csv satır $n).';
   static String csvKalemHatali(int n) =>
@@ -1144,9 +1160,674 @@ abstract final class Metinler {
 
   static String bazMalzemeTipiAdi(BazMalzemeTipi tip) => switch (tip) {
         BazMalzemeTipi.tpr => 'TPR',
+        BazMalzemeTipi.tr_light => 'TR Light',
         BazMalzemeTipi.pvc_mikrolayt => 'PVC Mikrolayt',
         BazMalzemeTipi.pvc_airblow => 'PVC Airblow',
         BazMalzemeTipi.tpu => 'TPU',
         BazMalzemeTipi.diger => 'Diğer',
+      };
+
+  // K8 bulut: yapılandırma (docs/BULUT.md 5)
+  static const String yapilandirmaEksikBaslik = 'Yapılandırma eksik';
+  static const String yapilandirmaEksikAciklama =
+      'Bu sürüm sunucu bilgileri olmadan derlenmiş; kayıtlara ulaşamaz. '
+      'Furkan’a başvurun.';
+
+  // K8 giriş (TASARIM 15.1)
+  static const String girisAciklama = 'Furkan’ın verdiği hesapla giriş yapın.';
+  static const String eposta = 'E-posta';
+  static const String parola = 'Parola';
+  static const String goster = 'Göster';
+  static const String gizle = 'Gizle';
+  static const String parolayiGoster = 'Parolayı göster';
+  static const String parolayiGizle = 'Parolayı gizle';
+  static const String girisYap = 'Giriş yap';
+  static const String parolaUnutulduysa =
+      'Parolanızı unuttuysanız Furkan’dan sıfırlamasını isteyin.';
+  static const String epostaBos = 'E-posta adresinizi yazın.';
+  static const String epostaGecersiz = 'Geçerli bir e-posta adresi yazın.';
+  static const String parolaBos = 'Parolanızı yazın.';
+  static const String girisYanlisBilgi =
+      'E-posta ya da parola yanlış. Parolanızı unuttuysanız Furkan’dan '
+      'sıfırlamasını isteyin.';
+  static const String girisBaglantiYok =
+      'İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.';
+  static const String girisHesapEtkinDegil =
+      'Bu hesapla giriş yapılamıyor. Furkan’a başvurun.';
+  static const String girisCokFazlaDeneme =
+      'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.';
+  static const String girisDiger =
+      'Giriş yapılamadı. Lütfen biraz sonra tekrar deneyin.';
+  static const String oturumSonaErdi =
+      'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
+
+  // K8 iki adımlı doğrulama (TASARIM 16)
+  static const String ikinciAdimKodBaslik = 'Doğrulama kodu';
+  static const String ikinciAdimKodAciklama =
+      'Telefonunuzdaki doğrulama uygulamasında “Renk Reçetesi” için görünen '
+      '6 haneli kodu yazın.';
+  static const String ikinciAdimKod = '6 haneli kod';
+  static const String ikinciAdimDogrula = 'Doğrula';
+  static const String ikinciAdimTelefonYok =
+      'Telefonunuza ulaşamıyorsanız Supabase panelinden iki adımlı '
+      'doğrulamayı kaldırıp yeniden kurun.';
+  static const String ikinciAdimKurBaslik = 'İki adımlı doğrulamayı kurun';
+  static const String ikinciAdimKurAciklama =
+      'Reçeteleri yalnız siz değiştirebilin diye parolanın yanında '
+      'telefonunuzdaki kod da istenir. Bir kez kurmanız yeterli.';
+  static const String ikinciAdimKurAdim1 = '1. Doğrulama uygulamasına ekleyin';
+  static const String ikinciAdimKurTara =
+      'Google Authenticator gibi bir uygulamayla karekodu tarayın. '
+      'Tarayamıyorsanız anahtarı elle yazın.';
+  static const String ikinciAdimKurTelefon =
+      'Düğmeyle açın ya da anahtarı kopyalayıp Google Authenticator gibi bir '
+      'uygulamaya yapıştırın.';
+  static const String ikinciAdimUygulamayiAc = 'Doğrulama uygulamasını aç';
+  static const String ikinciAdimUygulamaYok =
+      'Doğrulama uygulaması açılamadı. Anahtarı kopyalayıp elle ekleyin.';
+  static const String ikinciAdimKarekod = 'Kurulum karekodu';
+  static const String ikinciAdimAnahtar = 'Anahtar';
+  static const String kopyala = 'Kopyala';
+  static const String anahtarKopyalandi = 'Anahtar kopyalandı.';
+  static const String ikinciAdimAnahtarSakla =
+      'Anahtarı parola yöneticinize de kaydedin: telefonunuz kaybolursa '
+      'başka telefona bununla kurarsınız.';
+  static const String ikinciAdimYenilendi =
+      'Bu anahtar yeni. Uygulamaya daha önce eklediğiniz "Renk Reçetesi" '
+      'kaydı varsa silin, bunu ekleyin.';
+  static const String ikinciAdimKurAdim2 = '2. Uygulamadaki kodu yazın';
+  static const String ikinciAdimKodEksik = '6 haneyi de yazın.';
+  static const String ikinciAdimYanlisKod =
+      'Kod doğru değil ya da süresi doldu. Uygulamadaki yeni kodu yazın.';
+  static const String ikinciAdimDiger =
+      'Doğrulanamadı. Lütfen biraz sonra tekrar deneyin.';
+
+  // K8 geçmiş (TASARIM 16)
+  static const String gecmis = 'Geçmiş';
+  static const String gecmisAltYazi = 'Kim, ne zaman, neyi değiştirdi';
+  static const String gecmisBosBaslik = 'Geçmiş yok';
+  static const String gecmisBosAciklama =
+      'Bu reçetede kayıtlı bir değişiklik yok.';
+  static const String gecmisSistem = 'Sistem';
+  static const String gecmisEklendi = 'Reçete eklendi';
+  static const String gecmisBos = 'boş';
+  static const String gecmisNotlar = 'Notlar değişti';
+  static const String gecmisAnaFotograf = 'Ana fotoğraf değişti';
+  static const String gecmisArsivlendi = 'Arşivlendi';
+  static const String gecmisArsivdenCikti = 'Arşivden çıkarıldı';
+  static String gecmisKalemEklendi(String kod, String miktar) =>
+      '$kod eklendi: $miktar';
+  static String gecmisKalemCikarildi(String kod, String miktar) =>
+      '$kod çıkarıldı (önceki: $miktar)';
+  static String gecmisDegisti(String ad, String eski, String yeni) =>
+      '$ad: $yeni (önceki: $eski)';
+
+  // K8 hesap (TASARIM 15.2)
+  static const String hesap = 'Hesap';
+  static const String yonetici = 'Yönetici';
+  static const String izleyici = 'İzleyici (yalnız görüntüleme)';
+  static const String cikisYap = 'Çıkış yap';
+  static const String cikisYapilsinMi = 'Çıkış yapılsın mı?';
+  static const String cikisAciklama =
+      'Tekrar girmek için e-posta ve parolanız gerekir.';
+
+  // K8 izleyici (TASARIM 15.3)
+  static const String recetelerIzleyiciBosAciklama =
+      'Reçeteler eklendiğinde burada listelenecek.';
+  static const String pigmentlerIzleyiciBosAciklama =
+      'Pigmentler eklendiğinde burada listelenecek.';
+  static const String sunucuyaUlasilamadi =
+      'Sunucuya ulaşılamadı. Lütfen biraz sonra tekrar deneyin.';
+
+  // K8 bulut hataları (docs/BULUT.md 5, TASARIM 15.4)
+  static const String baglantiYok =
+      'Bağlantı yok. İnterneti kontrol edip yeniden deneyin.';
+  static const String cakisma =
+      'Bu kayıt siz düzenlerken değiştirildi. Değişikliklerinizi kaydetmek '
+      'için önce güncel hâlini yükleyin.';
+  static const String yetkiYok = 'Bu işlem için yetkiniz yok.';
+  static const String kayitGecersiz =
+      'Bilgilerden biri geçersiz. Alanları kontrol edip tekrar deneyin.';
+  static const String fotografSunucuIcinCokBuyuk =
+      'Fotoğraf çok büyük. Daha küçük bir fotoğraf seçin.';
+  static const String internetYokBaslik = 'İnternet bağlantısı yok';
+  static const String internetYokAciklama =
+      'Kayıtlar sunucuda. Bağlantınızı kontrol edip tekrar deneyin.';
+  static const String baglantiKesildi =
+      'Bağlantı kesildi. Gösterilenler güncel olmayabilir.';
+  static const String dahaFazlaYuklenemedi =
+      'Daha fazla yüklenemedi. Tekrar dene';
+  static const String kaydedilemediBaglantiYok =
+      'Kaydedilemedi: internet bağlantısı yok. Yazdıklarınız duruyor; '
+      'bağlantı gelince tekrar kaydedin.';
+  static const String kaydedilemediSunucu =
+      'Kaydedilemedi. Yazdıklarınız duruyor; lütfen tekrar deneyin.';
+  static const String guncelHaliniYukle = 'Güncel hâlini yükle';
+  static const String degisikliklerSilinsinMi =
+      'Değişiklikleriniz silinsin mi?';
+  static const String degisikliklerSilinirAciklama =
+      'Formdaki yazdıklarınız kaybolur, kaydın güncel hâli açılır.';
+  // K8 fotoğraf yükleme (TASARIM 15.5)
+  static String fotografYukleniyor(int yuzde) => 'Fotoğraf yükleniyor… %$yuzde';
+  static const String fotografYuklenemedi =
+      'Fotoğraf yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
+  static const String yuklemeDurdurulsunMu = 'Yükleme durdurulsun mu?';
+  static const String fotografKaydedilmez = 'Fotoğraf kaydedilmez.';
+  static const String devamEt = 'Devam et';
+  static const String durdur = 'Durdur';
+  static const String fotografGosterilemedi = 'Fotoğraf yüklenemedi';
+  static const String kayitArtikYok = 'Bu kayıt artık yok ya da arşivlendi.';
+
+  // K8 yerelden buluta taşıma (TASARIM 15.6, docs/BULUT.md 7)
+  static const String tasimaKartBaslik = 'Bu cihazda eski kayıtlar var';
+  static const String tasimaKartGovde =
+      'Kayıtlar artık sunucuda tutuluyor. Bu cihazdaki kayıtları '
+      'fotoğraflarıyla birlikte sunucuya taşıyın.';
+  static const String bulutaTasi = 'Buluta taşı';
+  static const String kapat = 'Kapat';
+  static const String bulutaTasiGiris =
+      'Bu cihazdaki kayıtlar fotoğraflarıyla birlikte sunucuya taşınır. '
+      'Bu cihazdaki kayıtlar silinmez.';
+  static const String buCihazdakiKayitlar = 'Bu cihazdaki kayıtlar';
+  static const String turFotograflar = 'Fotoğraflar';
+  static const String tasimaAdim1Baslik = '1. Önce yedeği indirin';
+  static const String tasimaAdim1Aciklama =
+      'Taşımadan önce bu cihazdaki kayıtların yedeği (ZIP) alınır. '
+      'Bir sorun olursa bu dosyayla geri dönülebilir.';
+  static const String yedegiIndir = 'Yedeği indir';
+  static const String yedekAlindi = 'Yedek alındı.';
+  static const String tasimaAdim2Baslik = '2. Buluta taşıyın';
+  static const String tasimaAdim2Aciklama =
+      'Taşıma birkaç dakika sürebilir. Yarıda kalırsa yeniden başlatın: '
+      'taşınanlar atlanır, kalanlardan devam edilir.';
+  static const String tasimaOnceYedek =
+      '"Buluta taşı" yedek indirildikten sonra açılır.';
+  static String tasiniyor(int yuzde) => 'Taşınıyor… %$yuzde';
+  static const String tasimaYaridaKaldi =
+      'Taşıma yarıda kaldı. Taşınanlar sunucuda; "Buluta taşı" ile '
+      'kalanlardan devam edin.';
+  static const String tasimaTamamlandi = 'Taşıma tamamlandı';
+  static const String tasimaEksikKaldi = 'Bazı kayıtlar taşınamadı';
+  static const String sunucudaBuCihazda = 'Sunucuda / bu cihazda';
+  static String tasimaSayisi(int bulutta, int yerel) => '$bulutta / $yerel';
+  static String kodCakisanReceteler(List<String> kodlar) =>
+      'Kodu sunucuda başka bir reçetede olduğu için taşınmayan reçeteler: '
+      '${kodlar.join(', ')}.';
+  static String atlananFotograflar(int n) =>
+      '$n fotoğraf taşınamadı (dosyası okunamadı ya da reçetesi '
+      'taşınmadı).';
+  static const String yerelSilinmedi = 'Bu cihazdaki kayıtlar silinmedi.';
+
+  // Cihaz ölçümü (K9, TASARIM 17).
+  static const String cihazOlcumu = 'Cihaz ölçümü';
+  static const String cihazOlcumuYardim =
+      'Spektrofotometrenin verdiği değerler. İsteğe bağlı; sonradan da '
+      'eklenebilir.';
+  static const String cihazLabBaslik = 'Cihaz L*a*b*';
+  static const String cihazAdi = 'Cihaz adı';
+  static const String olcumDegeriYok =
+      'L*, a* ve b* değerlerini ya da dalga boyu verisini girin.';
+  static const String labSinirDisi =
+      'L* 0 ile 100, a* ve b* −128 ile 127 arasında olmalı.';
+  static const String reflektansGecersiz = 'Dalga boyu verisi geçersiz.';
+  static const String tekrarGecersiz =
+      'Tekrar sayısı 1 ile 100 arasında olmalı.';
+  static const String aciklikGecersiz = 'Açıklık 0 ile 100 mm arasında olmalı.';
+  static const String yogunlukGecersiz =
+      'Yoğunluk 0,05 ile 5 g/cm³ arasında olmalı.';
+  static const String dalgaBoyuEkle = 'Dalga boyu verisi ekle';
+  static const String dalgaBoyuKaldir = 'Dalga boyu verisini kaldır';
+  static const String dalgaBoyuVerisi = 'Dalga boyu verisi';
+  static const String dalgaBoyuYardim =
+      'Cihaz programından ya da Excel\'den kopyaladığınız değerleri buraya '
+      'yapıştırın.';
+  static const String dalgaBoyuSayiYok =
+      'Yapıştırılan metinde sayı bulunamadı.';
+  static String dalgaBoyuSayiDegil(String parca) =>
+      '"$parca" sayı olarak okunamadı.';
+  static const String dalgaBoyuVirgulBelirsiz =
+      'Virgül hem ondalık hem ayırıcı görünüyor. Değerleri alt alta ya da '
+      'noktalı virgülle ayırarak yapıştırın.';
+  static String dalgaBoyuAz(int n) =>
+      'Yalnız $n değer okundu. Renk hesabı için 400–700 nm arası, en çok '
+      '20 nm aralıkla en az 16 değer gerekir.';
+  static String dalgaBoyuAralikSor(int n) =>
+      '$n değer okundu ama dalga boyları anlaşılamadı. İlk dalga boyunu ve '
+      'adımı yazın.';
+  static const String dalgaBoyuSinirDisi =
+      'Dalga boyları 400–700 nm arasını kapsamalı (aralık en çok 20 nm), '
+      'değerler %0 ile %200 arasında olmalı.';
+  static const String dalgaBoyuBirimi = 'Değerlerin birimi';
+  static const String birimYuzde = 'Yüzde (0–100)';
+  static const String birimOran = 'Oran (0–1)';
+  static const String dalgaBoyuBirimSor =
+      'Değerler çok küçük: koyu bir numunenin yüzdesi de oran da olabilir. '
+      'Birimini seçin.';
+  static const String csvBirimBelirsiz =
+      'Dalga boyu değerleri yüzde mi oran mı anlaşılamadı. '
+      'reflektans_birimi sütununa yuzde ya da oran yazın.';
+  static const String csvLabUyusmuyor =
+      'Yazılan L*a*b* ile dalga boyundan hesaplanan çok farklı. Satırların '
+      'karışmadığını denetleyin.';
+  static const String yalnizYogunluk =
+      'Yoğunluk ölçümle birlikte kaydedilir. L*, a*, b* girin ya da yoğunluğu '
+      'silin.';
+  static String cihazHesapFarki(String de) =>
+      'Cihazın verdiği L*a*b* ile fark: ΔE $de. Dalga boyundan hesaplanan '
+      'kullanılıyor.';
+  static const String dalgaBoyuBaslangic = 'İlk dalga boyu';
+  static const String dalgaBoyuAdim = 'Adım';
+  static const String nm = 'nm';
+  static String dalgaBoyuOkundu(int n, int bas, int bitis, int adim,
+          {required bool yuzde}) =>
+      '$n değer okundu: $bas–$bitis nm, $adim nm adım, '
+      '${yuzde ? 'yüzde' : '0–1 arası oran'} olarak.';
+  static String hesaplananLab(String lab) => 'Hesaplanan: $lab';
+  static String hesapFarkiUyari(String de) =>
+      'Yazdığınız L*a*b* ile dalga boyundan hesaplanan arasında ΔE $de fark '
+      'var. Yanlış numune yapıştırılmış ya da ölçüm koşulları farklı olabilir. '
+      'Hesaplanan değer kullanılır.';
+  static String dalgaBoyuGrafigi(int bas, int bitis) =>
+      'Dalga boyu eğrisi, $bas ile $bitis nanometre arası';
+  static const String yogunluk = 'Yoğunluk';
+  static const String yogunlukBirimi = 'g/cm³';
+  static const String yogunlukOnemliYardim =
+      'Bu baz köpürür, yoğunluk rengi değiştirir. Ölçüm girerken numunenin '
+      'yoğunluğunu da yazın.';
+  static const String aciklik = 'Ölçüm açıklığı';
+  static const String zemin = 'Numunenin arkasındaki zemin';
+  static String zeminAdi(OlcumZemini z) => switch (z) {
+        OlcumZemini.beyaz => 'Beyaz',
+        OlcumZemini.gri => 'Gri',
+        OlcumZemini.siyah => 'Siyah',
+        OlcumZemini.diger => 'Diğer',
+      };
+  static const String belirtilmedi = 'Belirtilmedi';
+  static const String olcumKosullari = 'Ölçüm koşulları';
+  static const String olcumKosullariAciklama =
+      'Yeni ölçümlerde dolu gelen ışık, gözlemci ve cihaz bilgisi';
+  static const String olcumKosullariGiris =
+      'Cihazınızın ayarlarıyla aynı seçin. Yeni ölçümler bu değerlerle dolu '
+      'gelir; eski ölçümler değişmez.';
+  static const String olcumKosullariKaydedildi = 'Ölçüm koşulları kaydedildi.';
+  static const String isik = 'Işık';
+  static const String gozlemci = 'Gözlemci';
+  static String derece(int d) => '$d°';
+  static const String olcumModu = 'Parlama';
+  static String olcumModuAdi(OlcumModu m) => switch (m) {
+        OlcumModu.sci => 'SCI (dahil)',
+        OlcumModu.sce => 'SCE (hariç)',
+      };
+  static const String tekrarSayisi = 'Tekrar sayısı';
+  static const String tekrarYardim = 'Ortalaması alınan ölçüm sayısı';
+  static String kosulOzeti(OlcumKosullari k) =>
+      '${k.isik.ad} · ${k.gozlemci}° · ${k.mod.name.toUpperCase()} · '
+      '${k.tekrar} tekrar';
+  static const String kosulFarkliUyari =
+      'Bu ölçümün koşulları varsayılandan farklı. Farklı koşullarda ölçülen '
+      'renkler birbiriyle karşılaştırılmaz.';
+  static const String olcumTarihi = 'Ölçüm tarihi';
+  static const String olcumEkle = 'Ölçüm ekle';
+  static const String olcumuDuzenle = 'Ölçümü düzenle';
+  static const String gecerliOlcum = 'Geçerli ölçüm';
+  static const String digerOlcumler = 'Diğer ölçümler';
+  static const String gecerliYap = 'Geçerli yap';
+  static const String gecerliOlcumYap = 'Geçerli ölçüm yap';
+  static const String gecerliOlcumYapYardim =
+      'Reçetenin rengi olarak bu ölçüm kullanılır.';
+  static const String gecerliOlcumDegisti = 'Geçerli ölçüm değişti.';
+  static const String olcumArsivle = 'Ölçümü arşivle';
+  static const String olcumArsivleAciklama =
+      'Ölçüm reçeteden kalkar ama silinmez; değişiklik geçmişinde kalır.';
+  static const String olcumArsivlendi = 'Ölçüm arşivlendi.';
+  static const String olcumKaydedildi = 'Ölçüm kaydedildi.';
+  static const String olcumBulunamadi = 'Ölçüm bulunamadı.';
+  static const String olcumlerYuklenemedi = 'Ölçümler yüklenemedi.';
+  static const String islemYapilamadi = 'İşlem yapılamadı. Tekrar deneyin.';
+  static String olcumMenusu(String lab) => 'Ölçüm seçenekleri: $lab';
+  static const String gecerliArsivAciklama =
+      'Geçerli ölçüm bu. Arşivlenince yerine en yeni ölçüm geçer ve reçetenin '
+      'rengi değişir.';
+  static const String olcumSilinemez =
+      'Kayıtlı ölçüm burada boşaltılamaz. Kaldırmak için reçete sayfasında '
+      'ölçümü arşivleyin.';
+  static String gecerliyeGoreFark(String de) => 'Geçerli ölçüme göre ΔE $de';
+  static const String farkliKosulKarsilastirilmadi =
+      'Farklı koşulda ölçüldü; geçerli ölçümle karşılaştırılmadı.';
+  static String gecmisOlcumEklendi(String lab) => 'Cihaz ölçümü eklendi: $lab';
+  static const String gecmisGecerliOlcum = 'Geçerli ölçüm değişti';
+  static const String gecmisOlcumDegisti = 'Cihaz ölçümü değiştirildi';
+  static const String gecmisOlcumArsivlendi = 'Cihaz ölçümü arşivlendi';
+  static const String dalgaBoyuVar = 'dalga boyu verisi var';
+
+  // Hızlı giriş ve eksikler (K9).
+  static const String ayniBazlaYeni = 'Yeni reçete (aynı baz ve parti)';
+  static const String buReceteden = 'Bu reçeteden kopyala';
+  static String kopyalanmayan(List<String> kodlar) =>
+      '${kodlar.join(', ')} arşivde olduğu için kopyalanmadı.';
+  static String eklenmeyen(List<String> kodlar) =>
+      '${kodlar.join(', ')} arşivde olduğu için eklenmedi; tahmini fark artık '
+      'geçerli değil.';
+  static String kopyaBilgi(String kod) =>
+      '$kod reçetesinden kopyalandı. Yeni kodu yazın; ölçüm ve fotoğraf '
+      'kopyalanmaz.';
+  static const String eksikler = 'Eksikler';
+  static String hazirSayaci(int toplam, int hazir) =>
+      '$toplam reçetenin $hazir\'${_iyelikEki(hazir)} hazır';
+  static const String eksiklerAciklama =
+      'Fotoğrafı, cihaz ölçümü ve pigmenti olan reçete hazır sayılır.';
+  static String eksikAdi(Eksik e) => switch (e) {
+        Eksik.fotograf => 'Fotoğraf yok',
+        Eksik.olcum => 'Ölçüm yok',
+        Eksik.pigment => 'Pigment yok',
+      };
+  static const String topluFotograf = 'Toplu fotoğraf ekle';
+  static const String topluFotografAciklama =
+      'Birçok kartela fotoğrafını birden yükleyin';
+  static const String topluGiris =
+      'Dosya adı reçete koduyla aynıysa (ör. MAVI-01.jpg) fotoğraf reçetesiyle '
+      'kendiliğinden eşleşir. Kalanları listeden seçersiniz.';
+  static const String topluGirisOlcum =
+      'Renk, fotoğrafın ortasından ölçülür. Numune fotoğrafın ortasında '
+      'olmalı.';
+  static const String fotograflariSec = 'Fotoğrafları seç';
+  static const String dosyalardanSec = 'Dosyalardan seç';
+  static const String dosyalardanSecAciklama =
+      'Dosya adı korunur, reçeteler kendiliğinden eşleşir';
+  static const String topluGaleriAciklama =
+      'Galeri dosya adını vermez, reçeteleri siz seçersiniz';
+  static String topluHazirlaniyor(int n, int toplam) =>
+      'Fotoğraflar hazırlanıyor: $n / $toplam';
+  static String topluYukleniyor(int n, int toplam) =>
+      'Fotoğraflar yükleniyor: $n / $toplam';
+  static const String topluAcikTutun = 'Bitene kadar uygulamayı açık tutun.';
+  static String topluOzet({
+    int hazir = 0,
+    int secilecek = 0,
+    int hatali = 0,
+    int yuklenen = 0,
+  }) =>
+      [
+        if (yuklenen > 0) '$yuklenen eklendi',
+        if (hazir > 0) '$hazir hazır',
+        if (secilecek > 0) '$secilecek reçete bekliyor',
+        if (hatali > 0) '$hatali açılamadı',
+      ].join(' · ');
+  static const String topluEslesmeyenAciklama =
+      'Reçetesi bulunamayan fotoğraflar yüklenmez. Dokunup reçetesini seçin.';
+  static const String receteSecin = 'Reçete seçin';
+  static const String topluHangiRecete = 'Bu fotoğraf hangi reçetenin?';
+  static const String topluReceteBulunamadi = 'Reçete bulunamadı.';
+  static const String topluFotografiVar = 'Bu reçetenin fotoğrafı var';
+  static const String topluCokParlak =
+      'Orta bölüm çok parlak; renk yanlış ölçülebilir.';
+  static const String topluKarisik =
+      'Orta bölümde birden çok renk var; numune ortada olmayabilir.';
+  static const String topluEklendi = 'Eklendi';
+  static String topluCikar(String ad) => 'Listeden çıkar: $ad';
+  static String topluAlinmayan(int secilen, int alinan) =>
+      'Seçtiğiniz $secilen fotoğraftan ilk $alinan tanesi alındı. Bunları '
+      'yükledikten sonra kalanları seçin.';
+  static String topluYukle(int n) => '$n fotoğrafı yükle';
+  static const String fotografYukleniyorKisa = 'Yükleniyor';
+  static String topluYuklendi(int n) => '$n fotoğraf eklendi.';
+  static String topluKalan(int n) =>
+      '$n fotoğraf yüklenemedi. Yeniden deneyebilirsiniz.';
+  static const String topluCikAciklama =
+      'Henüz yüklenmeyen fotoğraflar kaydedilmez. Yüklenenler kalır.';
+  static const String eksikYok = 'Eksik yok';
+  static const String eksikYokAciklama =
+      'Bütün reçetelerin fotoğrafı, ölçümü ve pigmentleri var.';
+
+  /// Sayının Türkçe üçüncü tekil iyelik eki: 1'i, 2'si, 3'ü, 40'ı, 100'ü.
+  static String _iyelikEki(int n) {
+    if (n == 0) return 'ı';
+    if (n % 1000000 == 0) return 'u';
+    if (n % 1000 == 0) return 'i';
+    if (n % 100 == 0) return 'ü';
+    if (n % 10 == 0) {
+      return switch (n % 100) {
+        10 || 30 => 'u',
+        20 || 50 => 'si',
+        40 || 60 || 90 => 'ı',
+        _ => 'i',
+      };
+    }
+    return switch (n % 10) {
+      1 || 5 || 8 => 'i',
+      2 || 7 => 'si',
+      3 || 4 => 'ü',
+      6 => 'sı',
+      _ => 'u',
+    };
+  }
+
+  // Renk formüle et ve Model durumu (TASARIM 18).
+  static const String renkFormuleEt = 'Renk formüle et';
+  static const String renkFormuleEtAciklama =
+      'Cihaz ölçümünden, stoktaki pigmentlerle gram gram reçete.';
+  static const String sarjMiktari = 'Şarj miktarı';
+  static const String sarjGirin = 'Şarj miktarını kg olarak yazın.';
+  static const String sarjCokKucuk = 'Şarj en az 0,01 kg olabilir.';
+  static const String sarjBinlik =
+      'Binlik ayırmak için nokta koymayın. Örneğin 1000 ya da 1,5 yazın.';
+  static const String istenenRenk = 'İstenen renk';
+  static const String istenenRenkYardim =
+      'Numuneyi cihazla ölçüp L*, a*, b* değerlerini yazın.';
+  static const String hedefFotografi = 'Numunenin fotoğrafı (isteğe bağlı)';
+  static const String hedefFotografiYardim =
+      'Yalnız görsel kayıttır. L*a*b* yazmazsanız fotoğraftan yaklaşık '
+      'yöntemle öneri verilir.';
+  static const String hedefFotografiSecili = 'Numunenin fotoğrafı seçili';
+  static const String fotografiKaldir = 'Fotoğrafı kaldır';
+  static const String receteHesapla = 'Reçete hesapla';
+  static const String hedefGirin =
+      'L*, a*, b* değerlerini yazın ya da fotoğraf ekleyin.';
+  static const String modelOgreniyor = 'Reçetelerinizden hesaplanıyor…';
+  static const String formulHesaplanamadi = 'Reçete hesaplanamadı.';
+  static String formulBaslik(String baz, String kg) => '$baz · $kg kg şarj';
+  static String secenekNo(int n) => '$n. seçenek';
+  static const String istenen = 'İstenen';
+  static String tahminiFarkKisa(String d) => 'Tahmini fark ΔE $d';
+  static String tahminiFarkEtiketi(String d) =>
+      'Tahmini fark ${deltaEEtiketi(d)}';
+  static String beklenenHata(String ortanca, String enCok) =>
+      'Basınca beklenen fark: çoğunlukla ΔE $ortanca civarı, 10 baskının '
+      '9’unda en çok $enCok.';
+  static const String beklenenHataAciklama =
+      'Kendi reçetelerinizle yapılan doğrulamadan gelir; söz değildir.';
+  static const String dusukHassasiyetBaslik = 'Düşük hassasiyet';
+  static const String dusukHassasiyetGovde =
+      'Reçetelerinizde yeterli dalga boyu verisi yok; hesap yalnız L*a*b* ile '
+      'yapıldı.';
+  static const String uzakRenkBaslik = 'Bu renge tam ulaşılamıyor';
+  static const String uzakRenkGovde =
+      'Stokta olan ve modelin tanıdığı pigmentlerle en yakın sonuç bu.';
+  static const String tartilacaklar = 'Tartılacak pigmentler';
+  static String aralikDisi(String enAz, String enCok) =>
+      'Bu bazda bugüne kadar $enAz ile $enCok arası kullanıldı.';
+  static const String pigmentVerisiAz =
+      'Bu pigmentin verisi az; sonuç daha belirsiz.';
+  static String pigmentMaliyeti(String tl) => 'Pigment maliyeti: $tl TL/kg';
+  static const String maliyetBilinmiyor =
+      'Pigment maliyeti: fiyatı yazılmamış pigment var.';
+  static const String baskaIsikta = 'Başka ışıkta fark';
+  static String isikFarki(Isik i, String d) =>
+      '${i == Isik.a ? 'Ampul ışığı (A)' : 'Mağaza ışığı (TL84)'}: ΔE $d';
+  static const String dayandigiReceteler = 'Dayandığı reçeteler';
+  static const String enYakinOlculenler = 'En yakın ölçülmüş reçeteler';
+  static const String denemeOlarakKaydet = 'Deneme olarak kaydet';
+  static const String yeterliVeriYok = 'Yeterli veri yok';
+  static String azReceteAciklama(int var_, int gerekli) =>
+      'Bu bazda cihaz ölçümü olan ve sınanabilen $var_ reçete var; en az '
+      '$gerekli gerekiyor. Ölçümleri girdikçe öneri açılır.';
+  static const String hataBuyukAciklama =
+      'Model bu bazdaki reçetelerin rengini henüz yeterince iyi tahmin '
+      'edemiyor. Yanıltmamak için reçete verilmedi.';
+  static const String kosulUyusmuyor =
+      'İstenen renk, reçetelerinizden farklı koşulda ölçülmüş (ör. SCI yerine '
+      'SCE). Aynı koşulda yeniden ölçün.';
+  static const String uzakRenkVerisiYok =
+      'Bu renge benzeyen, cihazla ölçülmüş yeterli reçeteniz yok; hesap '
+      'güvenilir olmaz. Yakın renkleri ölçüp girdikçe öneri açılır.';
+  static const String pigmentYokAciklama =
+      'Bu bazda modelin tanıdığı ve stokta olan pigment yok.';
+  static String formulNotu({
+    required String tarih,
+    required String hedef,
+    required String deltaE,
+    required String ortanca,
+    required String enCok,
+  }) =>
+      'Renk formüle et önerisi ($tarih)\n'
+      'İstenen L*a*b*: $hedef\n'
+      'Tahmini fark: ΔE $deltaE\n'
+      'Beklenen: çoğunlukla ΔE $ortanca, en çok $enCok';
+  static const String denemeFormEkleme =
+      'Gramlar şarjın toplamıdır: ilk tartım ve eklenen birlikte. Farklı '
+      'tarttıysanız toplamı düzeltin.';
+  static const String denemeFormYeniSarj =
+      'Farklı tarttıysanız gramları düzeltip kaydedin.';
+  static const String denemeFormBilgi =
+      'Gramları gerçekten tarttığınız gibi düzeltin. Kod, renk adı ve renk '
+      'ailesini yazıp kaydedin.';
+  static const String hedefFotografiYuklenemedi =
+      'Deneme kaydedildi ama numunenin fotoğrafı yüklenemedi.';
+
+  // Denemeler (TASARIM 19).
+  static String yonBiraz(String yon) => 'biraz $yon';
+  static String yonCok(String yon) => 'çok $yon';
+  static const String yonAzKirmizi = 'daha az kırmızı';
+  static const String yonAzYesil = 'daha az yeşil';
+  static const String yonAzSari = 'daha az sarı';
+  static const String yonAzMavi = 'daha az mavi';
+  static const String yonAcik = 'açık';
+  static const String yonKoyu = 'koyu';
+  static const String yonKirmizi = 'kırmızı';
+  static const String yonYesil = 'yeşil';
+  static const String yonSari = 'sarı';
+  static const String yonMavi = 'mavi';
+  static const String yonYok = 'belirgin fark yok';
+  static const String denemeler = 'Denemeler';
+  static String denemeNo(int n) => '$n. deneme';
+  static const String sonuc = 'Sonuç';
+  static String sonucFarki(String deltaE, String yon) => 'ΔE $deltaE · $yon';
+  static String sonucFarkiEtiketi(String deltaE, String yon) =>
+      '${deltaEEtiketi(deltaE)}, $yon';
+  static const String denemeOlcumBekliyor =
+      'Numuneyi basıp cihazla ölçün; fark burada görünür.';
+  static const String denemeOlculmedi = 'Henüz ölçülmedi.';
+  static const String denemeArsivde = 'Arşivde';
+  static const String denemeKosulFarkli =
+      'Sonuç, istenen renkten farklı koşulda ölçülmüş; karşılaştırılamıyor.';
+  static const String olculmedi = 'Ölçülmedi';
+  static const String denemeTuttu = 'Tuttu: ΔE 2 ve altı.';
+  static const String denemeTutmadi = 'Tutmadı: ΔE 2’nin üstünde.';
+  static const String denemeyiDuzelt = 'Düzelt';
+  static const String onayla = 'Onayla';
+  static const String onaylandi = 'Reçete onaylandı.';
+  static const String tutmadanOnayBaslik = 'Yine de onaylansın mı?';
+  static const String tutmadanOnayAciklama =
+      'Bu denemenin rengi istenene ΔE 2’den yakın ölçülmedi.';
+  static const String hedefFotografiEtiketi = 'İstenen rengin fotoğrafı';
+  static const String olcumBekletildi =
+      'Bu ölçüm modele alınmadı: eklenince hesap öteki reçetelerde '
+      'kötüleşti. Eski model kullanılıyor. Ölçümü kontrol edin.';
+  static const String duzeltmeBaslik = 'Düzeltme';
+  static const String ayniSarjaEkle = 'Aynı şarja ekle';
+  static const String yeniSarj = 'Yeni şarj';
+  static const String eklenecekler = 'Şarja eklenecekler';
+  static const String hamBaz = 'Ham baz malzeme';
+  static const String hamBazNedeni =
+      'Karışımdan pigment çıkarılamaz; fazla pigment ham bazla seyreltilir.';
+  static String eklemeSonrasi(String kg) => 'Ekledikten sonra baz: $kg kg';
+  static const String eklemeTutmuyor =
+      'Bu şarj makul bir eklemeyle tutmuyor. Yeni şarj hazırlayın.';
+  static const String eklemeGerekmiyor = 'Eklenecek bir şey bulunmadı.';
+  static const String yeniSarjYok =
+      'Stoktaki pigmentlerle düzeltilmiş reçete bulunamadı.';
+  static const String duzeltmeAciklama =
+      'Bu denemede ölçülen gerçek sapma hesaba katıldı.';
+  static String sonrakiDenemeKaydet(int n) => '$n. deneme olarak kaydet';
+  static const String duzeltmeEksikBilgi =
+      'Düzeltmek için önce denemenin cihaz ölçümünü girin.';
+  static const String duzeltmePartiYok =
+      'Bu denemenin parti miktarı yazılmamış. Reçetede Düzenle’ye basıp kaç '
+      'kg hazırlandığını yazın.';
+  static String eklemeArsivli(String kodlar) =>
+      'Bu şarjda arşivdeki pigment var: $kodlar. Şarja ekleme yapmak için '
+      'önce arşivden çıkarın ya da yeni şarj hazırlayın.';
+  static const String bekletilenlerKatildi = 'Ölçümler modele katıldı.';
+  static const String duzeltmePigment =
+      'Denemedeki bir pigmenti model henüz tanımıyor. Ölçümünü modele katın '
+      'ya da o pigmentten bir numune basıp ölçün.';
+  static String duzeltmeNotu({
+    required String kod,
+    required String tarih,
+    required String istenen,
+    required String islem,
+  }) =>
+      'Düzeltme ($tarih), önceki deneme: $kod\n'
+      'İstenen L*a*b*: $istenen\n$islem';
+  static String islemEkleme(String kalemler) =>
+      'Aynı şarja eklendi: $kalemler';
+  static const String islemYeniSarj = 'Yeni şarj';
+  static const String modeleKatma = 'Modele katma';
+  static const String modeleKat = 'Modele kat';
+  static const String modeleKatilmiyor = 'Modele katılmıyor';
+  static const String modeleKatildi = 'Ölçüm modele katılacak.';
+  static const String modeldenCikarildi = 'Ölçüm modele katılmayacak.';
+  static String bekletilenOlcum(int n) =>
+      '$n ölçüm modele alınmadı: eklenince doğrulama kötüleşti. Eski model '
+      'kullanılıyor.';
+  static const String yineDeModeleKat = 'Yine de modele kat';
+  static const String ilkDenemedeTutan = 'İlk denemede tutan (ΔE 2 ve altı)';
+  static const String ilkDenemeYok = 'Henüz ölçülmüş ilk deneme yok.';
+  static String ilkDenemeOrani(int sayi, int tutan, int yuzde) =>
+      '%$yuzde ($tutan / $sayi hedef)';
+  static String ayAdi(int yil, int ay) => '${const [
+        'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', //
+        'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+      ][ay - 1]} $yil';
+
+  static const String modelDurumu = 'Model durumu';
+  static const String modelDurumuAciklama =
+      'Hesap reçetelerinizi ne kadar iyi tahmin ediyor?';
+  static const String modelNasilSinandi =
+      'Her reçete sırayla dışarıda bırakıldı, rengi kalan reçetelerden tahmin '
+      'edildi ve cihaz ölçümüyle karşılaştırıldı.';
+  static const String ortancaFark = 'Ortanca fark';
+  static const String onda9Fark = '10 reçetenin 9’unda en çok';
+  static const String tutanOran = 'ΔE 2 ve altı';
+  static const String yeniYontem = 'Bu yöntem';
+  static const String eskiYontem = 'Eski yaklaşık yöntem';
+  static String sinananRecete(int n) => '$n reçeteyle sınandı.';
+  static String sinanamayanRecete(int n) =>
+      '$n reçete sınanamadı: içindeki bir pigment başka reçetede yok.';
+  static String farkliKosulRecete(int n) =>
+      '$n reçete kullanılmadı: ölçüm koşulu farklı ya da dalga boyu verisi '
+      'yok.';
+  static const String etkinBazYok = 'Baz malzeme yok';
+  static const String etkinBazYokAciklama =
+      'Önce Ayarlar’dan bir baz malzeme ekleyin.';
+  static const String modelVerisiYok = 'Bu bazda cihaz ölçümü olan reçete yok.';
+  static String numuneOnerisi(int n) =>
+      'Şu $n pigmentten birer numune basarsanız doğruluk artar';
+  static const String numuneOnerisiAciklama =
+      'Tek başına ya da yalnız beyazla basıp cihazla ölçün, reçete olarak '
+      'girin.';
+  static String azRecetedeKullanilmis(int n) => 'Yalnız $n reçetede var';
+  static const String miktariHepAyni = 'Miktarı hiç değişmemiş';
+  static String hepBirlikte(String kod) =>
+      'Hep $kod ile birlikte kullanılmış, etkisi ayırt edilemiyor';
+
+  /// Kaydetme başarısız olunca SnackBar metni (TASARIM 15.4): bağlantı ve
+  /// sunucu hatasında "yazdıklarınız duruyor"; diğer veri hatalarında
+  /// hatanın kendi metni; bilinmeyen hatada sunucu metni.
+  static String kaydetmeHatasi(Object hata) => switch (hata) {
+        BaglantiYokHatasi() => kaydedilemediBaglantiYok,
+        SunucuHatasi() => kaydedilemediSunucu,
+        VeriHatasi(:final mesaj) => mesaj,
+        _ => kaydedilemediSunucu,
       };
 }

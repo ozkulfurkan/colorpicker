@@ -13,7 +13,9 @@
     --csp` ile yapılır: CanvasKit yerelden yüklenir, dart2js eval kullanmaz.
     'wasm-unsafe-eval': CanvasKit ve sqlite3.wasm; worker-src: drift_worker.js;
     'unsafe-inline' stil: Flutter motorunun eklediği <style> öğeleri.
-    img-src blob:/data:: indirme ve fotoğraf. connect-src yalnız 'self'.
+    img-src blob:/data:: indirme ve fotoğraf. connect-src burada yalnız
+    'self'; CI web derlemesinden sonra tool/csp_supabase.py Supabase
+    proje adresini (tam kaynak, joker değil) ekler (docs/BULUT.md 5).
   -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 

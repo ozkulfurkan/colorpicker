@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:renk_recetesi/core/dosya/gecici_kopya.dart';
 import 'package:renk_recetesi/features/aktarim/gecici/gecici_dosya.dart';
 import 'package:renk_recetesi/features/aktarim/veri/aktarim_deposu_provider.dart';
 import 'package:renk_recetesi/features/aktarim/veri/csv.dart';
@@ -37,14 +38,20 @@ class PlatformDosyaSecici implements DosyaSecici {
   Future<List<SecilenDosya>?> sec() async {
     final dosyalar = await openFiles(acceptedTypeGroups: const [_tur]);
     if (dosyalar.isEmpty) return null;
-    return [
-      for (final d in dosyalar)
-        // ZIP sınırından büyük dosya belleğe okunmaz (siber sınır).
-        if (await d.length() > AktarimSinirlari.zipBaytEnCok)
-          SecilenDosya(d.name, Uint8List(0), cokBuyuk: true)
-        else
-          SecilenDosya(d.name, await d.readAsBytes()),
-    ];
+    try {
+      return [
+        for (final d in dosyalar)
+          // ZIP sınırından büyük dosya Dart belleğine okunmaz (siber sınır).
+          if (await d.length() > AktarimSinirlari.zipBaytEnCok)
+            SecilenDosya(d.name, Uint8List(0), cokBuyuk: true)
+          else
+            SecilenDosya(d.name, await d.readAsBytes()),
+      ];
+    } finally {
+      for (final d in dosyalar) {
+        await geciciKopyayiSil(d.path);
+      }
+    }
   }
 }
 

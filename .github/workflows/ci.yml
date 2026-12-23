@@ -1,16 +1,36 @@
 name: CI
 
+# Dakika tasarrufu (KARARLAR 2026-12-07): yalnız belge değişen push'larda CI
+# çalışmaz; main'e PR açılınca ayrıca çalışmaz (develop'ta zaten yeşil);
+# aynı dalda yeni push eski çalışmayı iptal eder (main hariç); TestFlight
+# (macOS, dakikası 10 kat sayılır) yalnız elle tetiklenir.
 on:
   push:
     branches: [develop, main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".claude/**"
   pull_request:
-    branches: [develop, main]
+    branches: [develop]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".claude/**"
   workflow_dispatch:
     inputs:
       ios:
         description: "iOS derlemesini de çalıştır (macOS, pahalı)"
         type: boolean
         default: false
+      testflight:
+        description: "TestFlight'a yükle (yalnız main; macOS, pahalı)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -102,9 +122,32 @@ jobs:
         run: |
           if [ -d test ]; then flutter test; else echo "test klasörü yok"; fi
 
+      # K8 (docs/BULUT.md 5, 6): Supabase adresi ve anon anahtarı yalnız
+      # main'de (push / elle) ve yalnız bu adımın env'inde; değerler komut
+      # satırına değil, geçici dosyaya (--dart-define-from-file) yazılır ve
+      # hemen silinir. Gizli yoksa (PR, fork, develop) derleme yine geçer,
+      # uygulama "Yapılandırma eksik" gösterir.
       - name: Web derlemesi
         if: steps.proje.outputs.var == 'true'
-        run: flutter build web --release --no-web-resources-cdn --csp
+        env:
+          SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.SUPABASE_URL || '' }}
+          SUPABASE_ANON_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.SUPABASE_ANON_KEY || '' }}
+        run: |
+          set +x
+          umask 077
+          tanim="$RUNNER_TEMP/bulut_tanimlari.json"
+          trap 'rm -f "$tanim"' EXIT
+          python3 -c 'import json,os,sys; json.dump({k: os.environ.get(k, "") for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY")}, open(sys.argv[1], "w"))' "$tanim"
+          flutter build web --release --no-web-resources-cdn --csp --dart-define-from-file="$tanim"
+
+      # CSP connect-src'ye SUPABASE_URL'den türetilen tam kaynak eklenir
+      # (joker yok). Adres yoksa CSP 'self' kalır. Duman testinin beklediği
+      # ilk ekranı (giris | eksik) DUMAN_BEKLENEN'e yazar.
+      - name: CSP connect-src (Supabase)
+        if: steps.proje.outputs.var == 'true'
+        env:
+          SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.SUPABASE_URL || '' }}
+        run: python3 tool/csp_supabase.py build/web/index.html
 
       - name: Drift web dosyaları (sqlite3.wasm, drift_worker.js)
         if: steps.proje.outputs.var == 'true'
@@ -118,8 +161,9 @@ jobs:
           echo "48c950cd8e3bc3cddb34816c860e228be8832bef07a297c27e9907c057ff8162  build/web/drift_worker.js
           e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9  build/web/sqlite3.wasm" | sha256sum -c -
 
-      # B-212/K7: derleme gerçek tarayıcıda açılır (Drift worker + IndexedDB +
-      # kod çakışması). Kırmızıysa web-yayin (needs) bozuk derlemeyi yayınlamaz.
+      # B-212/K7/K8: derleme gerçek tarayıcıda açılır; ilk ekran (giriş ya da
+      # "Yapılandırma eksik") CSP ihlali ve sayfa hatası olmadan gelmeli.
+      # Kırmızıysa web-yayin (needs) bozuk derlemeyi yayınlamaz.
       # Tarayıcı indirilmez: runner'daki google-chrome + kilitli playwright-core.
       - name: Web duman testi (tarayıcı)
         if: steps.proje.outputs.var == 'true'
@@ -171,13 +215,42 @@ jobs:
         with:
           version: 2.122.1
 
-      - name: Yerel veritabanı ve göçler
+      - name: Yerel Supabase (db, rest, auth, storage) ve göçler
         run: |
           supabase --version
-          supabase db start
+          supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: pgTAP testleri
         run: supabase test db
+
+      # Supabase depolarının Dart entegrasyon testleri (docs/BULUT.md 6).
+      # Anahtarlar yerel yığının herkesçe bilinen geliştirme anahtarlarıdır
+      # (gizli değil); yalnız bu adımın ortamına verilir, yazdırılmaz.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+
+      - name: Bağımlılıklar
+        run: flutter pub get --enforce-lockfile
+
+      # Taşıma testi eski yerel veritabanını (Drift) kullanır.
+      - name: Kod üretimi (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Supabase depo entegrasyon testleri
+        run: |
+          set +x
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' | sed 's/^/export SUPABASE_TEST_/')"
+          SUPABASE_TEST_ZORUNLU=1 flutter test test/bulut_entegrasyon
+
+      # Yedek al → yığını sil → boş projeye geri yükle → karşılaştır
+      # (docs/BULUT.md 8). Yerel yığını sildiği için en sonda; dakika
+      # tasarrufu için yalnız main'de ve elle tetiklemede.
+      - name: Yedekten geri yükleme denemesi
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: tool/geri_yukleme_denemesi.sh
 
       - name: Yerel veritabanını durdur
         if: always()
@@ -337,6 +410,17 @@ jobs:
           if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
       - name: iOS derlemesi (imzasız)
         run: flutter build ios --release --no-codesign
+      # K11: bütün akış, güvenli oturum ve geçici dosyalar küçük iPhone'da.
+      - name: Akış testi (iPhone SE simülatörü)
+        run: |
+          kimlik="$(xcrun simctl list devices available | grep 'iPhone SE' | grep -oE '[0-9A-F-]{36}' | head -1)"
+          if [ -z "$kimlik" ]; then
+            calisma="$(xcrun simctl list runtimes available | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+' | tail -1)"
+            kimlik="$(xcrun simctl create 'iPhone SE' com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$calisma")"
+          fi
+          xcrun simctl boot "$kimlik"
+          xcrun simctl bootstatus "$kimlik"
+          flutter test integration_test -d "$kimlik"
 
   # TestFlight yüklemesi (K7). Önce ucuz ubuntu işinde Apple anahtarları
   # denetlenir; yoksa macOS makinesi hiç açılmaz. Sertifika/profil depoda
@@ -348,7 +432,7 @@ jobs:
   # Denetim işi de aynı ortamda, yoksa ortam secret'larını göremez (G-802).
   ios-testflight-anahtar:
     needs: analiz-test-web
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.testflight
     runs-on: ubuntu-latest
     environment: testflight_23
     permissions:
@@ -371,7 +455,7 @@ jobs:
             echo "::notice::Apple anahtarları tanımlı değil; TestFlight yüklemesi atlandı."
             {
               echo "### TestFlight yüklemesi atlandı"
-              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak (depo ya da testflight_23 ortamı) eklenince main'e her birleştirmede TestFlight'a otomatik yüklenir (docs/DURUM.md)."
+              echo "APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID ve ASC_KEY_P8 GitHub secrets olarak (depo ya da testflight_23 ortamı) eklenince main'de elle tetiklemeyle (Run workflow → testflight) TestFlight'a yüklenir (docs/DURUM.md)."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -429,11 +513,22 @@ jobs:
           echo "Sürüm: $ad ($no)"
 
       # Generated.xcconfig'i (sürüm/derleme no) ve pod/SwiftPM yapılandırmasını hazırlar.
+      # K8: Supabase adresi/anahtarı --dart-define olarak Generated.xcconfig'e
+      # (DART_DEFINES) girer; değerler yalnız bu adımın env'inde, geçici
+      # dosyadan okunur. Gizli yoksa uygulama "Yapılandırma eksik" gösterir.
       - name: Flutter iOS yapılandırması
         env:
           SURUM_ADI: ${{ steps.surum.outputs.ad }}
           DERLEME_NO: ${{ steps.surum.outputs.no }}
-        run: flutter build ios --release --config-only --no-codesign --build-name="$SURUM_ADI" --build-number="$DERLEME_NO"
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set +x
+          umask 077
+          tanim="$RUNNER_TEMP/bulut_tanimlari.json"
+          trap 'rm -f "$tanim"' EXIT
+          python3 -c 'import json,os,sys; json.dump({k: os.environ.get(k, "") for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY")}, open(sys.argv[1], "w"))' "$tanim"
+          flutter build ios --release --config-only --no-codesign --build-name="$SURUM_ADI" --build-number="$DERLEME_NO" --dart-define-from-file="$tanim"
 
       # Anahtar ve geçici anahtar zinciri runner'ın geçici dizininde; loglara basılmaz.
       - name: API anahtarı ve geçici anahtar zinciri

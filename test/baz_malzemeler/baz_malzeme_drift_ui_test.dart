@@ -9,8 +9,10 @@ import 'package:renk_recetesi/core/veri/yeniden_deneme.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
-import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
+
+import '../yardimcilar/drift_depolari.dart';
+import '../yardimcilar/sahte_bulut.dart';
 
 // Baz malzeme ekranları gerçek Drift deposuyla (bellek içi SQLite):
 // varsayılan 5 kayıt listede mi, formdan eklenen veritabanında kalıcı mı?
@@ -40,7 +42,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         retry: yenidenDenemeYok,
-        overrides: [veritabaniProvider.overrideWithValue(db)],
+        overrides: [
+          ...bulutTestOverrides(),
+          ...driftDepoOverrides(db),
+        ],
         child: const RenkRecetesiUygulamasi(),
       ),
     );

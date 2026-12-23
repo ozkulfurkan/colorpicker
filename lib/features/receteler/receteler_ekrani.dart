@@ -6,6 +6,7 @@ import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
+import 'package:renk_recetesi/core/widgets/asagi_cek_yenile.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_baglanti_satiri.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
@@ -13,14 +14,18 @@ import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
 import 'package:renk_recetesi/core/widgets/icerik_alani.dart';
 import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
+import 'package:renk_recetesi/features/olcumler/veri/eksikler.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_saglayicilari.dart';
 import 'package:renk_recetesi/features/receteler/recete_satiri.dart';
 import 'package:renk_recetesi/features/receteler/recete_suzgeci.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
+import 'package:renk_recetesi/features/tasima/tasima_karti.dart';
 
 /// Reçete listesi (docs/TASARIM.md 9.3): arama, üç süzgeç çipi, koda göre
 /// satırlar, sonda arşiv bağlantısı, FAB "Yeni reçete". AppBar'ın sağında
-/// Ayarlar'a giriş butonu vardır (8.1).
+/// Ayarlar'a giriş butonu vardır (8.1). İzleyicide FAB ve arşiv yok,
+/// boş durum ekleme çağırmaz (15.3).
 class RecetelerEkrani extends ConsumerStatefulWidget {
   const RecetelerEkrani({super.key});
 
@@ -71,17 +76,24 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
     final etkin = ref.watch(etkinRecetelerProvider);
     final arsiv = ref.watch(arsivRecetelerProvider);
     final ekranGenisligi = MediaQuery.sizeOf(context).width;
+    final yonetici = ref.watch(yoneticiMiProvider);
 
     final Widget govde;
     if (etkin.hasError || arsiv.hasError) {
       govde = HataDurumu(
+        hata: etkin.error ?? arsiv.error,
         tekrarDene: _yenidenDene,
         yeniliyor: etkin.isLoading || arsiv.isLoading,
       );
     } else if (!etkin.hasValue || !arsiv.hasValue) {
       govde = const Yukleniyor();
     } else {
-      govde = _icerik(etkin.requireValue, arsiv.requireValue.length);
+      // Arşiv yönetim işidir; izleyiciye gösterilmez (15.3).
+      govde = _icerik(
+        etkin.requireValue,
+        yonetici ? arsiv.requireValue.length : 0,
+        yonetici: yonetici,
+      );
     }
 
     return Scaffold(
@@ -93,28 +105,47 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
         ),
         actions: const [AyarlarButonu()],
       ),
-      body: IcerikAlani(child: govde),
-      // Geniş ekranda FAB içerik alanının sağ alt köşesine hizalanır.
-      floatingActionButton: Padding(
-        padding: EdgeInsets.only(
-          right: IcerikAlani.kenarBoslugu(ekranGenisligi),
-        ),
-        child: FloatingActionButton.extended(
-          heroTag: null,
-          onPressed: () => _ac(Yollar.receteYeni),
-          icon: const Icon(Icons.add),
-          label: const Text(Metinler.yeniRecete),
-        ),
+      // Eski yerel veri varsa taşıma kartı listenin üstünde (TASARIM 15.6).
+      body: IcerikAlani(
+        child: yonetici
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const TasimaKarti(),
+                  Expanded(child: govde),
+                ],
+              )
+            : govde,
       ),
+      // Geniş ekranda FAB içerik alanının sağ alt köşesine hizalanır.
+      floatingActionButton: !yonetici
+          ? null
+          : Padding(
+              padding: EdgeInsets.only(
+                right: IcerikAlani.kenarBoslugu(ekranGenisligi),
+              ),
+              child: FloatingActionButton.extended(
+                heroTag: null,
+                onPressed: () => _ac(Yollar.receteYeni),
+                icon: const Icon(Icons.add),
+                label: const Text(Metinler.yeniRecete),
+              ),
+            ),
     );
   }
 
-  Widget _icerik(List<ReceteDetayi> etkinler, int arsivSayisi) {
+  Widget _icerik(
+    List<ReceteDetayi> etkinler,
+    int arsivSayisi, {
+    required bool yonetici,
+  }) {
     if (etkinler.isEmpty && arsivSayisi == 0) {
-      return const BosDurum(
+      return BosDurum(
         ikon: Icons.receipt_long_outlined,
         baslik: Metinler.recetelerBosBaslik,
-        aciklama: Metinler.recetelerBosAciklama,
+        aciklama: yonetici
+            ? Metinler.recetelerBosAciklama
+            : Metinler.recetelerIzleyiciBosAciklama,
       );
     }
     if (etkinler.isEmpty) {
@@ -164,6 +195,20 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
       const SizedBox(height: Bosluk.b2),
     ];
 
+    final hazir = hazirReceteSayisi(etkinler);
+    if (yonetici && suzgec.bosMu && hazir < etkinler.length) {
+      ogeler.add(
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: Bosluk.b4),
+          minTileHeight: 56,
+          leading: const Icon(Icons.checklist),
+          title: Text(Metinler.hazirSayaci(etkinler.length, hazir)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _ac(Yollar.receteEksikler),
+        ),
+      );
+    }
+
     if (sonuclar.isEmpty) {
       ogeler.add(
         Padding(
@@ -212,10 +257,13 @@ class _RecetelerEkraniState extends ConsumerState<RecetelerEkrani> {
       }
     }
 
-    return ListView(
-      // FAB'ın altında son satır kalmasın.
-      padding: const EdgeInsets.only(bottom: 88),
-      children: ogeler,
+    return AsagiCekYenile(
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // FAB'ın altında son satır kalmasın.
+        padding: const EdgeInsets.only(bottom: 88),
+        children: ogeler,
+      ),
     );
   }
 }

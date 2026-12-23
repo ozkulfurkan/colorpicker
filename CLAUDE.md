@@ -57,6 +57,10 @@ bir sonraki oturum `docs/DURUM.md` dosyasından kaldığı yerden devam eder.
 - **Kapsam:** Sadece `docs/YOL_HARITASI.md` içindeki aktif faz. Yapay zekâ asistanı ileride; şimdi yapılmaz.
 - **Veri ayrımı:** Fotoğraftan çıkan renk değerleri ile cihazla ölçülen değerler ayrı alanlarda tutulur, asla karıştırılmaz.
 - **Gizli bilgi yok:** API anahtarı, parola, Supabase anahtarı koda veya depoya girmez. `--dart-define` / ortam değişkeni kullanılır.
+- **Ticari sır:** Gerçek reçete, pigment kodu, müşteri adı veya fotoğraf depoya, teste, günlüğe girmez. Testlerde uydurma veri kullanılır.
+- **Servis rolü anahtarı** uygulamaya veya web çıktısına girmez.
+- **Fotoğraf kovası özel kalır;** fotoğraf ya kimlikli indirilir ya da kısa süreli imzalı adresle açılır.
+- **Oturum bilgisi** mobilde güvenli depoda (Keychain / Keystore) tutulur.
 - **Dal:** Çalışma `develop` dalında. `main` dalına doğrudan push yok; sadece proje müdürünün PR birleştirmesi.
 - **Commit mesajları Türkçe**, kısa ve açıklayıcı.
 - **Testsiz kod birleşmez:** Her yeni ekran veya veri işlevi en az bir test ile gelir.

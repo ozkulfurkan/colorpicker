@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/kimlik.dart';
+import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -18,6 +20,7 @@ import 'package:renk_recetesi/core/widgets/renk_kutucugu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
+import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/numune_olcumu.dart';
 
 /// Rakamlar alt alta hizalı.
@@ -56,8 +59,20 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
 
   bool _anaYap = false;
   bool _kaydediliyor = false;
+
+  /// Yükleme oranı (yüzde 10'luk adımlarla; TASARIM 15.5). `null`: yükleme
+  /// başlamadı.
+  int? _yuzde;
+
+  /// Fotoğrafın kimliği bir kez üretilir: bağlantı koparken yeniden
+  /// kaydetmede yinelenen fotoğraf oluşmaz (TASARIM 15.4).
+  final String _yeniId = yeniKimlik();
   bool _cikisSerbest = false;
   bool _soruAcik = false;
+
+  /// Yükleme sırasında "Durdur" seçildi: sonraki ilerleme bildirimi hata
+  /// atar ve depo satırı yazmadan durur (TASARIM 15.5).
+  bool _durduruldu = false;
 
   final FocusNode _baslikOdak = FocusNode(debugLabel: 'adimBasligi');
   late final CikisSorusu _cikisSorusu = _cikisSor;
@@ -91,7 +106,11 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
 
   /// Uygulama içi geri (AppBar, iOS kaydırma): önceki adım; Adım 1'de soru.
   Future<void> _geriIstendi(bool cikildi, Object? sonuc) async {
-    if (cikildi || _cikisSerbest || _kaydediliyor || _soruAcik) return;
+    if (cikildi || _cikisSerbest || _soruAcik) return;
+    if (_kaydediliyor) {
+      if (await _yuklemeyiDurdur() && mounted) Navigator.of(context).pop();
+      return;
+    }
     if (_adim > 0) {
       _adimaGec(_adim - 1);
       return;
@@ -107,12 +126,34 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
   /// Web'de tarayıcı geri tuşu / adres değişikliği (`GoRoute.onExit`).
   Future<bool> _cikisSor() async {
     if (_cikisSerbest || _foto == null || !mounted) return true;
-    if (_kaydediliyor || _soruAcik) return false;
+    if (_soruAcik) return false;
+    if (_kaydediliyor) return _yuklemeyiDurdur();
     _soruAcik = true;
     final cik = await _cikisOnayi();
     _soruAcik = false;
     if (cik) _cikisSerbest = true;
     return cik;
+  }
+
+  /// Yükleme sürerken geri: "Yükleme durdurulsun mu?" (15.5). Onaylanırsa
+  /// yükleme durdurulur ve ekrandan çıkılabilir.
+  Future<bool> _yuklemeyiDurdur() async {
+    _soruAcik = true;
+    final durdur = await showDialog<bool>(
+      context: context,
+      builder: (context) => const OnayDiyalogu(
+        baslik: Metinler.yuklemeDurdurulsunMu,
+        icerik: [Metinler.fotografKaydedilmez],
+        onayMetni: Metinler.durdur,
+        vazgecMetni: Metinler.devamEt,
+      ),
+    );
+    _soruAcik = false;
+    // Soru açıkken yükleme bittiyse ekran zaten kapanıyor.
+    if (durdur != true || !_kaydediliyor) return false;
+    _durduruldu = true;
+    _cikisSerbest = true;
+    return true;
   }
 
   Future<bool> _cikisOnayi() async {
@@ -168,7 +209,10 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
       return;
     }
     final mesajci = ScaffoldMessenger.maybeOf(context);
-    setState(() => _kaydediliyor = true);
+    setState(() {
+      _kaydediliyor = true;
+      _yuzde = null;
+    });
     try {
       await ref.read(fotografDeposuProvider).ekle(
             FotografGirdisi(
@@ -180,16 +224,44 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
               fotoLab: olcum.fotoLabDegeri,
               anaYap: _anaYap,
             ),
+            id: _yeniId,
+            ilerleme: _ilerledi,
           );
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _kaydediliyor = false);
-      bilgiGoster(mesajci, context, Metinler.fotografKaydedilemedi);
+    } catch (hata) {
+      if (!mounted || _durduruldu) return;
+      setState(() {
+        _kaydediliyor = false;
+        _yuzde = null;
+      });
+      switch (hata) {
+        case BaglantiYokHatasi() || SunucuHatasi():
+          // Ekran ve işaretlenen bölgeler kalır; yeniden denenebilir.
+          bilgiGoster(
+            mesajci,
+            context,
+            Metinler.fotografYuklenemedi,
+            eylem: SnackBarAction(
+              label: Metinler.tekrarDene,
+              onPressed: _kaydet,
+            ),
+          );
+        case VeriHatasi(:final mesaj):
+          bilgiGoster(mesajci, context, mesaj);
+        default:
+          bilgiGoster(mesajci, context, Metinler.fotografKaydedilemedi);
+      }
       return;
     }
-    if (!mounted) return;
+    if (!mounted || _durduruldu) return;
     _cikisSerbest = true;
     Navigator.of(context).pop(true);
+  }
+
+  void _ilerledi(double oran) {
+    if (_durduruldu) throw const YuklemeDurduruldu();
+    if (!mounted) return;
+    final yuzde = (oran.clamp(0, 1) * 10).floor() * 10;
+    if (yuzde != _yuzde) setState(() => _yuzde = yuzde);
   }
 
   // ---------------------------------------------------------------------
@@ -254,22 +326,25 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
             ? null
             : ListenableBuilder(
                 listenable: olcum,
-                builder: (context, _) => KaydetCubugu(
-                  kaydediliyor: _kaydediliyor,
-                  metin: _adim == 2 ? Metinler.kaydet : Metinler.devam,
-                  onPressed: _devamAcik ? _devam : null,
-                  ikincil: _adim == 1
-                      ? TextButton(
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(
-                              Olculer.butonYuksekligi,
-                              Olculer.butonYuksekligi,
+                builder: (context, _) => _YuklemeCubugu(
+                  yuzde: _kaydediliyor ? _yuzde : null,
+                  child: KaydetCubugu(
+                    kaydediliyor: _kaydediliyor,
+                    metin: _adim == 2 ? Metinler.kaydet : Metinler.devam,
+                    onPressed: _devamAcik ? _devam : null,
+                    ikincil: _adim == 1
+                        ? TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(
+                                Olculer.butonYuksekligi,
+                                Olculer.butonYuksekligi,
+                              ),
                             ),
-                          ),
-                          onPressed: _referansYok,
-                          child: const Text(Metinler.referansYok),
-                        )
-                      : null,
+                            onPressed: _referansYok,
+                            child: const Text(Metinler.referansYok),
+                          )
+                        : null,
+                  ),
                 ),
               ),
       ),
@@ -360,5 +435,51 @@ class _FotografEkleEkraniState extends ConsumerState<FotografEkleEkrani> {
       const SizedBox(height: Bosluk.b2),
       Text(Metinler.fotoCihazNotu, style: ikincil),
     ];
+  }
+}
+
+/// Kaydetme çubuğunun üstünde yükleme ilerlemesi (TASARIM 15.5):
+/// belirli `LinearProgressIndicator` ve "Fotoğraf yükleniyor… %40". Ekran
+/// okuyucu yalnız başta ve sonda bildirir (her adımı okumaz).
+class _YuklemeCubugu extends StatelessWidget {
+  const _YuklemeCubugu({required this.yuzde, required this.child});
+
+  final int? yuzde;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final y = yuzde;
+    if (y == null) return child;
+    final tema = Theme.of(context);
+    final metin = Metinler.fotografYukleniyor(y);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding:
+              const EdgeInsets.fromLTRB(Bosluk.b4, Bosluk.b2, Bosluk.b4, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: y / 100,
+                  minHeight: 4,
+                  color: tema.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: Bosluk.b2),
+              Semantics(
+                liveRegion: y == 0 || y == 100,
+                child: Text(metin, style: tema.textTheme.bodySmall),
+              ),
+            ],
+          ),
+        ),
+        child,
+      ],
+    );
   }
 }

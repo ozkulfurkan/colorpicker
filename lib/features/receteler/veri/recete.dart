@@ -4,6 +4,8 @@ import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/zaman.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/formulasyon/veri/hedef.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
@@ -11,8 +13,8 @@ import 'package:renk_recetesi/features/receteler/veri/recete_hesaplari.dart';
 /// Arşivdeki bir reçetenin başlık bilgileri (depo katmanının modeli).
 ///
 /// `foto_*` alanı yoktur (B2); fotoğraf değeri K3'te [anaFotografId] ile
-/// seçilen fotoğraftan okunur. `cihaz_*` alanları Faz 1'e kadar modele
-/// alınmaz; hiçbir kod yazmaz.
+/// seçilen fotoğraftan okunur. Cihaz ölçümleri ayrı tablodadır
+/// ([ReceteDetayi.gecerliOlcum]); eski `cihaz_*` sütunları kullanılmaz.
 class Recete {
   Recete({
     required this.id,
@@ -30,6 +32,7 @@ class Recete {
     required this.olusturmaZamani,
     required this.guncellemeZamani,
     this.partiMiktariKg,
+    this.denemeNo,
   });
 
   final String id;
@@ -60,6 +63,10 @@ class Recete {
   /// Parti miktarı (baz malzeme, kg; K6). Doluysa kalemler miktarla
   /// girilmiştir ([ReceteKalemi.girisMiktari]).
   final double? partiMiktariKg;
+
+  /// Hedefinin kaçıncı denemesi ([ReceteDetayi.hedef]); deneme değilse
+  /// `null`.
+  final int? denemeNo;
 }
 
 /// Reçetedeki bir pigment ve oranı. [pigment] arşivli olabilir (eski
@@ -94,6 +101,8 @@ class ReceteDetayi {
     required this.recete,
     required this.bazMalzeme,
     required this.kalemler,
+    this.gecerliOlcum,
+    this.hedef,
   });
 
   final Recete recete;
@@ -101,6 +110,12 @@ class ReceteDetayi {
 
   /// `sira`'ya göre sıralı.
   final List<ReceteKalemi> kalemler;
+
+  /// Reçetenin rengi sayılan cihaz ölçümü (yoksa `null`).
+  final CihazOlcum? gecerliOlcum;
+
+  /// Bu reçete bir rengi tutturma denemesiyse istenen renk.
+  final RenkHedefi? hedef;
 
   double get toplamPhr => toplamPhrHesapla(kalemler);
 
@@ -158,6 +173,8 @@ class ReceteGirdisi {
     this.notlar,
     this.kalemler = const [],
     this.partiMiktariKg,
+    this.olcum,
+    this.hedef,
   });
 
   final String kod;
@@ -173,6 +190,14 @@ class ReceteGirdisi {
 
   /// Parti miktarı (kg; K6). Doluysa her kalem miktarla girilmiştir.
   final double? partiMiktariKg;
+
+  /// Reçeteyle birlikte yazılacak ve geçerli olacak ölçüm; `null` ise
+  /// ölçümlere dokunulmaz.
+  final OlcumGirdisi? olcum;
+
+  /// Yeni reçete bu hedefin sıradaki denemesi olur (kimlik istemcide
+  /// üretilir; hedef yoksa birlikte eklenir). Güncellemede yok sayılır.
+  final RenkHedefi? hedef;
 
   /// Doğrular ve normalleştirir: kod (B4, B-201), metinler görünmez
   /// karakterlerden temizlenip (G-301) trim, boş isteğe bağlı metinler
@@ -202,7 +227,7 @@ class ReceteGirdisi {
             yeniNotlar, Metinler.notlar, GirdiSinirlari.notlarEnCok) ??
         receteTarihiDenetle(tarih) ??
         _ilkHata(kalemler.map((k) => oranPhrDenetle(k.oranPhr))) ??
-        _partiHatasi(partiMiktariKg);
+        partiHatasi(partiMiktariKg);
     if (hata != null) throw GecersizVeriHatasi(hata);
     miktarTutarliliginiDenetle(partiMiktariKg, kalemler);
     final gun = tarih;
@@ -218,11 +243,13 @@ class ReceteGirdisi {
       notlar: yeniNotlar,
       kalemler: List.unmodifiable(kalemler),
       partiMiktariKg: partiMiktariKg,
+      olcum: olcum?.normallestir(),
+      hedef: hedef,
     );
   }
 }
 
-String? _partiHatasi(double? kg) {
+String? partiHatasi(double? kg) {
   if (kg == null) return null;
   return switch (partiDenetle(kg)) {
     null => null,

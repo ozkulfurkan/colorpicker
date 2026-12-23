@@ -22,6 +22,7 @@ import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf_deposu_provider.dart';
+import 'package:renk_recetesi/features/oturum/oturum_saglayicilari.dart';
 
 /// Fotoğraf detayı (docs/TASARIM.md 10.7): fotoğrafı ve ölçülen bölgeyi
 /// görmek (salt okunur). "Ana fotoğraf yap" onaysız; ana olmayan fotoğraf
@@ -74,6 +75,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
     } else if (durum.hasError) {
       govde = IcerikAlani(
         child: HataDurumu(
+          hata: durum.error,
           yeniliyor: durum.isLoading,
           tekrarDene: () =>
               ref.invalidate(fotografIzleProvider(widget.fotografId)),
@@ -96,6 +98,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
   }
 
   Widget _icerik(Fotograf foto) {
+    final yonetici = ref.watch(yoneticiMiProvider);
     final tema = Theme.of(context);
     final renkler = tema.colorScheme;
     final ikincil = tema.textTheme.bodySmall?.copyWith(
@@ -180,7 +183,7 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
                 ],
               ),
             )
-          else
+          else if (yonetici)
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
@@ -189,12 +192,15 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
                 label: const Text(Metinler.anaFotografYap),
               ),
             ),
-          if (!foto.arsivlendi) ...[
+          // İzleyicide "Ana fotoğraf yap" ve arşivleme yok (15.3).
+          if (yonetici && !foto.arsivlendi) ...[
             const SizedBox(height: Bosluk.b6),
             const Divider(),
             const SizedBox(height: Bosluk.b6),
           ],
-          if (foto.ana)
+          if (!yonetici)
+            const SizedBox.shrink()
+          else if (foto.ana)
             Text(Metinler.anaArsivlenemez, style: ikincil)
           else if (!foto.arsivlendi) ...[
             Align(
@@ -215,7 +221,6 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
 
   /// Fotoğraf ve işaretler; en çok 640 × 480 (TASARIM 10.7).
   Widget _gorsel(Fotograf foto) {
-    final tema = Theme.of(context);
     final bayt = ref.watch(fotografBaytProvider(foto.id));
     final veri = bayt.value;
     final boyut = veri == null ? null : jpegBoyutu(veri);
@@ -250,30 +255,22 @@ class _FotografDetayEkraniState extends ConsumerState<FotografDetayEkrani> {
       );
     }
     if (bayt.isLoading) {
-      return SizedBox(
+      return const SizedBox(
         height: 240,
-        child: ColoredBox(color: tema.colorScheme.surfaceContainerHighest),
+        child: ClipRRect(
+          borderRadius: BorderRadius.all(Radius.circular(Kose.kMd)),
+          child: FotografYukleniyor(),
+        ),
       );
     }
-    // Dosya okunamadı ya da yok: değerler yine gösterilir (10.9).
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(
-          height: 240,
-          child: ClipRRect(
-            borderRadius: BorderRadius.all(Radius.circular(Kose.kMd)),
-            child: FotografOkunamadi(),
-          ),
-        ),
-        const SizedBox(height: Bosluk.b2),
-        Text(
-          Metinler.fotografGosterilemiyor,
-          style: tema.textTheme.bodySmall?.copyWith(
-            color: tema.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+    // Dosya okunamadı, yüklenemedi ya da yok: değerler (Foto L*a*b*)
+    // veritabanından geldiği için yine gösterilir (10.9, 15.5).
+    return const SizedBox(
+      height: 240,
+      child: ClipRRect(
+        borderRadius: BorderRadius.all(Radius.circular(Kose.kMd)),
+        child: FotografOkunamadi(metin: Metinler.fotografGosterilemedi),
+      ),
     );
   }
 

@@ -48,6 +48,14 @@ class BellekFotografDeposu implements FotografDeposu {
 
   int ekleCagrisi = 0;
 
+  /// Verilirse `ekle` (yüzde 40'ı bildirdikten sonra) bu tamamlanana kadar
+  /// bekler.
+  Completer<void>? ekleKapisi;
+
+  /// Verilirse `ekle` yüklemenin ortasında bu hatayı atar (ör.
+  /// `BaglantiYokHatasi`).
+  Object? ekleHatasi;
+
   DateTime _simdi() => milisaniyeyeKirp(_saat());
 
   Fotograf _guncel(Fotograf f) => Fotograf(
@@ -156,7 +164,11 @@ class BellekFotografDeposu implements FotografDeposu {
   }
 
   @override
-  Future<Fotograf> ekle(FotografGirdisi girdi) async {
+  Future<Fotograf> ekle(
+    FotografGirdisi girdi, {
+    String? id,
+    void Function(double oran)? ilerleme,
+  }) async {
     ekleCagrisi++;
     if (kayitHatasi) throw StateError('test: kayıt hatası');
     final simdi = _simdi();
@@ -164,9 +176,17 @@ class BellekFotografDeposu implements FotografDeposu {
     if (await _receteler.getir(girdi.receteId) == null) {
       throw KayitBulunamadiHatasi();
     }
-    final id = yeniKimlik();
-    _fotograflar[id] = Fotograf(
-      id: id,
+    final kimlik = id ?? yeniKimlik();
+    final mevcut = _fotograflar[kimlik];
+    if (mevcut != null) return _guncel(mevcut);
+    // Yükleme benzetimi: yarıda bildir, kapı açılınca bitir (TASARIM 15.5).
+    ilerleme?.call(0.4);
+    await ekleKapisi?.future;
+    final hata = ekleHatasi;
+    if (hata != null) throw hata;
+    ilerleme?.call(1);
+    _fotograflar[kimlik] = Fotograf(
+      id: kimlik,
       receteId: girdi.receteId,
       cekimTarihi: cekim,
       bolge: girdi.bolge,
@@ -179,12 +199,12 @@ class BellekFotografDeposu implements FotografDeposu {
       olusturmaZamani: simdi,
       guncellemeZamani: simdi,
     );
-    _baytlar[id] = Uint8List.fromList(girdi.dosya.bayt);
+    _baytlar[kimlik] = Uint8List.fromList(girdi.dosya.bayt);
     if (!_ana.containsKey(girdi.receteId) || girdi.anaYap) {
-      _ana[girdi.receteId] = id;
+      _ana[girdi.receteId] = kimlik;
     }
     _degisti.add(null);
-    return _guncel(_fotograflar[id]!);
+    return _guncel(_fotograflar[kimlik]!);
   }
 
   Fotograf _bul(String fotografId) {

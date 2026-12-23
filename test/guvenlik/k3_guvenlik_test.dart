@@ -447,7 +447,7 @@ void main() {
     });
   });
 
-  test('uygulama yalnız app-settings: adresini açar (url_launcher)', () {
+  test('uygulama yalnız app-settings: ve otpauth: adreslerini açar', () {
     final cagrilar = <String>[];
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
@@ -458,7 +458,13 @@ void main() {
       }
       expect(metin.contains('canLaunch'), isFalse, reason: f.path);
     }
-    expect(cagrilar, ["Uri.parse('app-settings:')"]);
+    // `uri`: iki adımlı doğrulama kurulumu; şema denetimiyle birlikte.
+    expect(cagrilar, unorderedEquals(['uri', "Uri.parse('app-settings:')"]));
+    expect(
+      File('lib/features/oturum/ikinci_adim_ekranlari.dart')
+          .readAsStringSync(),
+      contains("uri.isScheme('otpauth') && await launchUrl(uri)"),
+    );
   });
 
   group('K3 kapanışında düzeltilenler (G-401..G-403)', () {

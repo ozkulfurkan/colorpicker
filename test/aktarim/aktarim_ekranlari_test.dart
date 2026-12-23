@@ -105,9 +105,10 @@ Future<void> _metneDokun(WidgetTester tester, String metin) =>
 
 void main() {
   group('Ayarlar (13.1)', () {
-    testWidgets('üç satır; İçe ve Dışa aktar sayfaları açılır', (tester) async {
+    testWidgets('satırlar; İçe ve Dışa aktar sayfaları açılır', (tester) async {
       await _ac(tester, Yollar.ayarlar);
-      expect(find.byType(ListTile), findsNWidgets(3));
+      // Beş ayar satırı + Hesap (TASARIM 15.2).
+      expect(find.byType(ListTile), findsNWidgets(6));
       expect(find.text(Metinler.iceAktarAciklama), findsOneWidget);
       expect(find.text(Metinler.disaAktarAciklama), findsOneWidget);
       expect(find.byIcon(Icons.download_outlined), findsOneWidget);
@@ -140,6 +141,7 @@ void main() {
         'pigmentler.csv',
         'receteler.csv',
         'recete_pigmentleri.csv',
+        'olcumler.csv',
       ]);
       // Yalnız başlık satırı: örnek veri yok.
       for (final c in zipAc(bayt)) {
@@ -439,7 +441,7 @@ void main() {
       expect(ad, 'renk-recetesi-yedek-2026-12-07.zip');
       expect(mime, zipMime);
       final csvler = zipAc(bayt);
-      expect(csvler, hasLength(4));
+      expect(csvler, hasLength(5));
       expect(utf8.decode(csvler[3].bayt!), contains('R1;PVAR;1,5'));
       expect(find.text(Metinler.yedekHazirlandi), findsOneWidget);
     });

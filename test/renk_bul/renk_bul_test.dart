@@ -13,7 +13,6 @@ import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
-import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/fotograflar/fotograf_saglayicilari.dart';
@@ -25,6 +24,7 @@ import 'package:renk_recetesi/features/receteler/veri/drift_recete_deposu.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
 import 'package:renk_recetesi/features/renk_bul/renk_bul_saglayicilari.dart';
 import 'package:renk_recetesi/features/renk_bul/veri/renk_bul.dart';
+import '../yardimcilar/drift_depolari.dart';
 
 final DateTime _t = DateTime.utc(2026, 12, 6);
 
@@ -422,7 +422,7 @@ void main() {
     setUp(() {
       db = Veritabani(NativeDatabase.memory());
       kapsayici = ProviderContainer(
-        overrides: [veritabaniProvider.overrideWithValue(db)],
+        overrides: driftDepoOverrides(db),
       );
     });
 
@@ -534,7 +534,7 @@ void main() {
 
     test('kaynak hata verirse hata durumu döner', () async {
       final k = ProviderContainer(overrides: [
-        veritabaniProvider.overrideWithValue(db),
+        ...driftDepoOverrides(db),
         anaFotolarProvider
             .overrideWith((ref) => Stream.error(StateError('test'))),
       ]);

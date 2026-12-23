@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -12,6 +13,7 @@ import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
+import 'package:renk_recetesi/core/widgets/cakisma_karti.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
 import 'package:renk_recetesi/core/widgets/geri_butonu.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
@@ -51,12 +53,15 @@ class BazMalzemeFormuEkrani extends ConsumerWidget {
               ),
             )
           : _BazMalzemeFormu(
-              key: ValueKey(bazMalzeme.id),
+              key: ValueKey(
+                (bazMalzeme.id, ref.watch(formKusagiProvider(bazMalzeme.id))),
+              ),
               baslangic: bazMalzeme,
             ),
       loading: () => const _DurumSayfasi(govde: Yukleniyor()),
       error: (hata, iz) => _DurumSayfasi(
         govde: HataDurumu(
+          hata: hata,
           yeniliyor: durum.isLoading,
           tekrarDene: () => ref.invalidate(bazMalzemeProvider(id)),
         ),
@@ -141,6 +146,10 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
   /// Kayıt, arşivleme ya da arşivden çıkarma sürüyor.
   bool _isleniyor = false;
 
+  /// Yeni kaydın kimliği formda bir kez üretilir: bağlantı koparken
+  /// "Kaydet"e yeniden basılırsa yinelenen kayıt oluşmaz (TASARIM 15.4).
+  final String _yeniId = yeniKimlik();
+
   /// Çıkış onaylandı ya da form kendisi kapanıyor: yeniden sorulmaz.
   bool _cikisSerbest = false;
 
@@ -149,6 +158,49 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
 
   /// `GoRoute.onExit` için kaydedilen soru (UI-101).
   late final CikisSorusu _cikisSorusu = _cikisSor;
+
+
+  /// Kaydetme çakışmaya düştü (TASARIM 15.4): formun üstünde kart.
+  bool _cakisma = false;
+  final GlobalKey _cakismaAnahtari = GlobalKey();
+
+  void _cakismaGoster() {
+    setState(() {
+      _isleniyor = false;
+      _cakisma = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final kart = _cakismaAnahtari.currentContext;
+      if (kart != null) Scrollable.ensureVisible(kart);
+    });
+  }
+
+  /// "Güncel hâlini yükle": onaydan sonra kayıt yeniden okunur ve form
+  /// onunla yeniden kurulur; kayıt yoksa ya da arşivlendiyse üst listeye.
+  Future<void> _guncelHaliniYukle() async {
+    final eski = widget.baslangic;
+    if (eski == null || _isleniyor) return;
+    if (!await guncelHaliniYukleOnayi(context) || !mounted) return;
+    final id = eski.id;
+    final kokMesajci = ScaffoldMessenger.maybeOf(context);
+    setState(() => _isleniyor = true);
+    try {
+      final yeni = await ref.refresh(bazMalzemeProvider(id).future);
+      if (!mounted) return;
+      _cikisSerbest = true;
+      if (yeni == null || yeni.arsivlendi && !eski.arsivlendi) {
+        bilgiGoster(kokMesajci, context, Metinler.kayitArtikYok);
+        context.go(Yollar.bazMalzemeler);
+        return;
+      }
+      ref.read(formKusagiProvider(id).notifier).yenile();
+    } catch (_) {
+      if (!mounted) return;
+      _cikisSerbest = false;
+      setState(() => _isleniyor = false);
+      _mesajGoster(Metinler.baglantiYok);
+    }
+  }
 
   bool get _duzenleme => widget.baslangic != null;
   bool get _arsivde => widget.baslangic?.arsivlendi ?? false;
@@ -259,8 +311,12 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
     setState(() => _isleniyor = true);
     try {
       final bazMalzeme = duzenlenen == null
-          ? await depo.ekle(girdi)
-          : await depo.guncelle(duzenlenen.id, girdi);
+          ? await depo.ekle(girdi, id: _yeniId)
+          : await depo.guncelle(
+              duzenlenen.id,
+              girdi,
+              beklenen: duzenlenen.guncellemeZamani,
+            );
       if (!mounted) return;
       _kapat(
         BazMalzemeFormSonucu(
@@ -281,15 +337,22 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
         _formAnahtari.currentState?.validate();
         _odakla(_kodOdak);
       });
+    } on CakismaHatasi {
+      if (!mounted) return;
+      _cakismaGoster();
     } on GecersizVeriHatasi catch (hata) {
       // Form denetiminden kaçan depo kuralı: mesaj olduğu gibi gösterilir.
       if (!mounted) return;
       setState(() => _isleniyor = false);
       _mesajGoster(hata.mesaj);
-    } catch (_) {
+    } catch (hata) {
       if (!mounted) return;
       setState(() => _isleniyor = false);
-      _mesajGoster(Metinler.bazMalzemeKaydedilemedi);
+      _mesajGoster(
+        hata is VeriHatasi
+            ? Metinler.kaydetmeHatasi(hata)
+            : Metinler.bazMalzemeKaydedilemedi,
+      );
     }
   }
 
@@ -411,6 +474,14 @@ class _BazMalzemeFormuState extends ConsumerState<_BazMalzemeFormu> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_cakisma) ...[
+                          CakismaKarti(
+                            key: _cakismaAnahtari,
+                            guncelHaliniYukle:
+                                _isleniyor ? null : _guncelHaliniYukle,
+                          ),
+                          const SizedBox(height: Bosluk.b4),
+                        ],
                         ..._alanlar(context),
                         if (kisa)
                           KaydetCubugu(

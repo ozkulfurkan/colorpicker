@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/core/veri/girdi_sinirlari.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
@@ -8,6 +9,8 @@ import 'package:renk_recetesi/features/aktarim/veri/aktarim_bicimi.dart';
 import 'package:renk_recetesi/features/aktarim/veri/csv.dart';
 import 'package:renk_recetesi/features/aktarim/veri/zip.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
+import 'package:renk_recetesi/features/olcumler/veri/reflektans_coz.dart';
 import 'package:renk_recetesi/features/pigmentler/veri/pigment.dart';
 import 'package:renk_recetesi/features/receteler/veri/miktar_hesaplari.dart';
 import 'package:renk_recetesi/features/receteler/veri/recete.dart';
@@ -41,6 +44,7 @@ final class OkunanDosya {
     this.cihazSutunlari = const [],
     this.fotoSutunlari = const [],
     this.taninmayanSutunlar = const [],
+    this.dalgaBoylari = const [],
   });
 
   /// Görünen ad: seçicideki ad ya da "yedek.zip › receteler.csv".
@@ -57,6 +61,9 @@ final class OkunanDosya {
   final List<String> cihazSutunlari;
   final List<String> fotoSutunlari;
   final List<String> taninmayanSutunlar;
+
+  /// Ölçüm dosyasındaki dalga boyu sütunları (nm, hücre sırası), artan.
+  final List<(int, int)> dalgaBoylari;
 
   bool get okundu => hata == null && tablo != null && tur != null;
 }
@@ -171,8 +178,9 @@ OkunanDosya _csvDosyasiOku(String ad, Uint8List bayt) {
   final anahtarlar = <String, int>{};
   final hamAdlar = <String, String>{};
   for (final (i, hucre) in tablo.baslik.indexed) {
-    final a = baslikAnahtari(hucre);
+    var a = baslikAnahtari(hucre);
     if (a.isEmpty) continue;
+    a = Sutun.esAnlam[a] ?? a;
     if (anahtarlar.containsKey(a)) {
       return OkunanDosya(ad: ad, hata: Metinler.sutunTekrar(a));
     }
@@ -204,12 +212,25 @@ OkunanDosya _csvDosyasiOku(String ad, Uint8List bayt) {
       hata: Metinler.sutunYok(tur.birindenBiri.first),
     );
   }
+  final dalgaBoylari = <(int, int)>[];
+  if (tur == DosyaTuru.olcumler) {
+    for (final MapEntry(key: a, value: i) in [...anahtarlar.entries]) {
+      final nm = dalgaBoyuBasligi(a);
+      if (nm == null) continue;
+      if (dalgaBoylari.any((d) => d.$1 == nm)) {
+        return OkunanDosya(ad: ad, hata: Metinler.sutunTekrar('$nm'));
+      }
+      dalgaBoylari.add((nm, i));
+      anahtarlar.remove(a);
+    }
+    dalgaBoylari.sort((x, y) => x.$1.compareTo(y.$1));
+  }
   final okunan = <String, int>{};
   final cihaz = <String>[], foto = <String>[], taninmayan = <String>[];
   for (final MapEntry(key: a, value: i) in anahtarlar.entries) {
     if (tur.sutunlar.contains(a)) {
       okunan[a] = i;
-    } else if (a.startsWith('cihaz_')) {
+    } else if (a.startsWith('cihaz_') && tur != DosyaTuru.olcumler) {
       cihaz.add(a);
     } else if (a.startsWith('foto_')) {
       foto.add(a);
@@ -226,6 +247,7 @@ OkunanDosya _csvDosyasiOku(String ad, Uint8List bayt) {
     cihazSutunlari: cihaz,
     fotoSutunlari: foto,
     taninmayanSutunlar: taninmayan,
+    dalgaBoylari: dalgaBoylari,
   );
 }
 
@@ -244,12 +266,38 @@ final class MevcutKayitlar {
     this.bazlar = const {},
     this.pigmentler = const {},
     this.receteler = const {},
+    this.olcumler = const {},
+    this.olcumKosullari = const OlcumKosullari(),
   });
 
   final Map<String, MevcutKayit> bazlar;
   final Map<String, MevcutKayit> pigmentler;
   final Map<String, MevcutKayit> receteler;
+
+  /// Kayıtlı ölçümlerin [olcumImzasi]'ları (aynısı yeniden eklenmez).
+  final Set<String> olcumler;
+
+  /// Boş bırakılan koşul hücrelerinin değeri (Ayarlar).
+  final OlcumKosullari olcumKosullari;
 }
+
+/// Aynı ölçümü tanıma anahtarı: reçete, kullanılan renk, koşullar ve gün.
+String olcumImzasi(
+  String receteKod,
+  Lab lab,
+  OlcumKosullari k,
+  DateTime? tarih, {
+  bool dalgaBoyu = false,
+}) =>
+    [
+      receteKod,
+      for (final v in [lab.l, lab.a, lab.b]) (v * 100).round(),
+      k.isik.name,
+      k.gozlemci,
+      k.mod.name,
+      tarihYaz(tarih),
+      if (dalgaBoyu) 'nm',
+    ].join('|');
 
 enum RaporDurumu { hatali, atlandi }
 
@@ -330,23 +378,44 @@ typedef PlanKalem = ({
   MiktarBirimi? girisBirimi,
 });
 
+/// Eklenecek cihaz ölçümü; reçete kodla ekleme anında çözülür.
+final class PlanOlcum {
+  const PlanOlcum(
+    this.girdi, {
+    required this.receteKod,
+    required this.gecerli,
+  });
+
+  final OlcumGirdisi girdi;
+  final String receteKod;
+
+  /// Reçetenin geçerli ölçümü yapılsın mı (ilk ölçüm zaten olur).
+  final bool gecerli;
+}
+
 /// Doğrulamadan geçen ve eklenecek kayıtlar.
 final class IceAktarmaPlani {
   const IceAktarmaPlani({
     this.bazlar = const [],
     this.pigmentler = const [],
     this.receteler = const [],
+    this.olcumler = const [],
   });
 
   final List<PlanBaz> bazlar;
   final List<PlanPigment> pigmentler;
   final List<PlanRecete> receteler;
+  final List<PlanOlcum> olcumler;
 
   int get kalemSayisi =>
       receteler.fold(0, (toplam, r) => toplam + r.kalemler.length);
 
   int get kayitSayisi =>
-      bazlar.length + pigmentler.length + receteler.length + kalemSayisi;
+      bazlar.length +
+      pigmentler.length +
+      receteler.length +
+      kalemSayisi +
+      olcumler.length;
 
   bool get bos => kayitSayisi == 0;
 }
@@ -454,6 +523,7 @@ class _Dogrulayici {
   final Map<String, PlanPigment> _planPigment = {};
   final Map<String, (PlanRecete, int)> _planRecete = {};
   final List<_Kalem> _kalemler = [];
+  final List<(int satir, PlanOlcum?, bool atlandi)> _olcumler = [];
 
   /// Reçete kodu → parti (kg; `null` = partisiz). Yalnız parti hücresi
   /// okunabilen (ilk) satır yazılır; yoksa kalemin partisi bilinmez.
@@ -467,6 +537,7 @@ class _Dogrulayici {
   late final _bazDosyasi = veri.dosya(DosyaTuru.bazMalzemeler);
   late final _receteDosyasi = veri.dosya(DosyaTuru.receteler);
   late final _kalemDosyasi = veri.dosya(DosyaTuru.recetePigmentleri);
+  late final _olcumDosyasi = veri.dosya(DosyaTuru.olcumler);
 
   /// Doğrulama adımları; her öğe bir parçanın sonudur.
   Iterable<void> adimlar() sync* {
@@ -479,6 +550,9 @@ class _Dogrulayici {
     if (receteDosyasi != null) yield* _receteleriOku(receteDosyasi);
     if (kalemDosyasi != null) yield* _kalemleriOku(kalemDosyasi);
     _kalemHatalariniYay(_kalemler, kalemDosyasi?.ad ?? '');
+    // Reçetelerin kesin durumu kalem hatalarından sonra bellidir.
+    final olcumDosyasi = _olcumDosyasi;
+    if (olcumDosyasi != null) yield* _olcumleriOku(olcumDosyasi);
   }
 
   /// [adimlar] bittikten sonra sonuç.
@@ -504,6 +578,14 @@ class _Dogrulayici {
         eklenecek: kalemler.where((k) => k.durum == _Durum.eklenecek).length,
         zatenVar: kalemler.where((k) => k.durum == _Durum.zatenVar).length,
         hatali: kalemler.where((k) => k.durum == _Durum.hatali).length,
+      );
+    }
+
+    if (_olcumDosyasi != null) {
+      ozet[DosyaTuru.olcumler] = TurOzeti(
+        eklenecek: _olcumler.where((o) => o.$2 != null).length,
+        zatenVar: _olcumler.where((o) => o.$3).length,
+        hatali: _olcumler.where((o) => o.$2 == null && !o.$3).length,
       );
     }
 
@@ -554,6 +636,10 @@ class _Dogrulayici {
             if (_pigmentler[k]!.durum == _Durum.eklenecek) p,
         ],
         receteler: receteler,
+        olcumler: [
+          for (final (_, plan, _) in _olcumler)
+            if (plan != null) plan,
+        ],
       ),
     );
   }
@@ -849,6 +935,266 @@ class _Dogrulayici {
     }
   }
 
+  Iterable<void> _olcumleriOku(OkunanDosya dosya) sync* {
+    final nmler = dosya.dalgaBoylari;
+    final satirlar = dosya.tablo!.satirlar;
+    // Birimi yazılmamış satırlar aynı biçimdedir: tek koyu numuneye bakıp
+    // karar verilmez, hepsi koyuysa satırda sorulur.
+    var enCok = 0.0;
+    var isaret = false;
+    for (final csv in satirlar) {
+      if (_Satir(this, dosya, csv)._hucre(Sutun.reflektansBirimi) != '') {
+        continue;
+      }
+      for (final (_, i) in nmler) {
+        if (i >= csv.hucreler.length) continue;
+        final ham = csv.hucreler[i];
+        if (ham.contains('%')) isaret = true;
+        final v = double.tryParse(
+          ham.replaceAll('%', '').trim().replaceAll(',', '.'),
+        );
+        if (v != null && v > enCok) enCok = v;
+      }
+    }
+    final yuzde = isaret ? true : reflektansYuzdeMi(enCok);
+    final gorulen = {...mevcut.olcumler};
+    for (final csv in satirlar) {
+      if (_parcaBitti) yield null;
+      final s = _Satir(this, dosya, csv);
+      final kod = s.kod(Sutun.receteKod);
+      if (kod != null && !mevcut.receteler.containsKey(kod)) {
+        final recete = _receteler[kod];
+        if (recete == null) {
+          s.hata(Sutun.receteKod, Metinler.csvOlcumReceteYok(kod));
+        } else if (recete.durum == _Durum.hatali) {
+          s.hata(Sutun.receteKod, Metinler.csvReceteHatali(recete.satir));
+        }
+      }
+      final girdi = _olcumGirdisi(s, nmler, yuzde: yuzde);
+      final gecerli = s.evetHayir(Sutun.gecerli, varsayilan: false);
+      if (s.hatali || girdi == null || kod == null) {
+        _olcumler.add((csv.satirNo, null, false));
+        continue;
+      }
+      final imza = olcumImzasi(
+        kod,
+        girdi.kullanilanLab!,
+        girdi.kosullar,
+        girdi.tarih,
+        dalgaBoyu: girdi.reflektans != null,
+      );
+      if (!gorulen.add(imza)) {
+        s.atlandi(Sutun.receteKod, Metinler.csvOlcumZatenVar);
+        _olcumler.add((csv.satirNo, null, true));
+        continue;
+      }
+      _olcumler.add((
+        csv.satirNo,
+        PlanOlcum(girdi, receteKod: kod, gecerli: gecerli!),
+        false,
+      ));
+    }
+  }
+
+  OlcumGirdisi? _olcumGirdisi(
+    _Satir s,
+    List<(int, int)> nmler, {
+    required bool? yuzde,
+  }) {
+    final labVar = [Sutun.l, Sutun.a, Sutun.b]
+        .any((x) => s._hucre(x).trim().isNotEmpty);
+    double? renk(String sutun, double alt, double ust) => s.sayi(
+          sutun,
+          zorunlu: true,
+          ondalik: _olcumOndalik,
+          alt: alt,
+          ust: ust,
+          ornek: '42,5',
+          ayiriciSerbest: true,
+        );
+    Lab? lab;
+    if (labVar) {
+      final l = renk(Sutun.l, Lab.lEnAz, Lab.lEnCok);
+      final a = renk(Sutun.a, Lab.abEnAz, Lab.abEnCok);
+      final b = renk(Sutun.b, Lab.abEnAz, Lab.abEnCok);
+      if (l != null && a != null && b != null) lab = Lab(l, a, b);
+    }
+    final varsayilan = mevcut.olcumKosullari;
+    var isik = varsayilan.isik;
+    final isikMetni = s._hucre(Sutun.isik).trim();
+    if (isikMetni.isNotEmpty) {
+      final okunan = Isik.addan(isikMetni);
+      if (okunan == null) {
+        s.hata(
+          Sutun.isik,
+          Metinler.csvGecersizDeger(
+            metinTemizle(isikMetni),
+            Isik.values.map((i) => i.ad).join(', '),
+          ),
+        );
+      } else {
+        isik = okunan;
+      }
+    }
+    var gozlemci = varsayilan.gozlemci;
+    final gozlemciMetni = s._hucre(Sutun.gozlemci).replaceAll('°', '').trim();
+    if (gozlemciMetni.isNotEmpty) {
+      if (gozlemciMetni == '2' || gozlemciMetni == '10') {
+        gozlemci = int.parse(gozlemciMetni);
+      } else {
+        s.hata(
+          Sutun.gozlemci,
+          Metinler.csvGecersizDeger(metinTemizle(gozlemciMetni), '2, 10'),
+        );
+      }
+    }
+    final reflektans = _reflektans(
+      s,
+      nmler,
+      yuzde: switch (baslikAnahtari(s._hucre(Sutun.reflektansBirimi))) {
+        'yuzde' || '%' => true,
+        'oran' => false,
+        _ => yuzde,
+      },
+      lab: lab,
+      isik: isik,
+      gozlemci: gozlemci,
+    );
+    if (!labVar && reflektans == null && !s.hatali) {
+      s.hata(Sutun.l, Metinler.olcumDegeriYok);
+    }
+    final mod = s.liste(
+      Sutun.mod,
+      OlcumModu.values,
+      (m) => m.name.toUpperCase(),
+      zorunlu: false,
+      varsayilan: varsayilan.mod,
+    );
+    final tekrar = s.tamSayi(
+      Sutun.tekrar,
+      alt: 1,
+      ust: OlcumSinirlari.tekrarEnCok,
+      ornek: '3',
+    );
+    double? sayi(String sutun, double alt, double ust, {bool haric = true}) =>
+        s.sayi(
+          sutun,
+          ondalik: _olcumOndalik,
+          alt: alt,
+          ust: ust,
+          altHaric: haric,
+          ornek: '2,5',
+          ayiriciSerbest: true,
+        );
+    final aciklik = sayi(Sutun.aciklikMm, 0, OlcumSinirlari.aciklikEnCok);
+    final kalinlik =
+        sayi(Sutun.kalinlikMm, 0, GirdiSinirlari.numuneKalinligiEnCok);
+    final yogunluk = sayi(
+      Sutun.yogunluk,
+      OlcumSinirlari.yogunlukEnAz,
+      OlcumSinirlari.yogunlukEnCok,
+      haric: false,
+    );
+    final cihazAdi =
+        s.metin(Sutun.cihazAdi, enCok: GirdiSinirlari.adEnCok);
+    final zemin = s.liste(
+      Sutun.zemin,
+      OlcumZemini.values,
+      Metinler.zeminAdi,
+      zorunlu: false,
+    );
+    final tarih = s.tarih(Sutun.tarih);
+    if (s.hatali) return null;
+    return s.normallestir(
+      () => OlcumGirdisi(
+        lab: lab,
+        reflektans: reflektans,
+        kosullar: OlcumKosullari(
+          isik: isik,
+          gozlemci: gozlemci,
+          mod: mod!,
+          tekrar: tekrar ?? varsayilan.tekrar,
+        ),
+        aciklikMm: aciklik,
+        cihazAdi: cihazAdi,
+        kalinlikMm: kalinlik,
+        yogunluk: yogunluk,
+        zemin: zemin,
+        tarih: tarih,
+      ).normallestir(),
+    );
+  }
+
+  /// Satırın dolu dalga boyu hücreleri eşit aralıklı olmalı: farklı
+  /// cihazların ölçümleri aynı dosyada, boş hücrelerle yan yana durabilir.
+  Reflektans? _reflektans(
+    _Satir s,
+    List<(int, int)> nmler, {
+    required bool? yuzde,
+    required Lab? lab,
+    required Isik isik,
+    required int gozlemci,
+  }) {
+    final dolu = <int>[];
+    final degerler = <double>[];
+    for (final (nm, i) in nmler) {
+      final ham = i < s.csv.hucreler.length ? s.csv.hucreler[i].trim() : '';
+      if (ham.isEmpty) continue;
+      final v = s._al(
+        '$nm',
+        sayiOku(
+          ham.replaceAll('%', '').trim(),
+          // Cihaz yazılımları noktalı yazar; değerler binliğe ulaşmadığı
+          // için ayırıcı karışmaz.
+          virgul: ham.contains(','),
+          zorunlu: true,
+          ondalikEnCok: 20,
+          alt: 0,
+          ust: Reflektans.enCokOran * (yuzde ?? true ? 100 : 1),
+          ornek: '45,5',
+        ),
+      );
+      if (v == null) return null;
+      dolu.add(nm);
+      degerler.add(v);
+    }
+    if (dolu.isEmpty) return null;
+    final adim = dolu.length < 2 ? 0 : dolu[1] - dolu[0];
+    for (var i = 1; i < dolu.length; i++) {
+      if (dolu[i] - dolu[i - 1] != adim) {
+        s.hata('${dolu[i - 1] + adim}', Metinler.csvDalgaBoyuEksik);
+        return null;
+      }
+    }
+    Reflektans kur(bool yuzde) => Reflektans(
+          baslangicNm: dolu.first,
+          adimNm: adim,
+          degerler: [for (final d in degerler) yuzde ? d / 100 : d],
+        );
+    if (!kur(yuzde ?? true).gecerli) {
+      s.hata(
+        '${dolu.first}',
+        dolu.length < Reflektans.enAzDeger
+            ? Metinler.dalgaBoyuAz(dolu.length)
+            : Metinler.dalgaBoyuSinirDisi,
+      );
+      return null;
+    }
+    double fark(bool y) =>
+        deltaE2000(lab!, kur(y).lab(isik: isik, gozlemci: gozlemci));
+    final birim = yuzde ?? (lab == null ? null : fark(true) < fark(false));
+    if (birim == null) {
+      s.hata(Sutun.reflektansBirimi, Metinler.csvBirimBelirsiz);
+      return null;
+    }
+    // Küçük fark detayda gösterilir; büyüğü karışmış satırdır.
+    if (lab != null && fark(birim) > 5) {
+      s.hata(Sutun.l, Metinler.csvLabUyusmuyor);
+      return null;
+    }
+    return kur(birim);
+  }
+
   /// Bir kalemin phr'si ve (partili reçetede) miktarı ile birimi
   /// (TASARIM 14.6 okuma kuralları 1–4). Parti bilinmiyorsa (reçete yok ya
   /// da parti hücresi hatalı; satır zaten hatalıdır) yalnız hücreler
@@ -984,6 +1330,10 @@ final class _PartiBilinmiyor extends _PartiDurumu {
   const _PartiBilinmiyor();
 }
 
+/// Ölçüm değerlerinde kabul edilen en çok ondalık (cihaz çıktıları uzun
+/// olabilir).
+const int _olcumOndalik = 20;
+
 /// CSV `miktar` için biçimsel üst sınır: en büyük parti × 10, mg cinsinden
 /// (asıl sınır partiye göre `csvMiktarPartiIcinFazla`).
 const double _miktarEnCok = GirdiSinirlari.partiMiktariEnCokKg *
@@ -1099,12 +1449,13 @@ final class _Satir {
     required double ust,
     required String ornek,
     bool altHaric = false,
+    bool ayiriciSerbest = false,
   }) =>
       _al(
         sutun,
         sayiOku(
           _hucre(sutun),
-          virgul: _virgul,
+          virgul: ayiriciSerbest ? _hucre(sutun).contains(',') : _virgul,
           zorunlu: zorunlu,
           ondalikEnCok: ondalik,
           alt: alt,

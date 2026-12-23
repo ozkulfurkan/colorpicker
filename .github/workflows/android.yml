@@ -1,0 +1,140 @@
+name: Android
+
+# Android derlemesi ve telefon denemesi (docs/ANDROID.md). Dakika tasarrufu:
+# develop'ta yalnız Android'i etkileyen dosyalar değişince çalışır.
+# İmzalı (Play'e yüklenecek) derleme yalnız elle ve yalnız main'de.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "android/**"
+      - "integration_test/**"
+      - "test/yardimcilar/butun_akis.dart"
+      - "lib/core/bulut/**"
+      - "lib/core/dosya/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      imzali:
+        description: "Play için imzalı derleme (yalnız main)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # İmzasız sürüm derlemesi: R8, kaynaklar ve birleşik bildirim denetlenir.
+  derleme:
+    if: github.event_name == 'push' || !inputs.imzali
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - name: Sürüm derlemesi (imzasız)
+        run: flutter build appbundle --release
+      - name: Birleşik bildirim denetimi
+        run: tool/android_bildirim_denetimi.sh
+
+  # Bütün akış, güvenli oturum ve geçici dosyalar küçük ekranlı öykünücüde.
+  telefon-denemesi:
+    if: github.event_name == 'push' || !inputs.imzali
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - name: Öykünücü hızlandırması (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Akış testi (Nexus 4, 384x640)
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 4
+          disable-animations: true
+          script: flutter test integration_test
+
+  # Play'e yüklenecek imzalı AAB. Anahtar ve parola "google_play" ortamının
+  # gizlisidir (yalnız main); yalnız kullanan adıma verilir, diske geçici
+  # yazılır ve silinir. Play'e yükleme elle yapılır (docs/ANDROID.md 4).
+  imzali-derleme:
+    if: github.event_name == 'workflow_dispatch' && inputs.imzali && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: google_play
+    timeout-minutes: 30
+    steps:
+      - name: Anahtarlar var mı?
+        env:
+          HEPSI_VAR: ${{ secrets.ANDROID_IMZA_B64 != '' && secrets.ANDROID_IMZA_PAROLASI != '' && secrets.SUPABASE_URL != '' && secrets.SUPABASE_ANON_KEY != '' }}
+        run: |
+          if [ "$HEPSI_VAR" != "true" ]; then
+            echo "::error::ANDROID_IMZA_B64, ANDROID_IMZA_PAROLASI, SUPABASE_URL ve SUPABASE_ANON_KEY gizlileri gerekli (docs/ANDROID.md 3)."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - name: İmzalı derleme
+        env:
+          ANDROID_IMZA_B64: ${{ secrets.ANDROID_IMZA_B64 }}
+          ANDROID_IMZA_PAROLASI: ${{ secrets.ANDROID_IMZA_PAROLASI }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          CALISMA_NO: ${{ github.run_number }}
+          TABAN: ${{ vars.DERLEME_NO_TABANI || '0' }}
+        run: |
+          set +x
+          umask 077
+          export ANDROID_IMZA_DOSYASI="$RUNNER_TEMP/yukleme.jks"
+          tanim="$RUNNER_TEMP/bulut_tanimlari.json"
+          trap 'rm -f "$ANDROID_IMZA_DOSYASI" "$tanim"' EXIT
+          printf '%s' "$ANDROID_IMZA_B64" | tr -d '[:space:]' | base64 -d > "$ANDROID_IMZA_DOSYASI"
+          unset ANDROID_IMZA_B64
+          python3 -c 'import json,os,sys; json.dump({k: os.environ.get(k, "") for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY")}, open(sys.argv[1], "w"))' "$tanim"
+          flutter build appbundle --release --build-number="$((CALISMA_NO + TABAN))" --dart-define-from-file="$tanim"
+      - name: İmza ve bildirim denetimi
+        run: |
+          jarsigner -verify build/app/outputs/bundle/release/app-release.aab | grep -q "jar verified" \
+            || { echo "::error::Derleme imzalı değil."; exit 1; }
+          tool/android_bildirim_denetimi.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: renk-recetesi-android
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- assets/ikon/uygulama_simgesi.svg çiziminin aynısı, güvenli alana küçültülmüş. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1296"
+    android:viewportHeight="1296">
+    <group
+        android:translateX="136"
+        android:translateY="138">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M512,150C440,270 252,440 252,610A260,260 0,0 0,772 610C772,440 584,270 512,150ZM438,530a74,74 0,1 0,148 0a74,74 0,1 0,-148 0ZM356,672a74,74 0,1 0,148 0a74,74 0,1 0,-148 0ZM520,672a74,74 0,1 0,148 0a74,74 0,1 0,-148 0Z" />
+    </group>
+</vector>

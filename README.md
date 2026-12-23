@@ -1,6 +1,6 @@
 # Renk Reçetesi
 
-Özkul Termoplastik için pigment renk reçetesi uygulaması (iOS + Web, Flutter).
+Özkul Termoplastik için pigment renk reçetesi uygulaması (iOS, Android ve Web, Flutter).
 
 - Proje kuralları ve ekip: [CLAUDE.md](CLAUDE.md)
 - Şartname: [docs/SARTNAME.md](docs/SARTNAME.md)
@@ -11,9 +11,9 @@ Geliştirme `develop` dalında, Claude Code ekibi tarafından zamanlanmış otur
 
 ## Web duman testi (CI'da web derlemesinden sonra; elle de çalışır)
 
-`build/web` gerçek bir tarayıcıda açılır: Drift veritabanı worker (`drift_worker.js` + `sqlite3.wasm`) ile açılıyor mu,
-baz malzeme tohumları listeleniyor mu, yeni kayıt yazılıp sayfa yenilenince (IndexedDB) kalıyor mu, aynı kodla ikinci
-kayıt "kodu başka bir kayıtta … kullanılıyor" mesajıyla reddediliyor mu denetlenir.
+`build/web` gerçek bir tarayıcıda açılır: ilk ekran (Supabase ayarlarıyla derlendiyse giriş, değilse "Yapılandırma eksik")
+İçerik Güvenlik Politikası (CSP) ihlali, sayfa hatası ya da eksik dosya olmadan geliyor mu denetlenir (K8). Beklenen ekran
+`DUMAN_BEKLENEN=giris|eksik` ile verilebilir (CI bunu `tool/csp_supabase.py` ile belirler). Veri yazılmaz (veri oturum ister).
 
 ```bash
 npm ci --prefix tool                                     # bir kez: sabit playwright-core (tarayıcı indirmez)

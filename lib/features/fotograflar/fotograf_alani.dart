@@ -140,22 +140,70 @@ class FotografGorunumu extends StatelessWidget {
   }
 }
 
-/// Fotoğraf okunamadığında görselin yerine (TASARIM 10.9).
+/// Fotoğraf okunamadığında ya da sunucudan yüklenemediğinde görselin
+/// yerine (TASARIM 10.9, 15.5): `broken_image_outlined` ve [metin]
+/// varsa altında `bodySmall`.
 class FotografOkunamadi extends StatelessWidget {
-  const FotografOkunamadi({super.key, this.ikonBoyutu = Olculer.buyukIkon});
+  const FotografOkunamadi({
+    super.key,
+    this.ikonBoyutu = Olculer.buyukIkon,
+    this.metin,
+  });
 
   final double ikonBoyutu;
+  final String? metin;
 
   @override
   Widget build(BuildContext context) {
-    final renkler = Theme.of(context).colorScheme;
+    final tema = Theme.of(context);
+    final renkler = tema.colorScheme;
+    final yazi = metin;
     return ColoredBox(
       color: renkler.surfaceContainerHighest,
       child: Center(
-        child: Icon(
-          Icons.broken_image_outlined,
-          size: ikonBoyutu,
-          color: renkler.onSurfaceVariant,
+        child: Padding(
+          padding: const EdgeInsets.all(Bosluk.b1),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.broken_image_outlined,
+                size: ikonBoyutu,
+                color: renkler.onSurfaceVariant,
+              ),
+              if (yazi != null)
+                Flexible(
+                  child: Text(
+                    yazi,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: renkler.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fotoğraf sunucudan inerken (TASARIM 15.5): `surfaceContainerHighest`
+/// zemin, ortada 24 px gösterge.
+class FotografYukleniyor extends StatelessWidget {
+  const FotografYukleniyor({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(
+        child: SizedBox.square(
+          dimension: 24,
+          child: CircularProgressIndicator(strokeWidth: 2),
         ),
       ),
     );

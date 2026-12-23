@@ -87,13 +87,38 @@ Proje müdürü görevleri bölebilir veya sırayı değiştirebilir; değişikl
 
 - [x] Mimari: şema (Postgres), RLS (yönetici / izleyici), Storage, göç yönetimi, anahtarlar
 - [x] Tasarım: giriş ekranı, izleyici (salt okunur) görünüm, bağlantı yok durumu, oturum
-- [ ] Supabase depoları (mevcut depo arayüzleriyle), oturum açma, fotoğraf yükleme
-- [ ] Yerelden buluta taşıma (ZIP yedekle), yerel veritabanının kaldırılması
-- [ ] Testler, tester turu (RLS ve yetki ağırlıklı)
+- [x] Supabase depoları (mevcut depo arayüzleriyle), oturum açma, fotoğraf yükleme
+- [x] Yerelden buluta taşıma (uygulama içi "Buluta taşı", önce ZIP yedeği)
+- [x] İki adımlı doğrulama (yazma RLS'de `aal2`'ye bağlı), değiştirilemez geçmiş, güvenli oturum saklama
+- [x] Fotoğraflı şifreli yedek (H) ve gerçek geri yükleme denemesi
+- [ ] Yerel veritabanının kaldırılması (Furkan taşımayı doğrulayınca, J)
+- [x] Testler, tester turu (RLS ve yetki ağırlıklı)
+
+# Faz 1 (aktif faz, Furkan'ın 2026-12-23 istekleri)
+
+`main`'e birleşme: K8–K11 birlikte, K11 bitince (Furkan'ın kararı).
+
+## K9 – Cihaz ölçümü
+
+- [x] Göç 0003: `cihaz_olcum`, `ayar`, RLS, geçmiş, baz tipi TR Light
+- [x] Reflektans → L\*a\*b\* (CIE 15 ağırlıkları, yayımlanmış değerlerle test)
+- [x] Reçete formunda ölçüm, dalga boyu yapıştırma, hızlı giriş, Eksikler listesi
+- [x] olcumler.csv (içe, dışa, şablon), toplu fotoğraf
+- [x] 300 reçeteyle süre ölçümü (liste 0,1 sn'nin altında)
+- [x] Tester turu (`docs/test-raporlari/k9-2026-12-23.md`)
+
+## K10 – Formülasyon motoru
+
+- [x] İki sabitli Kubelka-Munk modeli, baz başına öğrenme, doğrulama
+- [x] "Renk formüle et" ve "Model durumu" ekranları
+- [x] `docs/FORMULASYON.md`, tester turu
+
+## K11 – Deneme döngüsü ve Android
+
+- [x] Deneme kaydı, aynı şarja ekleme, yeni şarj, modelin denemelerden öğrenmesi
+- [x] Android platformu, imzalı derleme, Google Play kapalı test yolu
+- [x] Tester turu (`docs/test-raporlari/k11-2026-12-23.md`), `main`'e birleştirme
 
 ## Sonraki fazlar (şimdi yapılmaz)
-
-- Faz 1: spektrofotometre bağlantısı, kalibrasyon merdivenleri, Cihaz L\*a\*b\* ve spektral veri
-- Faz 2–4: en yakın reçete (cihaz verisiyle), hesaplama motoru ve düzeltme, öğrenen model
 - Bluetooth terazi, QR etiketler, satış modu, bildirimler
 - İleride: yapay zekâ asistanı

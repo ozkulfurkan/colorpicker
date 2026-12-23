@@ -1,0 +1,144 @@
+name: Yedek
+
+# K8 (docs/BULUT.md 8): haftada iki kez veritabanının gpg ile şifrelenmiş
+# yedeği. Aynı iş veritabanına bağlandığı için ücretsiz planın 7 günlük
+# hareketsizlik duraklamasını da önler. Fotoğraf dosyaları salt okunur yedek
+# hesabıyla (YEDEK_HESABI_EPOSTA / _PAROLA) indirilip aynı şifreli dosyaya
+# girer; hesap yoksa yalnız veritabanı yedeklenir ve uyarı düşer.
+# Gizliler yalnız "supabase" ortamında (yalnız main dalı).
+# Bağlantı satırı ve yedek parolası günlüğe yazılmaz. Depo herkese açıkken
+# yedek alınmaz: artifact'ı GitHub hesabı olan herkes indirebilirdi (G-901).
+
+on:
+  schedule:
+    # Pazartesi ve Perşembe 03:17 UTC (dakika 0 değil: yoğun saat başı kuyruğu).
+    - cron: "17 3 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yedek
+  cancel-in-progress: false
+
+jobs:
+  yedek:
+    # Zamanlama zaten varsayılan dalda çalışır; elle tetiklemede başka dal seçilirse atlanır.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: supabase
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Gizliler var mı?
+        id: anahtar
+        env:
+          URL_VAR: ${{ secrets.SUPABASE_DB_URL != '' }}
+          PAROLA_VAR: ${{ secrets.YEDEK_PAROLASI != '' }}
+          HESAP_VAR: ${{ secrets.YEDEK_HESABI_EPOSTA != '' && secrets.YEDEK_HESABI_PAROLA != '' }}
+        run: |
+          if [ "$URL_VAR" = "true" ] && [ "$PAROLA_VAR" = "true" ]; then
+            echo "var=true" >> "$GITHUB_OUTPUT"
+            [ "$HESAP_VAR" = "true" ] || echo "::warning::YEDEK_HESABI_EPOSTA / YEDEK_HESABI_PAROLA tanımlı değil; fotoğraflar yedeklenmiyor (docs/BULUT.md 8)."
+          else
+            echo "var=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SUPABASE_DB_URL veya YEDEK_PAROLASI tanımlı değil; yedek atlandı."
+            {
+              echo "### Yedek atlandı"
+              echo "SUPABASE_DB_URL ve YEDEK_PAROLASI GitHub'da supabase ortamının gizlisi olarak eklenince yedek Pazartesi ve Perşembe otomatik alınır (docs/BULUT.md 8-9)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Depo özel mi?
+        if: steps.anahtar.outputs.var == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then
+            echo "::error::Depo herkese açık; yedek alınmadı. Settings → General → Danger Zone → Change visibility → Private."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.anahtar.outputs.var == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        if: steps.anahtar.outputs.var == 'true'
+        with:
+          version: 2.122.1
+
+      - name: Döküm al ve şifrele
+        id: yedek
+        if: steps.anahtar.outputs.var == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          YEDEK_PAROLASI: ${{ secrets.YEDEK_PAROLASI }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          YEDEK_HESABI_EPOSTA: ${{ secrets.YEDEK_HESABI_EPOSTA }}
+          YEDEK_HESABI_PAROLA: ${{ secrets.YEDEK_HESABI_PAROLA }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          # ci.yml veritabani-goc ile aynı temizleme ve biçim denetimi: değer
+          # yazdırılmaz; parolada güvensiz işaret varsa bağlanmadan durulur
+          # (2026-12-07 olayı: araç hata mesajında parolanın parçasını yazdı).
+          DB_URL="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          sorun=""
+          case "$DB_URL" in postgresql://*|postgres://*) ;; *) sorun="postgresql:// ile başlamıyor" ;; esac
+          case "$DB_URL" in *"["*|*"]"*) sorun="köşeli parantez var ([YOUR-DATABASE-PASSWORD] kısmı tam silinmemiş)" ;; esac
+          case "$DB_URL" in *[[:space:]]*) sorun="içinde boşluk var" ;; esac
+          [ "$(printf '%s' "$DB_URL" | tr -cd '@' | wc -c)" = "1" ] || sorun="'@' işareti bir kez geçmeli (parolada @ olmamalı)"
+          case "$DB_URL" in *pooler.supabase.com*) ;; *) sorun="${sorun:-Session pooler satırı değil (adreste pooler.supabase.com yok)}" ;; esac
+          kimlik="${DB_URL#*://}"; kimlik="${kimlik%%@*}"
+          if printf '%s' "$kimlik" | grep -q '[^A-Za-z0-9._~%:-]'; then
+            sorun="parolada harf, rakam ve . _ ~ - dışında işaret var (ör. / + , #); parolayı yalnız harf ve rakamla yenileyin"
+          fi
+          if [ -n "$sorun" ]; then
+            echo "::error::SUPABASE_DB_URL biçimi hatalı: $sorun. docs/BULUT.md 9'a bakın."
+            exit 1
+          fi
+
+          # Düz metin yalnız betiğin geçici dizininde durur, her durumda silinir.
+          AD="yedek-$(date -u +%Y-%m-%d)"
+          CIKTI="$RUNNER_TEMP/yedek/$AD.tar.gpg"
+          export DB_URL TMPDIR="$RUNNER_TEMP"
+          sonuc=0
+          tool/yedek_al.sh "$CIKTI" || sonuc=$?
+          # 3: yedek alındı ama bazı fotoğraflar eksik; dosya yine yüklenir,
+          # iş en sonda kırmızı olur.
+          [ "$sonuc" = 0 ] || [ "$sonuc" = 3 ] || exit "$sonuc"
+
+          echo "eksik=$([ "$sonuc" = 3 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "ad=$AD" >> "$GITHUB_OUTPUT"
+          echo "dosya=$CIKTI" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Yedek alındı: $AD"
+            echo "Şifreli dosya artifact olarak 14 gün saklanır. Geri yükleme: docs/BULUT.md 8."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.anahtar.outputs.var == 'true'
+        with:
+          name: ${{ steps.yedek.outputs.ad }}
+          path: ${{ steps.yedek.outputs.dosya }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Geçici dosyaları sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/yedek"
+
+      - name: Eksik fotoğraf varsa kırmızı ol
+        if: steps.yedek.outputs.eksik == 'true'
+        run: |
+          echo "::error::Yedek alındı ama bazı fotoğraf dosyaları indirilemedi."
+          exit 1

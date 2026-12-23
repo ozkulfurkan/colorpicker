@@ -23,6 +23,17 @@ class SahteFotografSecici implements FotografSecici {
   /// Seçilecek dosya; `null` → iptal.
   XFile? dosya;
 
+  /// Toplu seçimin sonucu; boş → iptal.
+  List<XFile> dosyalar = [];
+  bool? sonDosyalardan;
+
+  @override
+  Future<List<XFile>> cokluSec({required bool dosyalardan}) async {
+    sonDosyalardan = dosyalardan;
+    if (hataVer) throw StateError('test: seçici hatası');
+    return dosyalar;
+  }
+
   /// `true` ise kamera izni reddedilmiş gibi davranır.
   bool kameraIzniYok = false;
 

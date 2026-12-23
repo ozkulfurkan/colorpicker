@@ -3428,8 +3428,8 @@ SnackBar, `KaydetCubugu`) aynen kullanılır; yeni renk, yeni ikon ailesi, anima
    Sürekli şerit (banner) **yok** (internet şartı zaten bilinir; ekranı daraltmaz).
 6. **Kaydetme başarısızsa form kapanmaz, yazılan hiçbir şey silinmez**; kullanıcı aynı "Kaydet"e tekrar basar.
 7. **Çakışmada son yazan kazanmaz:** kayıt başkası tarafından değiştirildiyse kaydetme reddedilir, form açık kalır, kullanıcı karar verir.
-8. **Yerelden taşıma ayrı ekran değil:** eski cihazda K5 "Dışa aktar" (ZIP) → bulutta yönetici olarak "İçe aktar" (13). Tek ek: içe aktar
-   ekranında veritabanı boşken bir bilgi kartı.
+8. **Yerelden taşıma uygulama içinde "Buluta taşı" ile** (KARARLAR 2026-12-07; önceki "yalnız ZIP" yolunu değiştirir): yöneticiye
+   Reçeteler'de kart → önce zorunlu ZIP yedeği → taşıma, ilerleme, sonuç (15.6). Fotoğraflar da taşınır.
 
 ### 15.1 Giriş ekranı
 
@@ -3591,31 +3591,57 @@ Yöneticinin boş durum metinleri değişmez (5.3, 7, 9).
 
 ### 15.6 Yerel veriden buluta taşıma (tek seferlik)
 
-Ayrı ekran yok (karar 8). Yol:
+Uygulama içi "Buluta taşı" (KARARLAR 2026-12-07, docs/BULUT.md 7; önceki "ayrı ekran yok, yalnız ZIP" yolunun yerine:
+ZIP fotoğrafları taşımaz, Foto L\*a\*b\* kaybolurdu). Web'de eski veri tarayıcı kaynağına bağlıdır: taşıma, eski verinin olduğu
+tarayıcıda ve aynı adreste yapılır.
 
-1. Eski sürüm (cihazdaki/tarayıcıdaki veriler) → Ayarlar → **Dışa aktar** → ZIP (13.7).
-2. Yeni sürüm → yönetici hesabıyla giriş → Ayarlar → **İçe aktar** → ZIP'i seç → ön izleme → "Kayıtları ekle" (13.2–13.6, değişmez).
-
-Yeni sürümün açılışında eski yerel veri bulunursa **yalnız yöneticiye**, Reçeteler listesinin üstünde bir kez kapatılabilir bilgi kartı
-(`Card` `surfaceContainerLow`, `info_outline` 24 px, iç boşluk 16):
+**Kart.** Cihazda buluta taşınmamış eski kayıt varsa **yalnız yöneticiye**, Reçeteler listesinin (ve boş durumunun) üstünde
+(`UyariKarti`: `surfaceContainerLow`, `info_outline` 24 px, iç boşluk 16; dış boşluk yanlarda 16, üstte 8):
 
 ```
 ┌ ⓘ Bu cihazda eski kayıtlar var ────────────┐   titleSmall
 │ Kayıtlar artık sunucuda tutuluyor. Bu       │   bodyLarge
-│ cihazdaki kayıtları taşımak için yedeğini    │
-│ alıp içe aktarın.                            │
-│ [⤒ Yedeğini al]            [Kapat]           │   OutlinedButton.icon + TextButton
+│ cihazdaki kayıtları fotoğraflarıyla birlikte │
+│ sunucuya taşıyın.                            │
+│ [☁ Buluta taşı]            [Kapat]           │   OutlinedButton.icon + TextButton (Wrap)
 └─────────────────────────────────────────────┘
 ```
 
-- "Yedeğini al" eski veriden 13.7'deki ZIP'i üretir (paylaş / indir); sonra kart metni değişir:
-  "Yedek hazır. Şimdi Ayarlar > İçe aktar ile bu dosyayı seçin." düğme "İçe aktar'a git" (`OutlinedButton`, `context.push(Yollar.iceAktar)`).
-- "Kapat" kartı bu cihazda kalıcı olarak gizler. Eski yerel veri **silinmez** (yedek her zaman yeniden alınabilir; silme sonraki sürümde).
-- İzleyicide kart çıkmaz (içe aktaramaz); eski veri olduğu yerde kalır.
-- **İçe aktar ekranında** (13.2) veritabanı tamamen boşsa "Bilmeniz gerekenler" kartının üstüne bir madde eklenir:
-  "• Eski cihazdaki kayıtları taşıyorsanız oradan aldığınız yedek ZIP dosyasını seçin."
-- İçe aktarmada fotoğraflar gelmez (13, karar 7); taşınmadan sonra fotoğraflar yeniden eklenir. Sonuç ekranına (13.6) bu durumda ek satır:
-  "Fotoğraflar yedekle taşınmaz; gerekirse reçete detayından yeniden ekleyin."
+- "Taşınmamış" = yerel baz/pigment bulutta ne kimliğiyle ne koduyla var; reçete/fotoğraf kimliğiyle yok. Yalnız varsayılan baz
+  malzemeleri olan cihazda kart çıkmaz (sunucu sorulmaz). Durum okunamazsa kart çıkmaz (liste bozulmaz).
+- "Kapat" kartı **bu oturumda** gizler; taşınmamış kayıt kaldıkça sonraki açılışta yeniden çıkar.
+- İzleyicide kart çıkmaz; eski veri olduğu yerde kalır.
+
+**Ekran** `/ayarlar/buluta-tasi` (kök gezginde, alt menüsüz; izleyiciye kapalı), başlık "Buluta taşı", geri → Reçeteler:
+
+```
+Bu cihazdaki kayıtlar fotoğraflarıyla birlikte sunucuya       bodyLarge
+taşınır. Bu cihazdaki kayıtlar silinmez.
+
+1. Önce yedeği indirin                                       titleMedium (BolumBasligi)
+Taşımadan önce bu cihazdaki kayıtların yedeği (ZIP) alınır.  bodyLarge
+Bir sorun olursa bu dosyayla geri dönülebilir.
+[⤓ Yedeği indir]   → sonra  ✓ Yedek alındı.                  OutlinedButton.icon → check_circle_outline (primary)
+
+2. Buluta taşıyın
+Taşıma birkaç dakika sürebilir. Yarıda kalırsa yeniden
+başlatın: taşınanlar atlanır, kalanlardan devam edilir.
+"Buluta taşı" yedek indirildikten sonra açılır.              bodySmall onSurfaceVariant (yedekten önce)
+───────────────────────────────────────────────
+[████████░░] Taşınıyor… %40                                  yalnız taşırken (15.5 biçimi, %10 adım)
+[☁ Buluta taşı]                                              KaydetCubugu; yedekten önce pasif
+```
+
+- Yedek 13.7'deki ZIP'in aynısıdır (eski yerel veriden); paylaşım iptal edilirse yedek alınmış sayılmaz.
+- Taşırken geri ve sistem geri hareketi kapalıdır (geri oku gizlenir); taşıma tek iştir, yarıda bırakılmaz.
+- Hata: ekran kalır, SnackBar "Taşıma yarıda kaldı. Taşınanlar sunucuda; "Buluta taşı" ile kalanlardan devam edin."
+- Sonuç (aynı ekranda, `liveRegion`): başlık `titleLarge` "Taşıma tamamlandı" ya da "Bazı kayıtlar taşınamadı";
+  "Sunucuda / bu cihazda" (`bodySmall`) altında Reçeteler, Pigmentler, Baz malzemeler, Fotoğraflar satırları "12 / 12" (eş genişlikli rakam, ≥ 48 px);
+  kodu sunucuda başka reçetede olan reçeteler ve taşınamayan fotoğraflar için `UyariKarti`; en altta "Bu cihazdaki kayıtlar silinmedi.";
+  alt çubukta "Reçetelere dön" (`go`). Kart bir sonraki çizimde kalkar.
+- Eşleme kuralları (yazılımcı): baz ve pigment bulutta aynı kodla varsa ona bağlanır (bulut kaydına dokunulmaz); kodu bulutta başka
+  reçetede olan reçete ve fotoğrafları taşınmaz, sonuçta listelenir; kimlikler ve zamanlar korunur.
+- İçe aktar (13.2–13.6) değişmez; ZIP'ten geri yükleme ayrıca çalışır.
 
 ### 15.7 Yeni metinler (`Metinler`) — özet
 
@@ -3630,7 +3656,124 @@ Bağlantı, kaydetme, çakışma, fotoğraf ve taşıma metinleri: 15.4–15.6'd
 
 - Uygulama içinden kullanıcı ekleme, rol değiştirme, parola sıfırlama (Supabase panelinden yapılır).
 - Çevrimdışı önbellek, eşitleme, değişikliklerin canlı (realtime) yansıması, çakışma birleştirme ekranı.
-- Kim neyi ne zaman değiştirdi geçmişi.
+- Kim neyi ne zaman değiştirdi geçmişi → bölüm 16.3'te yapıldı.
+
+## 16. İki adımlı doğrulama ve geçmiş (K8)
+
+Giriş ekranıyla (15.1) aynı yerleşim: AppBar ve alt menü yok, 400 px sütun, başlık `headlineSmall`, en altta `TextButton` "Çıkış yap".
+Uygulama ağacı kod doğrulanana kadar kurulmaz. İzleyici bu ekranları görmez.
+
+### 16.1 Doğrulama kodu (yöneticinin her yeni girişinde)
+
+Başlık "Doğrulama kodu" → açıklama → tek alan "6 haneli kod" (sayı klavyesi, `titleLarge`, `oneTimeCode`) → `FilledButton` "Doğrula".
+Altıncı hanede kendiliğinden doğrular. Yanlış kodda alan boşalır, odak alanda kalır, hata alanın altında. Altında `bodySmall`: telefona ulaşılamıyorsa ne yapılacağı.
+
+### 16.2 Kurulum (bir kez)
+
+Başlık "İki adımlı doğrulamayı kurun" → tek cümle neden → "1. Doğrulama uygulamasına ekleyin": web'de 200 px karekod (her temada beyaz zemin),
+telefonda "Doğrulama uygulamasını aç" düğmesi; ikisinde de seçilebilir **Anahtar** (dörtlü gruplar) + "Kopyala" ve
+"parola yöneticinize de kaydedin" notu → "2. Uygulamadaki kodu yazın": 16.1'deki alan ve düğme.
+
+### 16.3 Geçmiş
+
+Reçete detayında Bilgiler'in altında satır: `history` "Geçmiş" / "Kim, ne zaman, neyi değiştirdi" `chevron_right` (≥ 56). Ekran: kaydetme başına bir
+olay, yeni → eski; `bodySmall` "07.12.2026 14:05 · e-posta", altında `bodyLarge` satırlar: "P001: 400 g (önceki: 350 g)", "P002 eklendi: 1,2 kg",
+"Renk adı: Yeni (önceki: Eski)". Yalnız okunur; izleyici de görür. Boş: "Geçmiş yok".
+
+## 17. Cihaz ölçümü (K9)
+
+Cihaz değeri her yerde **"Cihaz ölçümü"** adıyla, Foto L\*a\*b\*'dan ayrı bölümde durur. Yöntem üç: elle, yapıştırma, CSV. Bluetooth yok.
+Baz tipleri listesine "TR Light" eklendi; köpüklü bazlarda yoğunluk alanı üstte ve yıldızsız ama öne çıkar.
+
+### 17.1 Reçete formunda bölüm
+
+Pigmentlerden sonra "Cihaz ölçümü (isteğe bağlı)": L\*, a\*, b\* yan yana üç alan; "Dalga boylarını yapıştır" düğmesi; en altta kapalı "Ölçüm koşulları"
+(ışık, gözlemci, SCI/SCE, tekrar, açıklık, cihaz, kalınlık, yoğunluk, zemin, tarih) ve kapalıyken tek satır özeti: "D65 · 10° · SCI · 3 ölçüm".
+Yapıştırma alanı okuduğunu yazar ("31 değer, 400–700 nm, 10 nm arayla") ve küçük eğri gösterir. Dalga boyu varsa Lab ondan hesaplanır;
+cihazın yazdığıyla ΔE > 0,5 ise uyarı satırı çıkar, kayıt engellenmez. Değerlerin yüzde mi oran mı olduğu anlaşılamazsa (koyu numune) iki seçenek
+sorulur. Alan hataları üç kutunun altında tam genişlikte yazılır.
+
+### 17.2 Reçete detayında bölüm
+
+Geçerli ölçüm: renk kutusu, "L\* … a\* … b\* …", koşul özeti. Altında öteki ölçümler, geçerliye göre ΔE; koşullar farklıysa ΔE yerine
+"Farklı koşulda ölçüldü, karşılaştırılamaz". Menü: "Geçerli yap", "Düzelt", "Arşivle". Düğme: "Ölçüm ekle".
+
+### 17.3 Ölçüm ekle / düzelt · 17.4 Ölçüm koşulları
+
+17.3 formdaki bölümün aynısı, tek ekranda, altta "Kaydet". 17.4 Ayarlar'da: yeni ölçümlerin başlangıç değerleri (başta D65, 10°, SCI, 3).
+Eski ölçümler değişmez.
+
+### 17.5 Hızlı giriş
+
+Detayda iki düğme: "Yeni reçete (aynı baz ve parti)" ve "Bu reçeteden kopyala" (pigment satırları ve renk adı da gelir). Kod, ölçüm ve fotoğraf boş,
+tarih bugündür. Arşivli olduğu için kopyalanmayan pigment ya da baz bilgi kutusunda adıyla yazılır.
+
+### 17.6 Eksikler
+
+Reçeteler listesinin üstünde satır: "240 reçetenin 180'i hazır". Dokununca: sayaç, ilerleme çubuğu, süzgeç çipleri (Fotoğraf yok, Ölçüm yok,
+Pigment yok), reçete listesi. Fotoğrafı eksik varsa "Toplu fotoğraf ekle" düğmesi.
+
+### 17.7 olcumler.csv
+
+Bölüm 13'teki akışın dördüncü dosyası. Sütunlar: `recete_kod` (ya da `recete_kodu`), `l`, `a`, `b`, `isik`, `gozlemci`, `mod`, `tekrar`,
+`aciklik_mm`, `cihaz_adi`, `kalinlik_mm`, `yogunluk`, `zemin`, `tarih`, `gecerli` ve nm değerli dalga boyu sütunları (`400`, `410` …; `R400`, `400 nm`
+da okunur). `reflektans_birimi` (yuzde / oran) boşsa dosyada `%` işareti ya da 2'den büyük değer varsa yüzdedir; anlaşılamazsa satırda sorulur. Ölçüm sayılarında nokta da virgül de ondalıktır. Boş koşul Ayarlar'dan gelir. Reçete uygulamada ya da
+aynı dosyalarda olmalı. Aynı ölçüm (reçete, renk, koşul, gün) ikinci kez eklenmez. Hatalar öteki dosyalarla aynı listede, satır satır.
+
+### 17.8 Toplu fotoğraf ekle (Ayarlar ve Eksikler)
+
+1. Açıklama, altta "Fotoğrafları seç". Telefonda sorulur: "Dosyalardan seç" (ad korunur, kendiliğinden eşleşir) / "Galeriden seç" (iOS adı vermez).
+   Bir seferde en çok 100 fotoğraf.
+2. Ön izleme: özet "38 hazır · 2 reçete bekliyor · 1 açılamadı"; satırda 48 px küçük resim, "KOD · Renk adı", dosya adı, uyarı ya da hata.
+   Sıra: açılamayan, reçete bekleyen, hazır. Satıra dokununca büyük fotoğraf + aramalı reçete listesi. Eşleştirme yalnız tam koddur.
+3. "38 fotoğrafı yükle": sırayla, çubukla. Bağlantı koparsa durur, kalan listede bekler; yeniden denemede çift kayıt olmaz. Çıkışta sorulur.
+Renk, fotoğrafın orta karesinden düzeltmesiz ölçülür; orta kare karışık ya da parlaksa satırda söylenir.
+
+## 18. Renk formüle et ve Model durumu (K10)
+
+Renk bul sekmesinin en üstünde "Renk formüle et" kartı ve altında "Model durumu" bağlantısı. Eski arama ("Fotoğraftan", "L\*a\*b\* gir") aynen durur.
+
+### 18.1 Giriş
+
+Tek ekran: baz malzeme, şarj (kg), "İstenen renk" (L\*, a\*, b\* ya da dalga boyları; bölüm 17.1'in aynısı, yoğunluk ve tarih olmadan), isteğe bağlı
+fotoğraf. Altta "Reçete hesapla". L\*a\*b\* girilmişse hesap yalnız ondan yapılır, fotoğraf görsel kayıttır. Yalnız fotoğraf varsa eski yaklaşık
+yönteme (bölüm 11, "yaklaşık" uyarısıyla) geçilir.
+
+### 18.2 Sonuç
+
+İstenen ve tahmini renk 96 px kutularla yan yana. En çok üç seçenek (üstte "1. seçenek" …). Seçenekte: tahmini ΔE, "Basınca beklenen fark"
+(doğrulamadan; söz değildir), tartılacak gramlar, pigment maliyeti (TL/kg), A ve TL84 ışığında fark (dalga boyu varsa), dayandığı reçeteler.
+Uyarı yalnız gerektiğinde: bugüne kadarki miktarların dışı, verisi az pigment, ulaşılamayan renk (ΔE > 2), düşük hassasiyet.
+Altta "Deneme olarak kaydet": gramları dolu reçete formu, durum "Deneme". İzleyicide düğme yok.
+Yeterli veri yoksa öneri verilmez: nedeni ve en yakın üç ölçülmüş reçete.
+
+### 18.3 Model durumu
+
+Baz seçici, üç satırlık tablo (ortanca fark, 10 reçetenin 9'unda en çok, ΔE 2 ve altı) eski yöntemle yan yana, kaç reçeteyle sınandığı ve
+"Şu 5 pigmentten birer numune basarsanız doğruluk artar" listesi (nedeniyle).
+
+## 19. Deneme döngüsü (K11)
+
+### 19.1 Reçete detayında "Deneme" bölümü
+
+Yalnız hedefi olan reçetede görünür. İstenen ve çıkan renk yan yana, altında
+tek satır sonuç: "ΔE 3,1 · biraz koyu, biraz sarı". Sözcük eşiği: 0,5'in altı söylenmez,
+2,5'e kadar "biraz", 6'dan sonra "çok" (tutan denemede hep "biraz"). İstenen renk
+zaten sarıysa "mavi" değil "daha az sarı" yazılır. Arşivlenmemiş son denemede tek ana düğme vardır: tuttuysa
+"Onayla", tutmadıysa "Düzelt" (Onayla ikincil kalır ve sorar). Tutan önceki denemeler de onaylanabilir. Altında aynı hedefin
+bütün denemeleri sırayla listelenir. Ölçüm yoksa düğme yerine ne beklendiği yazar.
+
+### 19.2 Düzelt
+
+İki sekme: **Aynı şarja ekle** (yalnız eklenecek gramlar; gerekiyorsa ek hammadde) ve
+**Yeni şarj** (tam reçete). Şarj kurtarılamıyorsa nedeni yazılır ve yeni şarj önerilir.
+Tek düğme: "N. deneme olarak kaydet" → dolu reçete formu.
+
+### 19.3 Modele katma
+
+Ölçüm menüsünde "Modele katma / Modele kat". Doğrulamayı kötüleştiren ölçümler
+Model durumu'nda "bekletilen" olarak listelenir; "Yine de modele kat" ile alınır.
+Aynı ekranda aylık "İlk denemede tutan" oranı vardır.
 
 ## Yapılacak (grafiker)
 

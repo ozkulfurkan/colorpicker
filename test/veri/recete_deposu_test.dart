@@ -13,7 +13,6 @@ import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/veri/sabit_listeler.dart';
 import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/veri/veritabani.dart';
-import 'package:renk_recetesi/core/veri/veritabani_provider.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme_deposu.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/drift_baz_malzeme_deposu.dart';
@@ -28,6 +27,7 @@ import 'package:renk_recetesi/features/receteler/veri/recete_deposu_provider.dar
 import '../yardimcilar/bellek_baz_malzeme_deposu.dart';
 import '../yardimcilar/bellek_pigment_deposu.dart';
 import '../yardimcilar/bellek_recete_deposu.dart';
+import '../yardimcilar/drift_depolari.dart';
 
 /// Bir uygulamanın üç deposu (pigment, baz, reçete) ve saati.
 class _Ortam {
@@ -137,6 +137,33 @@ void main() {
       });
 
       tearDown(() async => o.db?.close());
+
+      test('aynı kimlikle yeniden ekle yinelenmez; B-211 çakışma', () async {
+        final id = yeniKimlik();
+        final d = await o.receteler
+            .ekle(_girdi('R001', baz.id, kalemler: [_k(mavi, 1)]), id: id);
+        expect(d.recete.id, id);
+        expect(
+          (await o.receteler.ekle(_girdi('R001', baz.id), id: id)).recete.id,
+          id,
+        );
+        expect(await o.receteler.izle().first, hasLength(1));
+
+        final eskiZaman = d.recete.guncellemeZamani;
+        _simdi = _simdi.add(const Duration(seconds: 1));
+        await o.receteler.arsivle(id);
+        await expectLater(
+          o.receteler.guncelle(id, _girdi('R001', baz.id, renkAdi: 'Yeni'),
+              beklenen: eskiZaman),
+          throwsA(isA<CakismaHatasi>()),
+        );
+        final guncel = (await o.receteler.getir(id))!;
+        expect(guncel.recete.renkAdi, isNot('Yeni'));
+        final sonra = await o.receteler.guncelle(
+            id, _girdi('R001', baz.id, renkAdi: 'Yeni'),
+            beklenen: guncel.recete.guncellemeZamani);
+        expect(sonra.recete.renkAdi, 'Yeni');
+      });
 
       test('ekle: alanlar normalleşir, kalemler sırayla döner', () async {
         final d = await o.receteler.ekle(
@@ -923,7 +950,7 @@ void main() {
     test('Sağlayıcı Drift deposunu verir, aynı veritabanını kullanır',
         () async {
       final kapsayici = ProviderContainer(
-        overrides: [veritabaniProvider.overrideWithValue(db)],
+        overrides: driftDepoOverrides(db),
       );
       addTearDown(kapsayici.dispose);
       final depo = kapsayici.read(receteDeposuProvider);

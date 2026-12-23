@@ -1,6 +1,9 @@
 /// Uygulamanın yolları (go_router).
 abstract final class Yollar {
   static const String kok = '/';
+
+  /// Giriş ekranı (kök gezginde, alt menüsüz; TASARIM 15.1).
+  static const String giris = '/giris';
   static const String receteler = '/receteler';
   static const String pigmentler = '/pigmentler';
   static const String renkBul = '/renk-bul';
@@ -30,11 +33,37 @@ abstract final class Yollar {
   static String renkBulOneriReceteDetay(String id) =>
       ReceteKonumu.oneri.detay(id);
 
+  /// Renk formüle et (sekme dalında; TASARIM 18): giriş ve sonuç. Girdi
+  /// yalnız bellektedir.
+  static const String formul = '/renk-bul/formul';
+  static const String formulSonuc = '/renk-bul/formul/sonuc';
+
+  /// "Deneme olarak kaydet": önerilen gramlarla yeni reçete formu.
+  static const String formulKaydet = '/renk-bul/formul/sonuc/kaydet';
+
+  static const String modelDurumu = '/renk-bul/model-durumu';
+  static String modelDurumuBaz(String bazId) =>
+      '$modelDurumu?baz=${Uri.encodeQueryComponent(bazId)}';
+
+  /// Bir hedefin sonraki denemesi: düzeltilmiş gramlarla reçete formu.
+  static const String yeniDeneme = '/receteler/yeni-deneme';
+
   /// Arşivlenen reçeteler (Reçeteler sekmesinin dalında).
   static const String receteArsiv = '/receteler/arsiv';
 
   /// Yeni reçete formu (kök gezginde, alt menüsüz).
   static const String receteYeni = '/receteler/yeni';
+
+  /// Hızlı giriş (TASARIM 17.5): aynı baz ve partiyle yeni reçete.
+  static String receteYeniAyniBazla(String id) =>
+      '$receteYeni?ayni=${Uri.encodeQueryComponent(id)}';
+
+  /// Bütün bilgileri (kod, ölçüm, fotoğraf hariç) kopyalanan yeni reçete.
+  static String receteYeniKopya(String id) =>
+      '$receteYeni?kopya=${Uri.encodeQueryComponent(id)}';
+
+  /// Eksikler listesi (TASARIM 17.6).
+  static const String receteEksikler = '/receteler/eksikler';
 
   /// Reçete detayı (Reçeteler sekmesinin dalında).
   static String receteDetay(String id) => ReceteKonumu.receteler.detay(id);
@@ -71,6 +100,15 @@ abstract final class Yollar {
   static const String iceAktar = '/ayarlar/ice-aktar';
   static const String disaAktar = '/ayarlar/disa-aktar';
 
+  /// Yeni ölçümlerin varsayılan koşulları (TASARIM 17.4).
+  static const String olcumKosullari = '/ayarlar/olcum-kosullari';
+
+  /// Toplu fotoğraf (TASARIM 17.8).
+  static const String topluFotograf = '/ayarlar/toplu-fotograf';
+
+  /// Yerelden buluta taşıma (kök gezginde, yalnız yönetici; TASARIM 15.6).
+  static const String bulutaTasi = '/ayarlar/buluta-tasi';
+
   static String bazMalzemeDuzenle(String id) =>
       '/ayarlar/baz-malzemeler/${Uri.encodeComponent(id)}';
 }
@@ -96,6 +134,10 @@ final class ReceteKonumu {
   static const ReceteKonumu oneri =
       ReceteKonumu._('/renk-bul/sonuc/oneri/recete', Yollar.renkBulOneri);
 
+  /// Formülasyon sonucunun dayandığı reçeteler (TASARIM 18).
+  static const ReceteKonumu formul =
+      ReceteKonumu._('/renk-bul/formul/sonuc/recete', Yollar.formulSonuc);
+
   /// Detay yolunun öneki (`<kok>/:id`).
   final String kok;
 
@@ -105,6 +147,15 @@ final class ReceteKonumu {
   String detay(String id) => '$kok/${Uri.encodeComponent(id)}';
 
   String duzenle(String id) => '${detay(id)}/duzenle';
+
+  /// Ölçüm ekle ya da ([olcumId] ile) düzenle (TASARIM 17.3).
+  String olcum(String receteId, [String? olcumId]) => '${detay(receteId)}/olcum'
+      '${olcumId == null ? '' : '/${Uri.encodeComponent(olcumId)}'}';
+
+  /// Tutmayan denemeyi düzelt (TASARIM 19.2).
+  String duzeltme(String receteId) => '${detay(receteId)}/duzeltme';
+
+  String gecmis(String receteId) => '${detay(receteId)}/gecmis';
 
   String fotografEkle(String receteId) => '${detay(receteId)}/fotograf-ekle';
 

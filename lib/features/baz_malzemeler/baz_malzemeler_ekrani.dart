@@ -5,6 +5,7 @@ import 'package:renk_recetesi/core/l10n/metinler.dart';
 import 'package:renk_recetesi/core/router/tek_gezinme.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
+import 'package:renk_recetesi/core/widgets/asagi_cek_yenile.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_baglanti_satiri.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
@@ -77,6 +78,7 @@ class _BazMalzemelerEkraniState extends ConsumerState<BazMalzemelerEkrani> {
     final Widget govde;
     if (durum.hasError) {
       govde = HataDurumu(
+        hata: durum.error,
         tekrarDene: _yenidenDene,
         yeniliyor: durum.isLoading,
       );
@@ -161,10 +163,14 @@ class _BazMalzemelerEkraniState extends ConsumerState<BazMalzemelerEkrani> {
         );
     }
 
-    return ListView(
-      // FAB'ın altında son satır kalmasın.
-      padding: const EdgeInsets.only(bottom: 88),
-      children: satirlar,
+    return AsagiCekYenile(
+      mesajci: _mesajci,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // FAB'ın altında son satır kalmasın.
+        padding: const EdgeInsets.only(bottom: 88),
+        children: satirlar,
+      ),
     );
   }
 }

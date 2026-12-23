@@ -230,6 +230,30 @@ void main() {
         );
       });
 
+      test('aynı kimlikle yeniden ekle yinelenen kayıt üretmez', () async {
+        final id = yeniKimlik();
+        await depo.ekle(_pGirdi('P001'), id: id);
+        expect((await depo.ekle(_pGirdi('P001'), id: id)).id, id);
+        expect(await depo.listele(arsivlilerDahil: true), hasLength(1));
+      });
+
+      test('B-211: stok listeden değiştiyse formun eski kaydı reddedilir',
+          () async {
+        final p = await depo.ekle(_pGirdi('P001'));
+        await depo.stokDegistir(p.id, stokta: false);
+        await expectLater(
+          depo.guncelle(p.id, _pGirdi('P001', ad: 'Yeni'),
+              beklenen: p.guncellemeZamani),
+          throwsA(isA<CakismaHatasi>()),
+        );
+        final guncel = (await depo.getir(p.id))!;
+        expect(guncel.stokta, isFalse);
+        expect(guncel.ad, 'Pigment');
+        final sonra = await depo.guncelle(p.id, _pGirdi('P001', ad: 'Yeni'),
+            beklenen: guncel.guncellemeZamani);
+        expect(sonra.ad, 'Yeni');
+      });
+
       test('stokDegistir kalıcı', () async {
         final p = await depo.ekle(_pGirdi('P001'));
         await depo.stokDegistir(p.id, stokta: false);
@@ -287,6 +311,35 @@ void main() {
           throwsA(isA<KodZatenVarHatasi>()),
         );
         expect(await depo.listele(arsivlilerDahil: true), hasLength(once + 1));
+      });
+
+      test('aynı kimlikle yeniden ekle yinelenen kayıt üretmez (TASARIM 15.4)',
+          () async {
+        final once = (await depo.listele(arsivlilerDahil: true)).length;
+        final id = yeniKimlik();
+        final ilk = await depo.ekle(_bGirdi('EVA'), id: id);
+        expect(ilk.id, id);
+        // Bağlantı koparken ikinci basış: kod çakışması değil, aynı kayıt.
+        final ikinci = await depo.ekle(_bGirdi('EVA'), id: id);
+        expect(ikinci.id, id);
+        expect(await depo.listele(arsivlilerDahil: true), hasLength(once + 1));
+      });
+
+      test('B-211: beklenen zaman eskiyse CakismaHatasi, kayıt değişmez',
+          () async {
+        final b = await depo.ekle(_bGirdi('EVA', ad: 'Bir'));
+        await depo.arsivle(b.id);
+        await depo.arsivdenCikar(b.id);
+        final guncel = (await depo.getir(b.id))!;
+        await expectLater(
+          depo.guncelle(b.id, _bGirdi('EVA', ad: 'İki'),
+              beklenen: b.guncellemeZamani),
+          throwsA(isA<CakismaHatasi>()),
+        );
+        expect((await depo.getir(b.id))!.ad, 'Bir');
+        final sonra = await depo.guncelle(b.id, _bGirdi('EVA', ad: 'Üç'),
+            beklenen: guncel.guncellemeZamani);
+        expect(sonra.ad, 'Üç');
       });
 
       test('liste koda göre sıralı; arşivli gizli, arşivden çıkar geri getirir',

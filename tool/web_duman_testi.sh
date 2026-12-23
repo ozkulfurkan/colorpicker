@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Web derlemesi duman testi (B-212). CI'da web derlemesinden sonra çalışır; elle de çalıştırılabilir.
+# Web derlemesi duman testi (B-212, K8: ilk ekran CSP ihlalsiz). CI'da web derlemesinden sonra çalışır; elle de çalıştırılabilir.
 #
 #   tool/web_duman_testi.sh            # mevcut build/web ile
 #   tool/web_duman_testi.sh --derle    # önce flutter build web (CI ile aynı bayraklar)

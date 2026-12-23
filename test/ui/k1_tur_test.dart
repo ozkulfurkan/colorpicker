@@ -88,10 +88,14 @@ class _BazDeposu extends BellekBazMalzemeDeposu {
   bool cikarHatasi = false;
 
   @override
-  Future<BazMalzeme> guncelle(String id, BazMalzemeGirdisi girdi) async {
+  Future<BazMalzeme> guncelle(
+    String id,
+    BazMalzemeGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     final bekletici = kayitBekletici;
     if (bekletici != null) await bekletici.future;
-    return super.guncelle(id, girdi);
+    return super.guncelle(id, girdi, beklenen: beklenen);
   }
 
   @override
@@ -109,10 +113,14 @@ class _BekleyenPigmentDeposu extends BellekPigmentDeposu {
   Completer<void>? kayitBekletici;
 
   @override
-  Future<Pigment> guncelle(String id, PigmentGirdisi girdi) async {
+  Future<Pigment> guncelle(
+    String id,
+    PigmentGirdisi girdi, {
+    DateTime? beklenen,
+  }) async {
     final bekletici = kayitBekletici;
     if (bekletici != null) await bekletici.future;
-    return super.guncelle(id, girdi);
+    return super.guncelle(id, girdi, beklenen: beklenen);
   }
 }
 
@@ -533,6 +541,7 @@ void main() {
         [for (final oge in acilir.items!) oge.value],
         const [
           BazMalzemeTipi.tpr,
+          BazMalzemeTipi.tr_light,
           BazMalzemeTipi.pvc_mikrolayt,
           BazMalzemeTipi.pvc_airblow,
           BazMalzemeTipi.tpu,

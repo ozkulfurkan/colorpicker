@@ -103,6 +103,7 @@ class _Govde extends ConsumerWidget {
     } else if (durum.hasError) {
       liste = [
         HataDurumu(
+          hata: durum.error,
           tekrarDene: () {
             ref.invalidate(etkinRecetelerProvider);
             ref.invalidate(anaFotolarProvider);

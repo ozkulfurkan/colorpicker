@@ -3,14 +3,20 @@ import 'dart:typed_data';
 import 'package:renk_recetesi/core/renk/renk.dart';
 import 'package:renk_recetesi/features/fotograflar/veri/fotograf.dart';
 
-/// Reçete fotoğraflarına erişim arayüzü. Bugün Drift (yerel), ileride
-/// Supabase (baytlar Storage'a; B13).
+/// Reçete fotoğraflarına erişim arayüzü. Uygulama Supabase deposunu
+/// kullanır (baytlar Storage'da, `fotograflar/<recete_id>/<id>.jpg`; B13);
+/// Drift deposu yalnız yerelden buluta taşıma için kalır.
 ///
 /// Silme yoktur; yalnız arşivleme vardır (B5). `recete.ana_fotograf_id`'yi
 /// YALNIZ bu depo yazar ve şu kuralları korur (yabancı anahtar yok, KARARLAR
 /// K3 şema v3): ana fotoğraf aynı reçeteye aittir ve arşivli değildir;
 /// reçetenin ilk fotoğrafı kendiliğinden ana olur; ana fotoğraf arşivlenemez.
 /// `cihaz_*` alanlarına yazılmaz (B2). Hatalar `VeriHatasi` alt sınıflarıdır.
+/// Kullanıcı yüklemeyi durdurdu ("Yükleme durdurulsun mu?" → "Durdur").
+final class YuklemeDurduruldu implements Exception {
+  const YuklemeDurduruldu();
+}
+
 abstract interface class FotografDeposu {
   /// Reçetenin arşivlenmemiş fotoğrafları (baytsız), [fotografSirasi]
   /// sırasıyla: ana ilk, sonra çekim tarihi yeniden eskiye. Fotoğraf ya da
@@ -39,7 +45,17 @@ abstract interface class FotografDeposu {
   /// fotoğrafı yoksa ya da [FotografGirdisi.anaYap] ise ana yapılır.
   /// Reçete yoksa `KayitBulunamadiHatasi`; girdi geçersizse
   /// `GecersizVeriHatasi`. Arşivli reçeteye de eklenebilir (TASARIM 10.1).
-  Future<Fotograf> ekle(FotografGirdisi girdi);
+  ///
+  /// [id] ekranın bir kez ürettiği kimliktir: aynı kimlikle yeniden
+  /// kaydetmede fotoğraf varsa yenisi eklenmez, var olan döner (TASARIM
+  /// 15.4). [ilerleme] yüklemenin oranını (0–1) bildirir (TASARIM 15.5);
+  /// [ilerleme] hata atarsa ekleme durur ve satır yazılmaz (yükleme
+  /// durdurma: [YuklemeDurduruldu]).
+  Future<Fotograf> ekle(
+    FotografGirdisi girdi, {
+    String? id,
+    void Function(double oran)? ilerleme,
+  });
 
   /// Fotoğrafı reçetesinin ana fotoğrafı yapar (zaten ana ise değişiklik
   /// yok). Yoksa `KayitBulunamadiHatasi`; arşivliyse

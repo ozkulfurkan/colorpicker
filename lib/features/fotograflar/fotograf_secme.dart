@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:renk_recetesi/core/dosya/gecici_kopya.dart';
 import 'package:renk_recetesi/core/foto/fotograf_hazirlama.dart';
 import 'package:renk_recetesi/core/foto/fotograf_pikselleri.dart';
 import 'package:renk_recetesi/core/l10n/metinler.dart';
@@ -57,7 +58,11 @@ Future<(HazirFotograf, FotografPikselleri)?> fotografSecVeHazirla(
     return null;
   }
   // İptal hata değildir: mesaj yok.
-  if (dosya == null || !ekran.mounted) return null;
+  if (dosya == null) return null;
+  if (!ekran.mounted) {
+    await geciciKopyayiSil(dosya.path);
+    return null;
+  }
 
   hazirlaniyor(true);
   String? hata;
@@ -72,6 +77,8 @@ Future<(HazirFotograf, FotografPikselleri)?> fotografSecVeHazirla(
     hata = h.mesaj;
   } catch (_) {
     hata = Metinler.fotografHazirlanamadi;
+  } finally {
+    await geciciKopyayiSil(dosya.path);
   }
   if (!ekran.mounted) return null;
   hazirlaniyor(false);

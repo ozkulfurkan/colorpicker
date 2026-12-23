@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:renk_recetesi/core/l10n/metinler.dart';
+import 'package:renk_recetesi/core/veri/kimlik.dart';
 import 'package:renk_recetesi/core/router/cikis_korumasi.dart';
 import 'package:renk_recetesi/core/router/yollar.dart';
 import 'package:renk_recetesi/core/theme/olculer.dart';
@@ -14,6 +15,7 @@ import 'package:renk_recetesi/core/veri/veri_hatalari.dart';
 import 'package:renk_recetesi/core/widgets/arsiv_bilgi_kutusu.dart';
 import 'package:renk_recetesi/core/widgets/bilgi_cubugu.dart';
 import 'package:renk_recetesi/core/widgets/bos_durum.dart';
+import 'package:renk_recetesi/core/widgets/cakisma_karti.dart';
 import 'package:renk_recetesi/core/widgets/ekran_basligi.dart';
 import 'package:renk_recetesi/core/widgets/geri_butonu.dart';
 import 'package:renk_recetesi/core/widgets/hata_durumu.dart';
@@ -25,6 +27,12 @@ import 'package:renk_recetesi/core/widgets/sayacsiz.dart';
 import 'package:renk_recetesi/core/widgets/yukleniyor.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/baz_malzeme_saglayicilari.dart';
 import 'package:renk_recetesi/features/baz_malzemeler/veri/baz_malzeme.dart';
+import 'package:renk_recetesi/features/olcumler/olcum_alanlari.dart';
+import 'package:renk_recetesi/features/olcumler/olcum_formu.dart';
+import 'package:renk_recetesi/features/olcumler/olcum_saglayicilari.dart';
+import 'package:renk_recetesi/features/olcumler/veri/olcum.dart';
+import 'package:renk_recetesi/features/denemeler/hedef_saglayicilari.dart';
+import 'package:renk_recetesi/features/formulasyon/formulasyon_saglayicilari.dart';
 import 'package:renk_recetesi/features/oneri/oneri_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/pigment_saglayicilari.dart';
 import 'package:renk_recetesi/features/pigmentler/sayi_bicimi.dart';
@@ -48,7 +56,18 @@ class ReceteFormuEkrani extends ConsumerWidget {
     this.id,
     this.konum = ReceteKonumu.receteler,
     this.oneri,
+    this.deneme,
+    this.ayniId,
+    this.kopyaId,
   });
+
+  /// Hızlı giriş (TASARIM 17.5): yeni reçete bu reçetenin bazı ve
+  /// partisiyle açılır.
+  final String? ayniId;
+
+  /// Yeni reçete bu reçeteden kopyalanır (kod, tarih, fotoğraf ve ölçüm
+  /// hariç).
+  final String? kopyaId;
 
   /// Düzenlenecek reçete; `null` ise yeni reçete.
   final String? id;
@@ -56,6 +75,9 @@ class ReceteFormuEkrani extends ConsumerWidget {
   /// Verilirse yeni reçete formu öneriyle dolu açılır (TASARIM 12.4);
   /// geri reçete önerisine döner.
   final OneriFormu? oneri;
+
+  /// Verilirse form bir hedefin denemesiyle dolu açılır (TASARIM 18).
+  final DenemeFormu? deneme;
 
   /// Düzenlenen reçetenin detayının açıldığı sekme (geri yolu).
   final ReceteKonumu konum;
@@ -66,17 +88,25 @@ class ReceteFormuEkrani extends ConsumerWidget {
     final bazlar = ref.watch(tumBazMalzemelerProvider);
     final pigmentler = ref.watch(tumPigmentlerProvider);
     final recete = id == null ? null : ref.watch(receteProvider(id));
+    final kaynakId = id == null ? kopyaId ?? ayniId : null;
+    final kaynak =
+        kaynakId == null ? null : ref.watch(receteProvider(kaynakId));
     final ustYol = id != null
         ? konum.detay(id)
         : oneri != null
             ? Yollar.renkBulOneri
-            : Yollar.receteler;
+            : deneme != null
+                ? deneme!.ustYol
+                : kaynakId != null
+                    ? Yollar.receteDetay(kaynakId)
+                    : Yollar.receteler;
     final baslik = id == null ? Metinler.yeniRecete : Metinler.receteyiDuzenle;
 
     // Önce eldeki veri: akış sonradan hata verse de açık form kaybolmasın.
     final bazListesi = bazlar.value;
     final pigmentListesi = pigmentler.value;
-    final receteYuklendi = recete == null || recete.hasValue;
+    final receteYuklendi = (recete == null || recete.hasValue) &&
+        (kaynak == null || kaynak.hasValue);
     if (bazListesi != null && pigmentListesi != null && receteYuklendi) {
       final detay = recete?.value;
       if (recete != null && detay == null) {
@@ -92,19 +122,32 @@ class ReceteFormuEkrani extends ConsumerWidget {
         );
       }
       return _ReceteFormu(
-        key: ValueKey(detay?.recete.id),
+        key: ValueKey((
+          detay?.recete.id,
+          id == null ? 0 : ref.watch(formKusagiProvider(id)),
+        )),
         baslangic: detay,
         oneri: id == null ? oneri : null,
+        deneme: id == null ? deneme : null,
+        kaynak: kaynak?.value,
+        kopya: kopyaId != null,
         ustYol: ustYol,
         bazlar: bazListesi,
         pigmentler: pigmentListesi,
       );
     }
-    if (bazlar.hasError || pigmentler.hasError || (recete?.hasError ?? false)) {
+    if (bazlar.hasError ||
+        pigmentler.hasError ||
+        (recete?.hasError ?? false) ||
+        (kaynak?.hasError ?? false)) {
       return _DurumSayfasi(
         ustYol: ustYol,
         baslik: baslik,
         govde: HataDurumu(
+          hata: bazlar.error ??
+              pigmentler.error ??
+              recete?.error ??
+              kaynak?.error,
           yeniliyor: bazlar.isLoading ||
               pigmentler.isLoading ||
               (recete?.isLoading ?? false),
@@ -112,7 +155,9 @@ class ReceteFormuEkrani extends ConsumerWidget {
             ref
               ..invalidate(tumBazMalzemelerProvider)
               ..invalidate(tumPigmentlerProvider);
-            if (id != null) ref.invalidate(receteProvider(id));
+            if (id ?? kaynakId case final id?) {
+              ref.invalidate(receteProvider(id));
+            }
           },
         ),
       );
@@ -284,6 +329,9 @@ class _ReceteFormu extends ConsumerStatefulWidget {
     super.key,
     required this.baslangic,
     this.oneri,
+    this.deneme,
+    this.kaynak,
+    this.kopya = false,
     required this.ustYol,
     required this.bazlar,
     required this.pigmentler,
@@ -295,6 +343,14 @@ class _ReceteFormu extends ConsumerStatefulWidget {
   /// Önerili yeni reçete (TASARIM 12.4): baz, durum "deneme", kalemler ve
   /// notlar dolu; kod, renk adı ve renk ailesi boş.
   final OneriFormu? oneri;
+
+  /// Bir hedefin denemesi: baz, şarj ve tartılacak gramlar dolu.
+  final DenemeFormu? deneme;
+
+  /// Hızlı girişin kaynağı: baz ve parti buradan; [kopya] ise kalemler ve
+  /// diğer bilgiler de.
+  final ReceteDetayi? kaynak;
+  final bool kopya;
 
   /// Geri okunun yığın boşken gideceği yol.
   final String ustYol;
@@ -356,6 +412,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   late final _Degerler _ilkDegerler;
   bool _degisti = false;
 
+  late final OlcumFormu _olcum;
+
+  /// Kopyada arşivli olduğu için gelmeyen baz ve pigment kodları.
+  final List<String> _kopyalanmayan = [];
+
   /// Açılıştaki kalınlık metni (kayıtlı değer değişmedikçe ondalık sınırı
   /// yeniden sorulmaz).
   late final String _ilkKalinlik;
@@ -368,6 +429,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   /// Kayıt sürüyor.
   bool _isleniyor = false;
 
+  /// Yeni kaydın kimliği formda bir kez üretilir: bağlantı koparken
+  /// "Kaydet"e yeniden basılırsa yinelenen kayıt oluşmaz (TASARIM 15.4).
+  final String _yeniId = yeniKimlik();
+  final String _olcumId = yeniKimlik();
+
   /// Çıkış onaylandı ya da form kendisi kapanıyor: yeniden sorulmaz.
   bool _cikisSerbest = false;
 
@@ -377,14 +443,58 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   /// `GoRoute.onExit` için kaydedilen soru (UI-101).
   late final CikisSorusu _cikisSorusu = _cikisSor;
 
+  /// Kaydetme çakışmaya düştü (TASARIM 15.4): formun üstünde kart.
+  bool _cakisma = false;
+  final GlobalKey _cakismaAnahtari = GlobalKey();
+
+  void _cakismaGoster() {
+    setState(() {
+      _isleniyor = false;
+      _cakisma = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final kart = _cakismaAnahtari.currentContext;
+      if (kart != null) Scrollable.ensureVisible(kart);
+    });
+  }
+
+  /// "Güncel hâlini yükle": onaydan sonra kayıt yeniden okunur ve form
+  /// onunla yeniden kurulur; kayıt yoksa ya da arşivlendiyse üst listeye.
+  Future<void> _guncelHaliniYukle() async {
+    final eski = widget.baslangic;
+    if (eski == null || _isleniyor) return;
+    if (!await guncelHaliniYukleOnayi(context) || !mounted) return;
+    final id = eski.recete.id;
+    final kokMesajci = ScaffoldMessenger.maybeOf(context);
+    setState(() => _isleniyor = true);
+    try {
+      final yeni = await ref.refresh(receteProvider(id).future);
+      if (!mounted) return;
+      _cikisSerbest = true;
+      if (yeni == null || yeni.recete.arsivlendi && !eski.recete.arsivlendi) {
+        bilgiGoster(kokMesajci, context, Metinler.kayitArtikYok);
+        context.go(Yollar.receteler);
+        return;
+      }
+      ref.read(formKusagiProvider(id).notifier).yenile();
+    } catch (_) {
+      if (!mounted) return;
+      _cikisSerbest = false;
+      setState(() => _isleniyor = false);
+      _mesajGoster(Metinler.baglantiYok);
+    }
+  }
+
   bool get _duzenleme => widget.baslangic != null;
 
   @override
   void initState() {
     super.initState();
     final d = widget.baslangic;
-    final r = d?.recete;
-    _kod = TextEditingController(text: r?.kod ?? '');
+    final kopya = widget.kopya ? widget.kaynak : null;
+    // Alanların dolduğu reçete: düzenlenen ya da kopyalanan.
+    final r = (d ?? kopya)?.recete;
+    _kod = TextEditingController(text: d?.recete.kod ?? widget.deneme?.kod ?? '');
     _renkAdi = TextEditingController(text: r?.renkAdi ?? '');
     _musteri = TextEditingController(text: r?.musteri ?? '');
     final kalinlik = r?.numuneKalinligiMm;
@@ -392,24 +502,39 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     _kalinlik = TextEditingController(text: _ilkKalinlik);
     _notlar = TextEditingController(text: r?.notlar ?? '');
     _aile = r?.renkAilesi;
-    _bazId = r?.bazMalzemeId;
+    _bazId = d?.recete.bazMalzemeId;
     // Şema varsayılanı: deneme.
-    _durum = r?.durum ?? ReceteDurumu.deneme;
+    _durum = d?.recete.durum ?? ReceteDurumu.deneme;
     if (d == null) {
       // Yeni kayıtta bugün dolu gelir (TASARIM 9.5.1).
       final bugun = DateTime.now();
       _tarih = DateTime(bugun.year, bugun.month, bugun.day);
     } else {
       // Kayıtlı gün UTC gece yarısıdır; yerel saate çevrilmeden okunur.
-      final gun = r?.tarih;
+      final gun = d.recete.tarih;
       _tarih = gun == null ? null : DateTime(gun.year, gun.month, gun.day);
     }
     _tarihMetni = TextEditingController(text: _tarihYaz(_tarih));
-    final parti = r?.partiMiktariKg;
+    if (d == null) {
+      final baz = widget.kaynak?.bazMalzeme;
+      if (baz != null && !baz.arsivlendi) {
+        _bazId = baz.id;
+      } else if (baz != null) {
+        _kopyalanmayan.add(baz.kod);
+      }
+    }
+    final deneme = d == null ? widget.deneme : null;
+    final parti =
+        (d ?? widget.kaynak)?.recete.partiMiktariKg ?? deneme?.partiKg;
     _ilkParti = parti == null ? '' : kgYaz(parti);
     _parti = TextEditingController(text: _ilkParti);
     _uygulananParti = parti;
-    for (final k in d?.kalemler ?? const <ReceteKalemi>[]) {
+    for (final k in (d ?? kopya)?.kalemler ?? const <ReceteKalemi>[]) {
+      // Arşivli pigment yalnız zaten içinde olduğu reçetede kalabilir (B5).
+      if (d == null && k.pigment.arsivlendi) {
+        _kopyalanmayan.add(k.pigment.kod);
+        continue;
+      }
       if (parti == null) {
         _kalemler.add(_yeniKalem(k.pigment, fiyatYaz(k.oranPhr)));
         continue;
@@ -440,6 +565,11 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     if (d == null && oneri != null) {
       _oneriyleDoldur(oneri);
     }
+    if (deneme != null) _denemeyleDoldur(deneme);
+    _olcum = OlcumFormu(
+      olcum: d?.gecerliOlcum,
+      varsayilan: ref.read(olcumVarsayilaniProvider).value,
+    )..addListener(_degisiklikDenetle);
     _ilkDegerler = _degerler();
     for (final denetleyici in [
       _kod,
@@ -461,6 +591,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
   @override
   void dispose() {
     CikisKorumasi.kaldir(_cikisSorusu);
+    _olcum.dispose();
     for (final denetleyici in [
       _kod,
       _renkAdi,
@@ -508,6 +639,25 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     }
   }
 
+  void _denemeyleDoldur(DenemeFormu deneme) {
+    _bazId = deneme.bazMalzemeId;
+    _renkAdi.text = deneme.renkAdi ?? '';
+    _aile = deneme.renkAilesi;
+    _musteri.text = deneme.musteri ?? '';
+    _notlar.text = deneme.notlar;
+    final pigmentler = {for (final p in widget.pigmentler) p.id: p};
+    for (final (id, gram) in deneme.gramlar) {
+      final pigment = pigmentler[id];
+      if (pigment == null) continue;
+      if (pigment.arsivlendi) {
+        _kopyalanmayan.add(pigment.kod);
+        continue;
+      }
+      _kalemler.add(_yeniKalem(pigment, '',
+          miktar: alanMetni(gram, GirdiSinirlari.miktarOndalikEnCok)));
+    }
+  }
+
   _Kalem _yeniKalem(
     Pigment pigment,
     String oran, {
@@ -543,7 +693,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       );
 
   void _degisiklikDenetle() {
-    final degisti = _degerler() != _ilkDegerler;
+    final degisti = _degerler() != _ilkDegerler || _olcum.degisti;
     if (degisti != _degisti) setState(() => _degisti = degisti);
   }
 
@@ -923,6 +1073,16 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       _ilkHatayaOdaklan();
       return;
     }
+    // Dokunulmamış kayıtlı ölçüm yeniden yazılmaz.
+    final olcumYaz = _olcum.yeni ? !_olcum.bos : _olcum.degisti;
+    if (olcumYaz) {
+      final hatali = _olcum.dogrula(zorunlu: !_olcum.yeni);
+      if (hatali != null) {
+        if (_olcum.bos) _mesajGoster(Metinler.olcumSilinemez);
+        olcumAlaninaOdaklan(hatali);
+        return;
+      }
+    }
 
     final girdi = ReceteGirdisi(
       kod: _kod.text,
@@ -936,6 +1096,13 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       notlar: _notlar.text,
       partiMiktariKg: _uygulananParti,
       kalemler: [for (final k in _kalemler) _kalemGirdisi(k)],
+      olcum: olcumYaz
+          ? _olcum.girdi(
+              yeniId: _olcumId,
+              kalinlikMm: fiyatCoz(_kalinlik.text),
+            )
+          : null,
+      hedef: widget.deneme?.hedef,
     );
     final depo = ref.read(receteDeposuProvider);
     final duzenlenen = widget.baslangic;
@@ -943,19 +1110,47 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
     setState(() => _isleniyor = true);
     try {
       final detay = duzenlenen == null
-          ? await depo.ekle(girdi)
-          : await depo.guncelle(duzenlenen.recete.id, girdi);
+          ? await depo.ekle(girdi, id: _yeniId)
+          : await depo.guncelle(
+              duzenlenen.recete.id,
+              girdi,
+              beklenen: duzenlenen.recete.guncellemeZamani,
+            );
+      // Hedef fotoğrafı yalnız görsel kayıttır: yüklenemezse deneme durur.
+      final fotograf = widget.deneme?.hedefFotografi;
+      var fotografYuklenemedi = false;
+      if (duzenlenen == null && fotograf != null) {
+        final hedefler = ref.read(hedefDeposuProvider);
+        final hedefId = widget.deneme!.hedef.id;
+        try {
+          // Yükleme yinelenebilir: kısa kopmada bir kez daha denenir.
+          await hedefler
+              .fotografYukle(hedefId, fotograf)
+              .onError((_, __) => hedefler.fotografYukle(hedefId, fotograf));
+        } catch (_) {
+          fotografYuklenemedi = true;
+        }
+      }
       if (!mounted) return;
       _cikisSerbest = true;
       // Form kapanınca alttaki sayfada (kök mesajcı) gösterilir.
       final kokMesajci = ScaffoldMessenger.maybeOf(context);
       final kod = detay.recete.kod;
       if (duzenlenen == null) {
-        bilgiGoster(kokMesajci, context, Metinler.eklendi(kod));
+        bilgiGoster(
+          kokMesajci,
+          context,
+          fotografYuklenemedi
+              ? Metinler.hedefFotografiYuklenemedi
+              : Metinler.eklendi(kod),
+        );
         // Önerili form bir kez kaydedilir: kaydet adresi yeniden
         // açılırsa form öneriyle dolmaz (UI-4).
         if (widget.oneri != null) {
           ref.read(oneriFormuProvider.notifier).temizle();
+        }
+        if (widget.deneme != null) {
+          ref.read(denemeFormuProvider.notifier).temizle();
         }
         // Form yeni reçetenin detayıyla değişir; geri listeye döner.
         context.go(Yollar.receteDetay(detay.recete.id));
@@ -975,6 +1170,9 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
         _formAnahtari.currentState?.validate();
         _odakla(_kodOdak);
       });
+    } on CakismaHatasi {
+      if (!mounted) return;
+      _cakismaGoster();
     } on KalemTekrarHatasi {
       // Arayüz engellediği için beklenmez (TASARIM 9.5.3).
       _kayitHatasi(Metinler.kalemTekrarFormu);
@@ -986,7 +1184,7 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       // arşivlenen pigment/baz): mesaj olduğu gibi gösterilir.
       if (!mounted) return;
       setState(() => _isleniyor = false);
-      _mesajGoster(hata.mesaj);
+      _mesajGoster(Metinler.kaydetmeHatasi(hata));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isleniyor = false);
@@ -1057,6 +1255,9 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(olcumVarsayilaniProvider, (_, yeni) {
+      if (yeni.value case final v?) _olcum.varsayilanGeldi(v);
+    });
     final baslik = _duzenleme ? Metinler.receteyiDuzenle : Metinler.yeniRecete;
     return PopScope<Object?>(
       canPop: !_degisti && !_isleniyor,
@@ -1085,6 +1286,14 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_cakisma) ...[
+                          CakismaKarti(
+                            key: _cakismaAnahtari,
+                            guncelHaliniYukle:
+                                _isleniyor ? null : _guncelHaliniYukle,
+                          ),
+                          const SizedBox(height: Bosluk.b4),
+                        ],
                         if (widget.oneri != null) ...[
                           const ArsivBilgiKutusu(
                             Metinler.oneriFormBilgi,
@@ -1092,9 +1301,33 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
                           ),
                           const SizedBox(height: Bosluk.b4),
                         ],
+                        if (widget.deneme != null) ...[
+                          ArsivBilgiKutusu(
+                            [
+                              widget.deneme!.bilgi ?? Metinler.denemeFormBilgi,
+                              if (_kopyalanmayan.isNotEmpty)
+                                Metinler.eklenmeyen(_kopyalanmayan),
+                            ].join(' '),
+                            ikon: Icons.science_outlined,
+                          ),
+                          const SizedBox(height: Bosluk.b4),
+                        ],
+                        if (widget.kopya && widget.kaynak != null) ...[
+                          ArsivBilgiKutusu(
+                            [
+                              Metinler.kopyaBilgi(widget.kaynak!.recete.kod),
+                              if (_kopyalanmayan.isNotEmpty)
+                                Metinler.kopyalanmayan(_kopyalanmayan),
+                            ].join(' '),
+                            ikon: Icons.copy_outlined,
+                          ),
+                          const SizedBox(height: Bosluk.b4),
+                        ],
                         ..._baslikAlanlari(context),
                         const SizedBox(height: Bosluk.b6),
                         ..._kalemAlanlari(context),
+                        const SizedBox(height: Bosluk.b6),
+                        ..._olcumAlanlari(context),
                         const SizedBox(height: Bosluk.b6),
                         ..._digerAlanlar(context),
                         if (kisa)
@@ -1473,6 +1706,27 @@ class _ReceteFormuState extends ConsumerState<_ReceteFormu> {
       if (phr != null && oranPhrDenetle(phr) == null) toplam += phr;
     }
     return toplam;
+  }
+
+  /// Cihaz ölçümü (TASARIM 17.1). Fotoğraftan çıkan renkle ilgisi yoktur.
+  List<Widget> _olcumAlanlari(BuildContext context) {
+    final tema = Theme.of(context);
+    final baz = widget.bazlar.where((b) => b.id == _bazId).firstOrNull;
+    return [
+      _bolumBasligi(context, Metinler.cihazOlcumu),
+      Text(
+        Metinler.cihazOlcumuYardim,
+        style: tema.textTheme.bodySmall?.copyWith(
+          color: tema.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: Bosluk.b3),
+      OlcumAlanlari(
+        form: _olcum,
+        yogunlukOnemli: baz?.tip.yogunlukOnemli ?? false,
+        etkin: !_isleniyor,
+      ),
+    ];
   }
 
   List<Widget> _digerAlanlar(BuildContext context) {
