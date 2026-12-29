@@ -4,6 +4,7 @@ Proje müdürünün ve Furkan'ın kararları. Her satır: tarih · karar · kıs
 
 | Tarih | Karar | Gerekçe | Veren |
 | --- | --- | --- | --- |
+| 2026-12-29 | Formülasyon araması ölçülmüş reçetelere benzeyen bileşimi öne alır, en yakın reçetelerden de başlar; beyaz yalnız ΔE'ye bakılarak atılmaz | Açık renklerde birkaç gramlık, basınca tutmayan reçeteler öneriliyordu; bağımsız sınamada ΔE ≤ 2 oranı %62'den %89'a çıktı | Furkan (düzeltme isteği) |
 | 2026-12-23 | Deneme eşiği ΔE2000 ≤ 2; düzeltme, modelin o denemedeki gerçek sapmasını kullanır; şarj en çok 3 katına seyreltilir | Furkan'ın isteği; daha büyük ekleme pratik değil | Proje müdürü |
 | 2026-12-23 | Doğrulamayı %10'dan ve 0,1'den fazla kötüleştiren yeni ölçüm bekletilir, eski model kalır | Tek hatalı ölçüm bütün önerileri bozmasın | Proje müdürü |
 | 2026-12-23 | Android paket adı iOS ile aynı; kamera izni istenmez, çekimi sistem kamerası yapar | En az izin | Proje müdürü |

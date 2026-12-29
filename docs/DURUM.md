@@ -55,6 +55,8 @@
 
 ## Son oturum
 
+**2026-12-29:** Pigment hesabı uydurma üretimle bağımsız sınandı; açık renklerde düşük dozlu öneri hatası düzeltildi (`recete_ara.dart`, sonuçlar docs/FORMULASYON.md). Yayın hâlâ Supabase projesinin uyandırılmasını bekliyor.
+
 - 2026-12-23: Furkan'ın dört promptu sırayla uygulandı. K8: iki adımlı doğrulama, değiştirilemez geçmiş, şifreli yedek ve geri yükleme denemesi. K9: cihaz ölçümü (L*a*b*, dalga boyu), Eksikler, olcumler.csv. K10: Kubelka-Munk formülasyon motoru, "Renk formüle et", "Model durumu". K11: deneme döngüsü (düzeltme, aynı şarja ekleme, onay, modele katma) ve Android. Her kilometre taşında üç tester turu; yüksek bulgu açık değil. Göçler 0002–0004 `main`'e birleşince üretime uygulanır.
 - 2026-12-07 (3): Web yayını Cloudflare Pages'te açıldı (`renk-recetesi.pages.dev`, main'e her birleştirmede otomatik). K6 Miktarla reçete girişi (Furkan'ın isteği): reçetede parti miktarı (kg), pigmentler g/kg/mg ile, phr içeride hesaplanır; şema v5; CSV'de parti/miktar/birim. Üç tester turu: kritik yok, yüksek B1 (yedek geri yükleme) dahil bulgular kapatıldı. CI 1201 test yeşil. Apple anahtarları bekleniyor (TestFlight).
 - 2026-12-07 (2): **Faz 0 kapandı.** K5: şema v4 (B-206, eski tablolara DB CHECK'leri, normalleştiren ve geri alınabilen göç), CSV/ZIP içe aktarma (3 dosyalı şablon, ön izleme, Excel satır numaralı hata raporu, aynı kod atlanır, tek transaction) ve ZIP yedek dışa aktarma (G-207), web CSP (G-205). Üç tester K5 turu: kritik yok; orta G-601 (symlink ZIP bombası) ve UI-1 (web donması) dahil tüm bulgular kapatıldı. 2000 reçete içe aktarma < 1 sn. CI 1133 test yeşil, iOS derlemesi yeşil.

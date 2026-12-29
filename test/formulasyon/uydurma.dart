@@ -25,6 +25,7 @@ class UydurmaDunya {
     this.yuzey = (k1: 0.04, k2: 0.5),
     this.mod = OlcumModu.sci,
     this.stoksuz = const {},
+    this.gucKaybi = 0,
   });
 
   final int tohum;
@@ -33,6 +34,10 @@ class UydurmaDunya {
 
   /// Stokta olmayan pigmentlerin sıraları.
   final Set<int> stoksuz;
+
+  /// Doz arttıkça pigmentin renk gücündeki kayıp (dağılım). Modelin fiziğinde
+  /// yoktur: gerçek üretim gibi, tahmini bilinen dozların dışında yanıltır.
+  final double gucKaybi;
 
   late final YuzeyDonusumu _donusum =
       YuzeyDonusumu(yuzey, sci: mod == OlcumModu.sci);
@@ -108,7 +113,8 @@ class UydurmaDunya {
 
   double _yansima(Map<int, double> phr, double nm) {
     var k = 0.06 + 0.25 * _tepe(nm, 400, 35), s = 1.0;
-    phr.forEach((p, c) {
+    phr.forEach((p, miktar) {
+      final c = miktar / (1 + gucKaybi * miktar / _tanimlar[p].$4);
       k += c * _k(p, nm);
       s += c * _s(p, nm);
     });
