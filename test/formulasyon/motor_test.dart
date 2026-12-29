@@ -390,5 +390,46 @@ void main() {
         expect(icinde / toplam, greaterThan(enAz));
       });
     }
+
+    // Baz tek başına da açık renklidir: model, açık rengi beyazsız ve birkaç
+    // gram pigmentle de "tutturur". O dozlar hiç ölçülmediği için basınca
+    // tutmaz; ölçülmüş reçetelere benzeyen bileşim öne geçmeli.
+    test('açık renkte hiç ölçülmemiş birkaç gramlık reçete önerilmez',
+        () async {
+      final d = UydurmaDunya(gucKaybi: 0.12);
+      final m = await BazModeli.kur(
+        receteler: d.receteler(60, tartim: 0.04, olcum: 0.004),
+        kosullar: d.kosullar,
+      );
+      final farklar = <double>[];
+      var icinde = 0, beyazli = 0;
+      for (final renk in [2, 3, 4, 5, 6, 7, 8, 9]) {
+        for (final miktar in [0.06, 0.12, 0.2]) {
+          final lab = d.bas({0: 2.5, 1: 0.01, renk: miktar}).lab();
+          final s = await receteAra(
+              model: m, hedef: FormulasyonHedefi(lab: lab), sarjKg: 25);
+          if (s.isEmpty) continue;
+          final phr = {
+            for (final k in s.first.kalemler)
+              int.parse(k.pigment.id.substring(1)): k.phr,
+          };
+          final fark = deltaE2000(lab, d.bas(phr).lab());
+          farklar.add(fark);
+          if (fark <= s.first.beklenen.yuzde90) icinde++;
+          if (phr.containsKey(0)) beyazli++;
+        }
+      }
+      farklar.sort();
+      // ignore: avoid_print
+      print('açık renk: ${farklar.length} öneri, ortanca '
+          '${farklar[farklar.length ~/ 2].toStringAsFixed(2)}, en çok '
+          '${farklar.last.toStringAsFixed(2)}, sınırda $icinde, '
+          'beyazlı $beyazli');
+      expect(farklar.length, greaterThan(16));
+      expect(farklar[farklar.length ~/ 2], lessThan(1.5));
+      expect(icinde / farklar.length, greaterThanOrEqualTo(0.85));
+      expect(farklar.last, lessThan(4));
+      expect(beyazli, farklar.length);
+    });
   });
 }

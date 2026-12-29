@@ -28,7 +28,8 @@ Hesap telefonda ya da tarayıcıda yapılır. Reçeteler dış bir servise gönd
 - **Yerel düzeltme.** Benzer reçetelerde modelin hep aynı yöne saptığı görülürse tahmin o kadar düzeltilir; yalnız sınamayı iyileştiriyorsa açılır.
 - **Reçete arama.** Birden beşe kadar pigmentli karışımlar denenir. Yeni bir pigment ancak farkı en az 0,3 ΔE azaltıyorsa eklenir. Eşit
   sonuçlarda ucuz olan öne geçer. Stokta olmayan ve o bazda en az 2 reçetede görülmemiş pigment kullanılmaz.
-- **Bilinen bölgede kalma.** Ölçülmüş reçetelere benzeyen bileşimler öne alınır. Benzerlik azaldıkça beklenen fark büyütülür; çok azsa öneri verilmez.
+- **Bilinen bölgede kalma.** Arama, renge en yakın ölçülmüş reçetelerin bileşimlerinden de başlar. Ölçülmüş reçetelere benzeyen bileşimler öne
+  alınır; bir pigment (ör. beyaz) yalnız renge etkisi az diye atılmaz. Benzerlik azaldıkça beklenen fark büyütülür; çok azsa öneri verilmez.
 - **Yuvarlama.** 1 g altı 0,01 g; 100 g altı 0,1 g; üstü 1 g. Fark yuvarlanmış gramlarla yeniden hesaplanır.
 
 Aynı veri ve aynı istek her zaman aynı reçeteyi verir.
@@ -56,8 +57,12 @@ reçetelerinize çok uzaksa (beklenen fark 5'i geçiyorsa). O zaman en yakın ö
 | 150 reçete, yalnız L\*a\*b\* | 1,65 / 4,95 / %57 | 2,94 / 7,41 / %29 |
 
 Önerinin kendisi de sınandı: uydurma dünyada 60 yeni renk için önerilen reçete "basılıp" yazılan üst sınırla karşılaştırıldı. Dalga boyu verisiyle
-(60 reçete) 60 önerinin 57'si, yalnız L\*a\*b\* ile (150 reçete) 35 önerinin 31'i sınırın içinde kaldı; yalnız L\*a\*b\* ile 25 renkte öneri verilmedi.
+(60 reçete) 60 önerinin 59'u, yalnız L\*a\*b\* ile (150 reçete) 51 önerinin 50'si sınırın içinde kaldı; yalnız L\*a\*b\* ile 9 renkte öneri verilmedi.
 Yalnız L\*a\*b\* ile sınırı aşan bir öneri çok aşabilir (ΔE 10'un üstü görüldü). Bu yüzden dalga boyu verisi önemlidir.
+
+Ayrı bir programla, modelin fiziğine uymayan etkiler (yüksek dozda güç kaybı, %4 parti farkı, tartım ve cihaz hatası) eklenerek de sınandı
+(2026-12-29, dalga boyu verisi, ayarda kullanılmayan 5 arşiv × 60 renk): ilk basımda ΔE 2 ve altı oranı 60 reçetelik arşivde %62'den %89'a, 120
+reçetelikte %72'den %96'ya çıktı. Önceki sürüm açık renklerde beyazsız, birkaç gramlık reçete önerebiliyordu.
 
 **Bu sayılar sizin için söz değildir.** Uydurma veri modelin varsaydığı fiziğe uyar; gerçek üretim uymaz. Gerçek başarı, kendi ölçümlerinizle dolan
 "Model durumu" ekranında görülür. 300 reçetede model 1 saniyenin altında kurulur, arama saniyenin küçük bir bölümüdür (bilgisayarda ölçüldü).

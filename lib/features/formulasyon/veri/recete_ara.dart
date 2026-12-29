@@ -127,14 +127,12 @@ abstract final class _Ayar {
   /// Bu kadar yakın seçenekler eşit sayılır; ucuzu öne geçer.
   static const double esitlik = 0.1;
 
-  /// Ölçülmüş reçetelere benzemeyen bileşimde model daha çok yanılır.
-  /// Sıralamadaki ceza: bu sayı × doğrulama ortancası × (1 − benzerlik).
-  static const double uzaklikCezasi = 5;
-
-  /// Beklenen hatanın aynı nedenle büyütülmesi: 1 + sayı·(1 − benzerlik)².
-  /// Sayılar, bilinen (uydurma) dünyada önerinin gerçek rengiyle
-  /// karşılaştırılarak seçildi (kalibrasyon testi).
-  static const double uzaklikEgri = 1.2;
+  /// Ölçülmüş reçetelere benzemeyen bileşimde model daha çok yanılır: hem
+  /// sıralamada hem yazılan beklentide doğrulama hatası
+  /// 1 + sayı·(1 − benzerlik)² ile büyütülür. Sayılar, uydurma dünyalarda
+  /// önerinin "basılmış" rengiyle karşılaştırılarak seçildi. Küçük tutulursa
+  /// açık renklerde beyazsız, birkaç gramlık reçeteler öne geçer.
+  static const double uzaklikEgri = 3;
   static const double tabanLab = 1.3;
   static const double uzaklikLab = 8;
 
@@ -152,7 +150,13 @@ abstract final class _Ayar {
   /// (ΔE): denenmemiş miktarda model daha az güvenilirdir.
   static const double aralikCezasi = 0.3;
   static const int incelt = 14;
+
+  /// Hızlı taramada benzerliği hesaplanan birleşim (boy başına).
+  static const int benzerlikBakilan = 400;
   static const int buyut = 40;
+
+  /// Aramanın bileşiminden de başladığı en yakın ölçülmüş reçete.
+  static const int yakinReceteden = 10;
 }
 
 /// [model]e göre [hedef] için en çok üç reçete; [sarjKg] baz malzeme
@@ -302,10 +306,14 @@ class _Arama {
   Future<List<FormulSecenegi>> ara(List<int> adaylar, double sarjKg) async {
     final nefes = Nefes();
     final havuz = <String, _Cozum>{};
-    var adayListesi = await _tara(adaylar, nefes);
+    final adayListesi = [...await _tara(adaylar, nefes), ..._yakindan(adaylar)];
     for (final c in adayListesi) {
       final i = _incelt(c);
-      if (i != null) havuz[i.anahtar] = i;
+      if (i == null) continue;
+      final eski = havuz[i.anahtar];
+      if (eski == null || _cozumPuani(i) < _cozumPuani(eski)) {
+        havuz[i.anahtar] = i;
+      }
       await nefes.al();
     }
     if (havuz.isEmpty) return const [];
@@ -327,12 +335,15 @@ class _Arama {
       _duzeltme = null;
     }
 
-    // Gereksiz pigmenti at: çıkarınca ΔE 0,3'ten az artıyorsa yeri yok.
+    // Gereksiz pigmenti at: çıkarınca puan kötüleşmiyorsa yeri yok. Yalnız
+    // ΔE'ye bakılmaz; yoksa açık renkte beyaz da atılır ve geriye modelin
+    // hiç görmediği birkaç gramlık bir reçete kalır.
     final sade = <String, _Cozum>{};
     for (final c in _sirala(havuz.values).take(10)) {
       var son = c;
       while (son.pigmentler.length > 1) {
         _Cozum? kucuk;
+        var kucukPuan = double.infinity;
         for (var j = 0; j < son.pigmentler.length; j++) {
           _duzeltme = _sapma(son.pigmentler, son.phr);
           final d = _incelt(_Cozum(
@@ -340,12 +351,12 @@ class _Arama {
             [...son.phr]..removeAt(j),
             0,
           ));
-          if (d != null && (kucuk == null || d.deger < kucuk.deger)) kucuk = d;
+          if (d == null) continue;
+          final p = _cozumPuani(d);
+          if (kucuk == null || p < kucukPuan) (kucuk, kucukPuan) = (d, p);
         }
         await nefes.al();
-        if (kucuk == null || kucuk.deger - son.deger >= _Ayar.pigmentKazanci) {
-          break;
-        }
+        if (kucuk == null || kucukPuan >= _cozumPuani(son)) break;
         son = kucuk;
       }
       sade[son.anahtar] = son;
@@ -372,7 +383,15 @@ class _Arama {
       deltaE +
       _Ayar.pigmentKazanci * pigment +
       _Ayar.aralikCezasi * aralikDisi +
-      _Ayar.uzaklikCezasi * model.dogrulama!.ortanca * (1 - destek);
+      model.dogrulama!.ortanca * (_uzaklikCarpani(destek) - 1);
+
+  /// Doğrulama hatası, ölçülmüş reçetelere benzerliğe göre kaç katına çıkar?
+  double _uzaklikCarpani(double destek) {
+    final uzaklik = 1 - destek;
+    return km.duzen.spektral
+        ? 1 + _Ayar.uzaklikEgri * uzaklik * uzaklik
+        : _Ayar.tabanLab + _Ayar.uzaklikLab * uzaklik * uzaklik;
+  }
 
   double _cozumPuani(_Cozum c) => _puan(
         c.deger,
@@ -405,6 +424,25 @@ class _Arama {
       final d = _cozumPuani(x).compareTo(_cozumPuani(y));
       return d != 0 ? d : x.anahtar.compareTo(y.anahtar);
     });
+
+  /// Rengi hedefe en yakın ölçülmüş reçetelerin bileşimleri de başlangıçtır:
+  /// hızlı denklem küçük miktarları kayırır, bunları kaçırabilir.
+  List<_Cozum> _yakindan(List<int> adaylar) {
+    final yakin = [
+      for (final n in model.numuneler)
+        if (n.km.pigmentler.every(adaylar.contains))
+          (deltaE2000(modelLab, n.lab), n),
+    ]..sort((x, y) {
+        final d = x.$1.compareTo(y.$1);
+        return d != 0
+            ? d
+            : x.$2.detay.recete.id.compareTo(y.$2.detay.recete.id);
+      });
+    return [
+      for (final (d, n) in yakin.take(_Ayar.yakinReceteden))
+        _Cozum(n.km.pigmentler, n.km.phr, d),
+    ];
+  }
 
   /// Doğrusallaştırılmış denklemle birleşimleri sıralar.
   Future<List<_Cozum>> _tara(List<int> adaylar, Nefes nefes) async {
@@ -450,6 +488,12 @@ class _Arama {
       for (final p in adaylar) model.kullanim[p].enCok * _Ayar.phrTasmasi,
     ];
 
+    // Alışılmış miktar: kullanılan aralığın (geometrik) ortası.
+    final alisilmis = [
+      for (final p in adaylar)
+        math.sqrt(model.kullanim[p].enAz * model.kullanim[p].enCok),
+    ];
+
     _Cozum? coz(List<int> s) {
       final b = s.length;
       final gs = Float64List(b * b), hs = Float64List(b);
@@ -459,7 +503,17 @@ class _Arama {
           gs[i * b + j] = g[s[i] * n + s[j]];
         }
       }
-      final x = negatifsizCoz(gs, hs);
+      // Bütün miktarlar birlikte azalırken renk az değişir (örtücü beyazla
+      // bazın rengi benzer). Denklem o zaman beyazı sıfırlayabilir;
+      // alışılmış miktara hafif çekme, birleşimin elenmesini önler.
+      const w = _Ayar.aralikCezasi * _Ayar.aralikCezasi;
+      final cekmeG = Float64List.fromList(gs), cekmeH = Float64List.fromList(hs);
+      for (var i = 0; i < b; i++) {
+        final t = alisilmis[s[i]];
+        cekmeG[i * b + i] += w / (t * t);
+        cekmeH[i] += w / t;
+      }
+      final x = negatifsizCoz(cekmeG, cekmeH);
       for (var i = 0; i < b; i++) {
         // Sıfır kalan pigment: daha küçük birleşim zaten denendi. Tek
         // pigment ise en az kullanımından denenir (ulaşılamayan renkte de
@@ -522,8 +576,23 @@ class _Arama {
       }
       bulunan.sort(sirala);
       onceki = bulunan;
-      sonuc.addAll(bulunan.take(_Ayar.incelt).map((c) =>
-          _Cozum([for (final i in c.pigmentler) adaylar[i]], c.phr, c.deger)));
+      // Renge en iyi uyanlar, ölçülmüş reçetelere benzerlikle birlikte
+      // sıralanır; yoksa benzemeyenler listeyi doldurup güvenilir bileşimi
+      // dışarıda bırakır.
+      final benzerler = <(double, _Cozum)>[];
+      for (final c in bulunan.take(_Ayar.benzerlikBakilan)) {
+        final p = [for (final i in c.pigmentler) adaylar[i]];
+        benzerler.add((
+          _puan(math.sqrt(math.max(0, c.deger)), 0, 0, model.destek(p, c.phr)),
+          _Cozum(p, c.phr, c.deger),
+        ));
+        await nefes.al();
+      }
+      benzerler.sort((x, y) {
+        final d = x.$1.compareTo(y.$1);
+        return d != 0 ? d : sirala(x.$2, y.$2);
+      });
+      sonuc.addAll(benzerler.take(_Ayar.incelt).map((e) => e.$2));
     }
     return sonuc;
   }
@@ -706,10 +775,7 @@ class _Arama {
     final hata = model.beklenenHata(modelLab)!;
     final benzer = _denemeyeBenzerlik(p, phr);
     final destek = model.destek(p, phr);
-    final uzaklik = 1 - destek;
-    final carpan = km.duzen.spektral
-        ? 1 + _Ayar.uzaklikEgri * uzaklik * uzaklik
-        : _Ayar.tabanLab + _Ayar.uzaklikLab * uzaklik * uzaklik;
+    final carpan = _uzaklikCarpani(destek);
     // Modelin bilmediği bölge: yanıltmaktansa öneri verilmez. Denemeden
     // düzeltirken o bölgede bir ölçüm vardır.
     if ((_sabitSapma == null || (benzer ?? 1) < 0.5) &&
